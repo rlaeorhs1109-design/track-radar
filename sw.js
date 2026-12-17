@@ -1,8 +1,8 @@
-const CACHE_NAME = 'track-radar-v1.1.0';
+const CACHE_NAME = 'track-radar-v1.1.1';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
+  './styles.css?v=1.1.1',
   './valuation.js',
   './app.js',
   './manifest.json',
@@ -28,23 +28,16 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = event.request.url;
-  if (url.includes('market_data.json') || url.includes('valuation_data.json') || url.includes('watchlist.json')) {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => caches.match(event.request))
-    );
-    return;
-  }
-
+  if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((response) => {
+        if (response.ok && event.request.url.startsWith('http')) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
