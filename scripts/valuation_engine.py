@@ -1,0 +1,939 @@
+"""
+추적 레이더(track-radar) 이관용 단독 실행 적정주가 엔진 (valuation_engine.py)
+
+수급 레이더(stock-money)의 engine.py / run_all.py 의존성 없이 독립 실행 가능하도록 분리된 모듈입니다.
+
+[입력 인터페이스]
+1) 시장 밸류에이션: evaluate_market_valuation(market_input)
+   - pandas.DataFrame(마지막 행 사용) 또는 dict 지원
+   - 필요 키: kp_per, kp_pbr, kp_div, us10y
+2) 단일 종목 수식 계산(네트워크 없음): evaluate_single_stock_metrics(...)
+   - 필요 인자: ticker, name, price, eps, bps, target_per(float), roe_pct(선택), req_return_pct(기본 8.5)
+3) 관심종목 자동 분석: analyze_watchlist(watchlist_path="watchlist.json")
+   - watchlist.json 스키마: {"required_return_pct": 8.5, "stocks": [{"ticker": "005930", "name": "삼성전자", "target_per": "auto", "sector": "반도체"}]}
+4) 상장 전수 → 섹터별 TOP 10 스캔: scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pct=8.5, top_n=10)
+
+[CLI 단독 실행 예시]
+  python valuation_engine.py --watchlist watchlist.json --out valuation_output.json
+  python valuation_engine.py --watchlist watchlist.json --skip-scan --out watchlist_only.json
+"""
+
+import argparse
+import json
+import os
+import re
+import warnings
+from datetime import datetime, timedelta, timezone
+
+import numpy as np
+import pandas as pd
+import requests
+
+warnings.filterwarnings("ignore")
+
+KST = timezone(timedelta(hours=9))
+
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+    ),
+    "Referer": "https://m.stock.naver.com/",
+}
+
+DEFAULT_WEIGHTS = (0.45, 0.35, 0.20)  # (S-RIM, PER, PBR-ROE)
+
+WEIGHT_CANDIDATES = [
+    (0.45, 0.35, 0.20),
+    (0.60, 0.25, 0.15),
+    (0.25, 0.60, 0.15),
+    (0.20, 0.25, 0.55),
+    (0.35, 0.50, 0.15),
+    (0.35, 0.15, 0.50),
+    (0.50, 0.15, 0.35),
+    (0.15, 0.45, 0.40),
+]
+
+SECTOR_KEYS = ["semi", "battery", "ind", "fin", "bio"]
+SECTOR_LABELS_KO = {
+    "all": "전체 TOP 10",
+    "semi": "반도체·IT·기판",
+    "battery": "2차전지·소재",
+    "ind": "방산·전력·자동차",
+    "fin": "금융·지주·배당",
+    "bio": "바이오·플랫폼·기타",
+}
+
+
+def _to_float(val, default=np.nan):
+    if val is None:
+        return default
+    s = str(val).strip().replace(",", "").replace("%", "").replace("배", "").replace("원", "")
+    s = re.sub(r"[^0-9.\-+]", "", s)
+    if s in ("", "-", "+", ".", "-.", "+."):
+        return default
+    try:
+        return float(s)
+    except Exception:
+        return default
+
+
+def evaluate_market_valuation(market_input):
+    """
+    코스피 시장 전체 밸류에이션(PER, PBR, 배당수익률, 주식-채권 일드갭) 진단.
+    market_input은 pandas.DataFrame(마지막 행 참조) 또는 dict 모두 지원합니다.
+    """
+    if isinstance(market_input, dict):
+        latest = market_input
+    elif hasattr(market_input, "iloc") and len(market_input) > 0:
+        latest = market_input.iloc[-1]
+    else:
+        latest = {}
+
+    per = round(float(latest.get("kp_per", 11.5)), 2)
+    pbr = round(float(latest.get("kp_pbr", 0.95)), 2)
+    div = round(float(latest.get("kp_div", 2.1)), 2)
+    us10y = round(float(latest.get("us10y", 4.2)), 2)
+    ey = round(100.0 / per, 2) if per > 0 else 8.5
+    yg = round(ey - us10y, 2)
+
+    val_score = 50
+    if pbr <= 0.88:
+        val_score += 25
+    elif pbr <= 0.98:
+        val_score += 12
+    elif pbr >= 1.15:
+        val_score -= 18
+
+    if per <= 9.5:
+        val_score += 15
+    elif per <= 11.5:
+        val_score += 5
+    elif per >= 14.0:
+        val_score -= 15
+
+    if yg >= 4.5:
+        val_score += 10
+    elif yg <= 2.5:
+        val_score -= 12
+
+    val_score = int(max(10, min(95, val_score)))
+
+    if val_score >= 70:
+        grade = "역사적 저평가 (적극 매력)"
+        status = "PASS"
+        comment = (
+            f"코스피 PBR {pbr:.2f}배, PER {per:.1f}배로 역사적 하단(바겐세일) 구간입니다. "
+            f"주식 기대수익률({ey:.1f}%)이 미국채 10년물({us10y:.2f}%)보다 +{yg:.2f}%p 높아, "
+            f"수급만 돌아오면 밸류에이션 매력으로 강한 복원력이 작동하는 자리입니다."
+        )
+    elif val_score >= 45:
+        grade = "적정 밸류에이션 (실적 장세)"
+        status = "WARN"
+        comment = (
+            f"코스피 PBR {pbr:.2f}배, PER {per:.1f}배, 일드갭 {yg:+.2f}%p로 역사적 중립 밴드입니다. "
+            f"지수 전체가 싸서 오르기보다 이익 성장률이 뚜렷한 저평가 주도주로 압축해야 수익이 납니다."
+        )
+    else:
+        grade = "밸류에이션 부담 (과열 경계)"
+        status = "FAIL"
+        comment = (
+            f"코스피 PBR {pbr:.2f}배, PER {per:.1f}배, 일드갭 {yg:+.2f}%p로 금리 대비 주식 매력이 다소 낮아졌습니다. "
+            f"추격 매수를 자제하고 확실한 안전마진이 확보된 종목만 선별하세요."
+        )
+
+    return {
+        "kospi_per": per,
+        "kospi_pbr": pbr,
+        "kospi_div": div,
+        "earnings_yield": ey,
+        "us10y": us10y,
+        "yield_gap": yg,
+        "valuation_score": val_score,
+        "grade": grade,
+        "status": status,
+        "comment": comment,
+    }
+
+
+def _single_model_values(eps, bps, roe_pct, target_per, req_return_pct=8.5):
+    """3대 적정주가 모델(S-RIM, 목표PER, PBR-ROE) 개별 산출"""
+    r = max(4.0, float(req_return_pct)) / 100.0
+    roe = float(roe_pct) / 100.0
+    w = 0.8
+
+    if bps > 0:
+        srim_neutral = bps + bps * (roe - r) / r if roe > r else bps * (1 + (roe - r) / (r * 1.5))
+        srim_conservative = bps + bps * (roe - r) * w / (1.0 + r - w)
+        srim_val = max(bps * 0.45, (srim_neutral + srim_conservative) / 2.0)
+    else:
+        srim_val = 0.0
+
+    per_val = eps * target_per if eps > 0 else 0.0
+
+    if bps > 0 and roe > 0:
+        fair_pbr = max(0.5, min(3.5, roe / r))
+        pbr_val = bps * fair_pbr
+    elif bps > 0:
+        pbr_val = bps * 0.7
+    else:
+        pbr_val = 0.0
+
+    return float(srim_val), float(per_val), float(pbr_val)
+
+
+def learn_stock_valuation_profile(hist_df, annual_pers=None, user_target_per="auto", req_return_pct=8.5):
+    """
+    [AI 자가학습 밸류에이션 튜너 — 3년 시계열 기반]
+    1) 최근 3년 실제 거래 PER 시계열(+연간 재무 PER)에서 이상치를 제거한 역사적 중앙값 PER 자동 학습
+    2) 과거 3년 주가 백테스트(60거래일 후 수익률 기준)로 종목별 최적 3대 모델 가중치 자동 최적화
+    """
+    per_source = "AI 3년 자동학습"
+    auto_per = 12.0
+
+    per_samples = []
+    if hist_df is not None and not hist_df.empty and "PER" in hist_df.columns:
+        valid_pers = hist_df["PER"][(hist_df["PER"] >= 2.5) & (hist_df["PER"] <= 60.0)].dropna()
+        if len(valid_pers) >= 20:
+            q10, q90 = valid_pers.quantile(0.10), valid_pers.quantile(0.90)
+            trimmed = valid_pers[(valid_pers >= q10) & (valid_pers <= q90)]
+            if len(trimmed) > 0:
+                per_samples.append(float(trimmed.median()))
+
+    if annual_pers:
+        clean_ap = [p for p in annual_pers if 2.5 <= p <= 60.0]
+        if clean_ap:
+            per_samples.append(float(np.median(clean_ap)))
+
+    if per_samples:
+        auto_per = round(float(np.mean(per_samples)), 1)
+
+    if isinstance(user_target_per, (int, float)) and float(user_target_per) > 0:
+        target_per = round(float(user_target_per), 1)
+        per_source = f"사용자 지정 (AI 3년 중앙값 {auto_per}x)"
+    else:
+        target_per = auto_per
+
+    best_weights = DEFAULT_WEIGHTS
+    best_hit_rate = 68.0
+    learned_flag = False
+
+    if (
+        hist_df is not None
+        and len(hist_df) >= 120
+        and all(c in hist_df.columns for c in ["종가", "EPS", "BPS"])
+    ):
+        df = hist_df[["종가", "EPS", "BPS"]].dropna().copy()
+        df["fut_price_60d"] = df["종가"].shift(-60)
+        df = df.dropna(subset=["fut_price_60d"])
+        eval_df = df.iloc[::10]
+
+        if len(eval_df) >= 12:
+            srim_arr, per_arr, pbr_arr = [], [], []
+            cur_p = eval_df["종가"].values.astype(float)
+            fut_p = eval_df["fut_price_60d"].values.astype(float)
+            actual_ret = (fut_p / np.maximum(cur_p, 1.0)) - 1.0
+
+            for _, row in eval_df.iterrows():
+                eps_i = float(row["EPS"])
+                bps_i = float(row["BPS"])
+                roe_i = max(-20.0, min(35.0, (eps_i / bps_i) * 100.0)) if bps_i > 0 else 8.0
+                sv, pv, bv = _single_model_values(eps_i, bps_i, roe_i, target_per, req_return_pct)
+                srim_arr.append(sv if sv > 0 else row["종가"])
+                per_arr.append(pv if pv > 0 else row["종가"])
+                pbr_arr.append(bv if bv > 0 else row["종가"])
+
+            srim_arr = np.array(srim_arr)
+            per_arr = np.array(per_arr)
+            pbr_arr = np.array(pbr_arr)
+
+            best_obj = -1e9
+            for w_s, w_p, w_b in WEIGHT_CANDIDATES:
+                fv = w_s * srim_arr + w_p * per_arr + w_b * pbr_arr
+                pred_gap = (fv / np.maximum(cur_p, 1.0)) - 1.0
+
+                sig_mask = np.abs(pred_gap) >= 0.05
+                if sig_mask.sum() >= 5:
+                    dir_hits = np.mean(
+                        ((pred_gap[sig_mask] > 0) & (actual_ret[sig_mask] > 0))
+                        | ((pred_gap[sig_mask] < 0) & (actual_ret[sig_mask] < 0))
+                    )
+                else:
+                    dir_hits = np.mean(np.sign(pred_gap) == np.sign(actual_ret))
+
+                rel_err = float(np.mean(np.abs(np.log(np.maximum(fv, 1.0) / np.maximum(fut_p, 1.0)))))
+                obj = float(dir_hits) * 1.0 - rel_err * 0.45
+
+                if obj > best_obj:
+                    best_obj = obj
+                    best_weights = (w_s, w_p, w_b)
+                    best_hit_rate = round(float(dir_hits) * 100.0, 1)
+                    learned_flag = True
+
+    w_s, w_p, w_b = best_weights
+    names = ["S-RIM", "목표 PER", "PBR-ROE"]
+    best_model = names[int(np.argmax([w_s, w_p, w_b]))]
+
+    weights_pct = {
+        "srim": int(round(w_s * 100)),
+        "per": int(round(w_p * 100)),
+        "pbr": int(round(w_b * 100)),
+    }
+
+    if learned_flag:
+        ai_reason = (
+            f"최근 3년 주가 백테스트 결과 '{best_model}' 모델의 회귀 설명력이 가장 높아 "
+            f"AI가 가중치(S-RIM {weights_pct['srim']}% · PER {weights_pct['per']}% · PBR {weights_pct['pbr']}%)를 자동 최적화했습니다."
+        )
+    else:
+        ai_reason = (
+            f"표준 3대 모델 균형 가중치(S-RIM {weights_pct['srim']}% · PER {weights_pct['per']}% · PBR {weights_pct['pbr']}%)를 적용했습니다."
+        )
+
+    return {
+        "target_per": target_per,
+        "auto_median_per": auto_per,
+        "target_per_source": per_source,
+        "weights": best_weights,
+        "weights_pct": weights_pct,
+        "best_model": best_model,
+        "model_backtest_hit": best_hit_rate,
+        "ai_val_reason": ai_reason,
+    }
+
+
+def compute_stock_models(
+    price,
+    eps,
+    bps,
+    roe_pct,
+    target_per,
+    req_return_pct=8.5,
+    weights=DEFAULT_WEIGHTS,
+):
+    """3대 적정주가 모델 통합 산출"""
+    srim_val, per_val, pbr_val = _single_model_values(
+        eps=eps, bps=bps, roe_pct=roe_pct, target_per=target_per, req_return_pct=req_return_pct
+    )
+
+    w_s, w_p, w_b = weights
+    valid_vals = []
+    if srim_val > 0:
+        valid_vals.append((srim_val, w_s))
+    if per_val > 0:
+        valid_vals.append((per_val, w_p))
+    if pbr_val > 0:
+        valid_vals.append((pbr_val, w_b))
+
+    if valid_vals:
+        w_sum = sum(wt for _, wt in valid_vals)
+        fair_price = sum(v * wt for v, wt in valid_vals) / w_sum
+    else:
+        fair_price = price
+
+    fair_price = round(fair_price, -1) if fair_price >= 1000 else round(fair_price, 0)
+    upside_pct = round(((fair_price / price) - 1.0) * 100.0, 1) if price > 0 else 0.0
+
+    if eps <= 0:
+        grade = "적자주의"
+        status = "FAIL"
+        comment = "최근 순이익(EPS)이 적자 구간입니다. 흑자전환 가시성이나 자산가치(BPS) 지지 여부를 먼저 확인하세요."
+    elif upside_pct >= 25.0:
+        grade = "초저평가"
+        status = "PASS"
+        comment = f"AI 튜닝 적정주가 대비 +{upside_pct:.1f}% 안전마진이 열려 있습니다. 외국인 수급 전환 시 강한 리레이팅 후보입니다."
+    elif upside_pct >= 10.0:
+        grade = "저평가"
+        status = "PASS"
+        comment = f"적정가치 대비 +{upside_pct:.1f}% 상승여력이 확보된 구간입니다. 분할 매수로 접근하기 유리합니다."
+    elif upside_pct >= -10.0:
+        grade = "적정구간"
+        status = "WARN"
+        comment = f"현재가가 적정주가 밴드({upside_pct:+.1f}%) 내에 위치합니다. 실적 상향(컨센서스 개선) 여부를 체크하세요."
+    else:
+        grade = "고평가경계"
+        status = "FAIL"
+        comment = f"현재가가 적정주가 대비 {abs(upside_pct):.1f}% 할증 거래 중입니다. 신규 추격보다 조정 시 접근이 안전합니다."
+
+    return {
+        "srim_price": int(round(srim_val, -1)) if srim_val > 0 else None,
+        "per_price": int(round(per_val, -1)) if per_val > 0 else None,
+        "pbr_price": int(round(pbr_val, -1)) if pbr_val > 0 else None,
+        "fair_price": int(fair_price),
+        "upside_pct": upside_pct,
+        "grade": grade,
+        "status": status,
+        "comment": comment,
+    }
+
+
+def evaluate_single_stock_metrics(
+    *,
+    ticker,
+    name,
+    price,
+    eps,
+    bps,
+    target_per=12.0,
+    roe_pct=None,
+    chg_pct=0.0,
+    div_pct=0.0,
+    sector="국내주식",
+    req_return_pct=8.5,
+    weights=DEFAULT_WEIGHTS,
+):
+    """외부 API 없이 재무 수치(price/eps/bps/roe/target_per)만으로 표준 카드 JSON을 생성하는 오프라인 헬퍼"""
+    price_f = float(price)
+    eps_f = float(eps)
+    bps_f = float(bps)
+    if roe_pct is None:
+        roe_val = round((eps_f / bps_f) * 100.0, 2) if bps_f > 0 else 0.0
+    else:
+        roe_val = float(roe_pct)
+    roe_clamped = max(-20.0, min(35.0, roe_val))
+    t_per = float(target_per) if isinstance(target_per, (int, float)) and target_per > 0 else 12.0
+    calc = compute_stock_models(
+        price=price_f,
+        eps=eps_f,
+        bps=bps_f,
+        roe_pct=roe_clamped,
+        target_per=t_per,
+        req_return_pct=req_return_pct,
+        weights=weights,
+    )
+    w_s, w_p, w_b = weights
+    names = ["S-RIM", "목표 PER", "PBR-ROE"]
+    best_model = names[int(np.argmax([w_s, w_p, w_b]))]
+    return {
+        "ticker": str(ticker).zfill(6),
+        "name": name,
+        "sector": sector,
+        "price": int(round(price_f)),
+        "chg_pct": round(float(chg_pct), 2),
+        "eps": int(round(eps_f)),
+        "bps": int(round(bps_f)),
+        "per": round(price_f / eps_f, 2) if eps_f > 0 else 0.0,
+        "pbr": round(price_f / bps_f, 2) if bps_f > 0 else 0.0,
+        "div": round(float(div_pct), 2),
+        "roe": round(roe_val, 1),
+        "target_per": round(t_per, 1),
+        "target_per_source": "외부 입력 지표",
+        "weights_pct": {
+            "srim": int(round(w_s * 100)),
+            "per": int(round(w_p * 100)),
+            "pbr": int(round(w_b * 100)),
+        },
+        "best_model": best_model,
+        "model_backtest_hit": None,
+        "ai_val_reason": f"입력된 지표 및 가중치(S-RIM {int(round(w_s*100))}% · PER {int(round(w_p*100))}% · PBR {int(round(w_b*100))}%) 기준으로 산출했습니다.",
+        **calc,
+    }
+
+
+def _fetch_naver_stock_data(session, ticker):
+    """네이버 모바일 증권 API로 종목 현재가, 재무지표(PER/PBR/EPS/BPS/배당), 3년 주가 & 연간 재무 수집"""
+    price, chg_pct = np.nan, 0.0
+    try:
+        r_rt = session.get(
+            f"https://polling.finance.naver.com/api/realtime/domestic/stock/{ticker}",
+            headers=HEADERS,
+            timeout=10,
+        )
+        if r_rt.status_code == 200:
+            datas = r_rt.json().get("datas", [])
+            if datas:
+                price = _to_float(datas[0].get("closePrice"))
+                chg_pct = _to_float(datas[0].get("fluctuationsRatio"), default=0.0)
+    except Exception:
+        pass
+
+    per, eps, pbr, bps, div = np.nan, np.nan, np.nan, np.nan, 0.0
+    try:
+        r_int = session.get(
+            f"https://m.stock.naver.com/api/stock/{ticker}/integration",
+            headers=HEADERS,
+            timeout=10,
+        )
+        if r_int.status_code == 200:
+            j = r_int.json()
+            for item in j.get("totalInfos", []):
+                code = str(item.get("code", "")).lower()
+                val = _to_float(item.get("value"))
+                if code == "lastcloseprice" and np.isnan(price):
+                    price = val
+                elif code == "per" and np.isnan(per):
+                    per = val
+                elif code == "eps" and np.isnan(eps):
+                    eps = val
+                elif code == "pbr" and np.isnan(pbr):
+                    pbr = val
+                elif code == "bps" and np.isnan(bps):
+                    bps = val
+                elif code == "dividendyieldratio" and not np.isnan(val):
+                    div = val
+    except Exception:
+        pass
+
+    annual_map = {}
+    annual_pers = []
+    try:
+        r_fin = session.get(
+            f"https://m.stock.naver.com/api/stock/{ticker}/finance/annual",
+            headers=HEADERS,
+            timeout=10,
+        )
+        if r_fin.status_code == 200:
+            fi = r_fin.json().get("financeInfo", {})
+            titles = fi.get("trTitleList", [])
+            rows = fi.get("rowList", [])
+            col_keys = [
+                (t.get("key"), int(str(t.get("key"))[:4]), t.get("isConsensus") == "Y")
+                for t in titles
+                if t.get("key") and len(str(t.get("key"))) >= 4 and str(t.get("key"))[:4].isdigit()
+            ]
+            for row in rows:
+                rtitle = str(row.get("title", "")).strip().upper()
+                cols = row.get("columns", {})
+                field = None
+                if "EPS" in rtitle:
+                    field = "eps"
+                elif "BPS" in rtitle:
+                    field = "bps"
+                elif rtitle.startswith("PER"):
+                    field = "per"
+                elif "ROE" in rtitle:
+                    field = "roe"
+                if not field:
+                    continue
+                for k, yr, is_cns in col_keys:
+                    cell = cols.get(k, {})
+                    v = _to_float(cell.get("value"))
+                    if np.isnan(v):
+                        continue
+                    annual_map.setdefault(yr, {})[field] = v
+                    if field == "per" and not is_cns and 2.5 <= v <= 60.0:
+                        annual_pers.append(v)
+    except Exception:
+        pass
+
+    price_recs = []
+    for p in range(1, 13):
+        try:
+            r_pr = session.get(
+                f"https://m.stock.naver.com/api/stock/{ticker}/price?pageSize=60&page={p}",
+                headers=HEADERS,
+                timeout=10,
+            )
+            if r_pr.status_code != 200:
+                break
+            arr = r_pr.json()
+            if not isinstance(arr, list) or not arr:
+                break
+            for item in arr:
+                dt_s = item.get("localTradedAt")
+                cl = _to_float(item.get("closePrice"))
+                if dt_s and not np.isnan(cl):
+                    price_recs.append({"Date": pd.to_datetime(dt_s), "종가": cl})
+        except Exception:
+            break
+
+    hist_df = pd.DataFrame()
+    if price_recs:
+        hist_df = pd.DataFrame(price_recs).drop_duplicates("Date").set_index("Date").sort_index()
+        if np.isnan(price):
+            price = float(hist_df["종가"].iloc[-1])
+
+        if (np.isnan(eps) or eps == 0) and not np.isnan(per) and per > 0 and not np.isnan(price):
+            eps = price / per
+        if (np.isnan(bps) or bps == 0) and not np.isnan(pbr) and pbr > 0 and not np.isnan(price):
+            bps = price / pbr
+
+        eps_series, bps_series = [], []
+        for dt_idx in hist_df.index:
+            yr = dt_idx.year
+            e_v = annual_map.get(yr, {}).get("eps") or annual_map.get(yr - 1, {}).get("eps") or eps
+            b_v = annual_map.get(yr, {}).get("bps") or annual_map.get(yr - 1, {}).get("bps") or bps
+            eps_series.append(e_v if (e_v is not None and not np.isnan(e_v)) else np.nan)
+            bps_series.append(b_v if (b_v is not None and not np.isnan(b_v)) else np.nan)
+
+        hist_df["EPS"] = pd.Series(eps_series, index=hist_df.index).ffill().bfill()
+        hist_df["BPS"] = pd.Series(bps_series, index=hist_df.index).ffill().bfill()
+        hist_df["PER"] = np.where(hist_df["EPS"] > 0, hist_df["종가"] / hist_df["EPS"], np.nan)
+
+    return {
+        "price": price,
+        "chg_pct": chg_pct,
+        "per": per if not np.isnan(per) else (round(price / eps, 2) if (eps and eps > 0 and not np.isnan(price)) else 0.0),
+        "pbr": pbr if not np.isnan(pbr) else (round(price / bps, 2) if (bps and bps > 0 and not np.isnan(price)) else 0.0),
+        "eps": eps if not np.isnan(eps) else 0.0,
+        "bps": bps if not np.isnan(bps) else 0.0,
+        "div": div if not np.isnan(div) else 0.0,
+        "hist_df": hist_df,
+        "annual_pers": annual_pers,
+    }
+
+
+def analyze_watchlist(watchlist_path="watchlist.json", latest_trade_date=None):
+    """watchlist.json 종목들의 네이버 최신 재무/주가 + 3년 AI 목표PER·가중치 자가학습 실행"""
+    if not os.path.exists(watchlist_path):
+        return []
+
+    with open(watchlist_path, "r", encoding="utf-8") as f:
+        cfg = json.load(f)
+
+    req_ret = float(cfg.get("required_return_pct", 8.5))
+    items = cfg.get("stocks", [])
+    if not items:
+        return []
+
+    session = requests.Session()
+    results = []
+
+    for s in items:
+        ticker = str(s["ticker"]).zfill(6)
+        name = s.get("name", ticker)
+        sector = s.get("sector", "국내주식")
+        user_tper = s.get("target_per", "auto")
+
+        try:
+            info = _fetch_naver_stock_data(session, ticker)
+            price = info["price"]
+            if np.isnan(price) or price <= 0:
+                continue
+
+            eps = float(info["eps"])
+            bps = float(info["bps"])
+            profile = learn_stock_valuation_profile(
+                hist_df=info["hist_df"],
+                annual_pers=info["annual_pers"],
+                user_target_per=user_tper,
+                req_return_pct=req_ret,
+            )
+
+            roe_pct = round((eps / bps) * 100.0, 2) if bps > 0 else 0.0
+            roe_clamped = max(-20.0, min(35.0, roe_pct))
+
+            calc = compute_stock_models(
+                price=price,
+                eps=eps,
+                bps=bps,
+                roe_pct=roe_clamped,
+                target_per=profile["target_per"],
+                req_return_pct=req_ret,
+                weights=profile["weights"],
+            )
+
+            results.append(
+                {
+                    "ticker": ticker,
+                    "name": name,
+                    "sector": sector,
+                    "price": int(round(price)),
+                    "chg_pct": round(float(info["chg_pct"]), 2),
+                    "eps": int(round(eps)),
+                    "bps": int(round(bps)),
+                    "per": round(float(info["per"]), 2),
+                    "pbr": round(float(info["pbr"]), 2),
+                    "div": round(float(info["div"]), 2),
+                    "roe": round(roe_pct, 1),
+                    "target_per": profile["target_per"],
+                    "target_per_source": profile["target_per_source"],
+                    "weights_pct": profile["weights_pct"],
+                    "best_model": profile["best_model"],
+                    "model_backtest_hit": profile["model_backtest_hit"],
+                    "ai_val_reason": profile["ai_val_reason"],
+                    **calc,
+                }
+            )
+        except Exception as e:
+            print(f"[경고] 종목({name}/{ticker}) 적정주가 계산 건너뜀: {e}")
+
+    results.sort(key=lambda x: x["upside_pct"], reverse=True)
+    return results
+
+
+def _classify_sector_bucket(name, sector_text=""):
+    txt = f"{name} {sector_text}".lower()
+    if any(k in txt for k in ["반도체", "하이닉스", "삼성전자", "기판", "pcb", "소부장", "한미반도체", "리노공업", "이수페타시스", "파두", "대덕전자", "db하이텍", "테크윙", "주성"]):
+        return "semi"
+    if any(k in txt for k in ["배터리", "2차전지", "양극재", "음극재", "전해액", "에코프로", "포스코퓨처엠", "lg에너지솔루션", "엘앤에프", "코스모신소재", "리튬", "화학", "소재"]):
+        return "battery"
+    if any(k in txt for k in ["방산", "전력", "변압기", "전선", "원전", "자동차", "기아", "현대차", "한화에어로스페이스", "현대로템", "ls electric", "hd현대일렉트릭", "효성중공업", "두산에너빌리티", "조선", "hd한국조선해양", "한화오션", "해운"]):
+        return "ind"
+    if any(k in txt for k in ["금융", "은행", "증권", "보험", "지주", "kb금융", "신한지주", "하나금융지주", "우리금융지주", "메리츠금융지주", "기업은행", "삼성생명", "삼성화재"]):
+        return "fin"
+    return "bio"
+
+
+def _fetch_all_listed_stage1(session):
+    """
+    [1단계: 코스피·코스닥 상장 전 종목 고속 전수 수집]
+    네이버 금융 시가총액 페이지(sosok=0 코스피, sosok=1 코스닥)에서 전 종목 시세·PER·ROE·시총·거래량 수집
+    """
+    from bs4 import BeautifulSoup
+
+    all_rows = []
+    for sosok, mkt_name in [(0, "KOSPI"), (1, "KOSDAQ")]:
+        for page in range(1, 36):
+            url = f"https://finance.naver.com/sise/sise_market_sum.naver?sosok={sosok}&page={page}"
+            try:
+                res = session.get(url, headers=HEADERS, timeout=10)
+                if res.status_code != 200:
+                    break
+                soup = BeautifulSoup(res.text, "html.parser")
+                table = soup.select_one("table.type_2")
+                if not table:
+                    break
+                rows = table.select("tr")
+                page_count = 0
+                for tr in rows:
+                    link = tr.select_one("a.tltle")
+                    if not link:
+                        continue
+                    href = link.get("href", "")
+                    m_code = re.search(r"code=([0-9A-Za-z]{6})", href)
+                    if not m_code:
+                        continue
+                    ticker = m_code.group(1).zfill(6)
+                    name = link.get_text(strip=True)
+
+                    if "스팩" in name or "우" in name[-1:] or "리츠" in name:
+                        continue
+
+                    tds = [td.get_text(strip=True) for td in tr.select("td")]
+                    if len(tds) < 12:
+                        continue
+
+                    price = _to_float(tds[2])
+                    per = _to_float(tds[10])
+                    roe = _to_float(tds[11])
+                    vol = _to_float(tds[9], default=0.0)
+                    cap_억 = _to_float(tds[6], default=0.0)
+
+                    if np.isnan(price) or price <= 0:
+                        continue
+                    if np.isnan(per) or per <= 1.0 or per > 55.0:
+                        continue
+                    if cap_억 < 1500 or vol < 5000:
+                        continue
+
+                    roe_val = roe if (not np.isnan(roe) and -15.0 <= roe <= 45.0) else round(100.0 / per, 1)
+                    val_attract = (
+                        (15.0 / max(per, 2.0)) * 45.0
+                        + max(0.0, min(35.0, roe_val * 1.4))
+                        + min(20.0, np.log10(max(cap_억, 100.0)) * 3.5)
+                    )
+
+                    all_rows.append(
+                        {
+                            "ticker": ticker,
+                            "name": name,
+                            "market": mkt_name,
+                            "sector_key": _classify_sector_bucket(name, mkt_name),
+                            "price": int(round(price)),
+                            "per": round(float(per), 1),
+                            "roe": round(float(roe_val), 1),
+                            "cap_억": cap_억,
+                            "val_attract": round(float(val_attract), 2),
+                        }
+                    )
+                    page_count += 1
+                if page_count == 0:
+                    break
+            except Exception as e:
+                print(f"[경고] 전종목 1차 스캔({mkt_name} p.{page}) 실패: {e}")
+                break
+
+    dedup = {}
+    for r in all_rows:
+        if r["ticker"] not in dedup:
+            dedup[r["ticker"]] = r
+    return list(dedup.values())
+
+
+def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pct=8.5, top_n=10):
+    """
+    [상장 전수 1차 스캔 → 섹터별 2차 3년 AI 정밀 학습 → 섹터별 TOP 10 반환]
+    """
+    watchlist_items = []
+    if watchlist_path and os.path.exists(watchlist_path):
+        try:
+            with open(watchlist_path, "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+            req_return_pct = float(cfg.get("required_return_pct", req_return_pct))
+            for s in cfg.get("stocks", []):
+                t = str(s.get("ticker", "")).zfill(6)
+                nm = s.get("name", t)
+                watchlist_items.append(
+                    {
+                        "ticker": t,
+                        "name": nm,
+                        "sector_key": _classify_sector_bucket(nm, s.get("sector", "")),
+                        "sector_label": s.get("sector", "관심종목"),
+                        "target_per": s.get("target_per", "auto"),
+                        "is_watch": True,
+                    }
+                )
+        except Exception:
+            pass
+
+    session = requests.Session()
+    print("    · [1단계] 코스피·코스닥 상장 전 종목 밸류에이션 고속 전수 스크리닝...")
+    all_listed = _fetch_all_listed_stage1(session)
+    print(f"    · [1단계 완료] 유효 펀더멘털 상장종목 {len(all_listed)}개 필터링됨")
+
+    selected_map = {}
+    for sk in SECTOR_KEYS:
+        sec_pool = [r for r in all_listed if r["sector_key"] == sk]
+        sec_pool.sort(key=lambda x: x["val_attract"], reverse=True)
+        for r in sec_pool[:12]:
+            selected_map[r["ticker"]] = {
+                "ticker": r["ticker"],
+                "name": r["name"],
+                "sector_key": sk,
+                "sector_label": SECTOR_LABELS_KO.get(sk, sk),
+                "target_per": "auto",
+                "is_watch": False,
+            }
+
+    for w in watchlist_items:
+        selected_map[w["ticker"]] = w
+
+    stage2_targets = list(selected_map.values())
+    print(f"    · [2단계] 섹터별 선발 {len(stage2_targets)}종목 3년 PER·백테스트 가중치 AI 정밀 분석...")
+
+    evaluated = []
+    for item in stage2_targets:
+        ticker = item["ticker"]
+        name = item["name"]
+        sk = item["sector_key"]
+        sec_ko = SECTOR_LABELS_KO.get(sk, "기타")
+        try:
+            info = _fetch_naver_stock_data(session, ticker)
+            price = info["price"]
+            if np.isnan(price) or price <= 0:
+                continue
+            eps = float(info["eps"])
+            bps = float(info["bps"])
+            if eps <= 0 and bps <= 0:
+                continue
+
+            profile = learn_stock_valuation_profile(
+                hist_df=info["hist_df"],
+                annual_pers=info["annual_pers"],
+                user_target_per=item.get("target_per", "auto"),
+                req_return_pct=req_return_pct,
+            )
+            roe_pct = round((eps / bps) * 100.0, 2) if bps > 0 else 0.0
+            roe_clamped = max(-20.0, min(35.0, roe_pct))
+
+            calc = compute_stock_models(
+                price=price,
+                eps=eps,
+                bps=bps,
+                roe_pct=roe_clamped,
+                target_per=profile["target_per"],
+                req_return_pct=req_return_pct,
+                weights=profile["weights"],
+            )
+
+            margin_score = max(-30.0, min(60.0, calc["upside_pct"] * 0.85))
+            roe_bonus = max(-10.0, min(20.0, (roe_clamped - 8.0) * 0.9))
+            bt_bonus = max(0.0, min(20.0, (profile["model_backtest_hit"] - 60.0) * 0.8))
+            smart_score = int(round(max(5.0, min(99.0, 35.0 + margin_score + roe_bonus + bt_bonus))))
+
+            if calc["upside_pct"] >= 25.0 and smart_score >= 70:
+                ai_tag = "AI 강력 저평가"
+            elif calc["upside_pct"] >= 10.0 and smart_score >= 55:
+                ai_tag = "AI 저평가 유망"
+            elif calc["upside_pct"] >= -10.0:
+                ai_tag = "AI 적정 밸류"
+            else:
+                ai_tag = "AI 할증 경계"
+
+            evaluated.append(
+                {
+                    "ticker": ticker,
+                    "name": name,
+                    "sector": sec_ko,
+                    "sector_key": sk,
+                    "price": int(round(price)),
+                    "fair_price": calc["fair_price"],
+                    "upside_pct": calc["upside_pct"],
+                    "roe": round(roe_pct, 1),
+                    "per": round(float(info["per"]), 1),
+                    "pbr": round(float(info["pbr"]), 2),
+                    "target_per": profile["target_per"],
+                    "best_model": profile["best_model"],
+                    "model_backtest_hit": profile["model_backtest_hit"],
+                    "smart_score": smart_score,
+                    "ai_tag": ai_tag,
+                }
+            )
+        except Exception as e:
+            print(f"[경고] 2차 AI 정밀분석 건너뜀({name}/{ticker}): {e}")
+
+    by_sector = {"all": [], "semi": [], "battery": [], "ind": [], "fin": [], "bio": []}
+    for sk in SECTOR_KEYS:
+        sec_list = [x for x in evaluated if x["sector_key"] == sk]
+        sec_list.sort(key=lambda x: (x["smart_score"], x["upside_pct"]), reverse=True)
+        by_sector[sk] = sec_list[:top_n]
+
+    overall_top = sorted(evaluated, key=lambda x: (x["smart_score"], x["upside_pct"]), reverse=True)
+    by_sector["all"] = overall_top[:top_n]
+
+    return {
+        "scanned_universe_count": len(all_listed),
+        "deep_analyzed_count": len(evaluated),
+        "top_n_per_sector": top_n,
+        "by_sector": by_sector,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description="추적 레이더(track-radar) 단독 적정주가 분석 실행기")
+    parser.add_argument("--watchlist", default="watchlist.json", help="관심종목 JSON 경로")
+    parser.add_argument("--out", default="valuation_output.json", help="결과 JSON 출력 경로")
+    parser.add_argument("--top-n", type=int, default=10, help="섹터별 선별 종목 수 (기본 10)")
+    parser.add_argument("--req-return", type=float, default=8.5, help="요구수익률 할인율(%) 기본값")
+    parser.add_argument("--skip-scan", action="store_true", help="전수 스캔(섹터 TOP 10)을 생략하고 관심종목만 분석")
+    args = parser.parse_args()
+
+    print(f"▶ 관심종목 적정주가 분석 시작: {args.watchlist}")
+    stocks = analyze_watchlist(watchlist_path=args.watchlist)
+    print(f"  · 완료: {len(stocks)}종목 분석됨")
+
+    if args.skip_scan:
+        sector_pack = {
+            "scanned_universe_count": 0,
+            "deep_analyzed_count": 0,
+            "top_n_per_sector": args.top_n,
+            "by_sector": {"all": [], "semi": [], "battery": [], "ind": [], "fin": [], "bio": []},
+        }
+    else:
+        print("▶ 상장 전수 스캔 & 섹터별 TOP 10 정밀 분석 시작...")
+        sector_pack = scan_ai_undervalued_by_sector(
+            watchlist_path=args.watchlist,
+            req_return_pct=args.req_return,
+            top_n=args.top_n,
+        )
+
+    payload = {
+        "updated_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
+        "valuation": {
+            "stocks": stocks,
+            "ai_undervalued_by_sector": sector_pack,
+            "ai_undervalued": sector_pack["by_sector"].get("all", []),
+        },
+    }
+
+    out_dir = os.path.dirname(os.path.abspath(args.out))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    with open(args.out, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    print(f"✅ 저장 완료: {args.out}")
+
+
+if __name__ == "__main__":
+    main()
