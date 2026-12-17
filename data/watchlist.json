@@ -1,0 +1,36 @@
+{
+  "description": "적정주가 AI 자동 분석 관심종목 목록입니다.",
+  "required_return_pct": 8.5,
+  "stocks": [
+    {
+      "ticker": "353200",
+      "name": "대덕전자",
+      "target_per": "auto",
+      "sector": "PCB/AI기판"
+    },
+    {
+      "ticker": "003670",
+      "name": "포스코퓨처엠",
+      "target_per": "auto",
+      "sector": "배터리소재"
+    },
+    {
+      "ticker": "005930",
+      "name": "삼성전자",
+      "target_per": "auto",
+      "sector": "반도체"
+    },
+    {
+      "ticker": "000660",
+      "name": "SK하이닉스",
+      "target_per": "auto",
+      "sector": "AI메모리"
+    },
+    {
+      "ticker": "005380",
+      "name": "현대차",
+      "target_per": "auto",
+      "sector": "자동차"
+    }
+  ]
+}
