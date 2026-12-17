@@ -1,8 +1,6 @@
-name: Deploy Track Radar PWA to GitHub Pages
+name: Manual GitHub Pages Deploy (Optional)
 
 on:
-  push:
-    branches: ['main']
   workflow_dispatch:
 
 permissions:
@@ -26,8 +24,6 @@ jobs:
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
