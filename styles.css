@@ -41,27 +41,49 @@ html, body {
 }
 
 body {
-  padding-bottom: 84px;
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+
+/* iOS 상태바/노치 Safe Area 전용 상단 커버 (스크롤 시 본문이 상태바 뒤로 비쳐도 깔끔하게 마스킹) */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: rgba(11, 18, 32, 0.94);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  z-index: 60;
+  pointer-events: none;
 }
 
 button, input, select, textarea {
   font-family: inherit;
 }
 
-/* Header */
+/* Header (모바일: 일반 흐름 + Safe Area 상단 패딩으로 상태바/노치와 본문 겹침 원천 차단) */
 .app-header {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 40;
-  background: rgba(11, 17, 32, 0.92);
-  backdrop-filter: blur(14px);
+  background: rgba(11, 18, 32, 0.94);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  padding-bottom: 11px;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  isolation: isolate;
 }
 
 .header-inner {
+  position: relative;
+  z-index: 2;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 11px 14px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -180,7 +202,7 @@ button, input, select, textarea {
 .wrap {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 14px 14px 28px;
+  padding: 14px calc(14px + env(safe-area-inset-right, 0px)) 28px calc(14px + env(safe-area-inset-left, 0px));
 }
 
 /* Macro Brake Banner */
@@ -1178,12 +1200,12 @@ button, input, select, textarea {
 .modal-panel {
   width: 100%;
   max-width: 620px;
-  max-height: 92vh;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 16px);
   overflow-y: auto;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: 18px 18px 0 0;
-  padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+  padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 20px);
   animation: slideUp 0.2s ease;
 }
 
@@ -1365,7 +1387,7 @@ button, input, select, textarea {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 84px;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%) translateY(16px);
   background: #1e293b;
   border: 1px solid var(--accent);
@@ -1402,13 +1424,17 @@ nav.bottom-nav {
   bottom: 0;
   left: 0;
   right: 0;
-  z-index: 45;
-  background: rgba(15, 23, 42, 0.96);
+  z-index: 55;
+  background: rgba(11, 18, 32, 0.96);
+  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   border-top: 1px solid var(--border);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 7px 4px calc(7px + env(safe-area-inset-bottom));
+  padding-top: 8px;
+  padding-right: calc(env(safe-area-inset-right, 0px) + 6px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  padding-left: calc(env(safe-area-inset-left, 0px) + 6px);
 }
 
 /* Integrated Valuation UI (migrated from stock-money) */
@@ -1801,10 +1827,14 @@ nav.bottom-nav {
 
 /* Mobile Header & Narrow Screen Adjustments (<= 560px) */
 @media (max-width: 560px) {
+  .app-header {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+    padding-bottom: 10px;
+  }
   .header-inner {
     flex-direction: column;
     align-items: stretch;
-    padding: 9px 12px;
+    padding: 0 12px;
     gap: 8px;
   }
   .brand {
@@ -1908,6 +1938,13 @@ nav.bottom-nav {
 @media (min-width: 768px) {
   body {
     padding-bottom: 24px;
+  }
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+    padding-bottom: 12px;
   }
   .desktop-nav {
     display: flex;
