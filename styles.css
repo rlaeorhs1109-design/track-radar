@@ -241,43 +241,53 @@ button, input, select, textarea {
 .macro-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-width: 0;
-  flex: 1 1 260px;
+  flex: 1 1 240px;
 }
 
 .traffic-lamp {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 4px;
+  width: 20px;
   background: #0b1120;
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 5px 8px;
+  padding: 5px 4px;
   flex-shrink: 0;
 }
 
 .lamp-dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: #243354;
-  transition: all 0.2s ease;
+  background: #334155;
+  opacity: 0.28;
+  transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .lamp-dot.on-green {
   background: var(--green);
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+  opacity: 1;
+  transform: scale(1.1);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.9), 0 0 14px rgba(16, 185, 129, 0.45);
 }
 
 .lamp-dot.on-amber {
   background: var(--amber);
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.85);
+  opacity: 1;
+  transform: scale(1.1);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.9), 0 0 14px rgba(245, 158, 11, 0.45);
 }
 
 .lamp-dot.on-red {
   background: var(--red);
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+  opacity: 1;
+  transform: scale(1.1);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.9), 0 0 14px rgba(239, 68, 68, 0.45);
 }
 
 .macro-info {
@@ -1262,6 +1272,10 @@ button, input, select, textarea {
   font-size: 11px;
   font-weight: 700;
   color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.15px;
 }
 
 .field input,
@@ -1550,9 +1564,9 @@ nav.bottom-nav {
 
 .mgr-grid {
   display: grid;
-  grid-template-columns: 1.35fr 0.65fr;
+  grid-template-columns: 1.15fr 0.85fr;
   gap: 8px;
-  margin-bottom: 9px;
+  margin-bottom: 8px;
 }
 
 .auto-hint {
@@ -1590,6 +1604,57 @@ nav.bottom-nav {
   font-weight: 700;
   color: #e2e8f0;
   white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.wl-chip:hover {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.stock-val-card.val-highlight {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28);
+}
+
+.model-gap {
+  font-size: 10px;
+  font-weight: 700;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.val-enroll-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-enroll {
+  flex: 1 1 150px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: none;
+  cursor: pointer;
+  background: linear-gradient(135deg, #059669, #0284c7);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-align: center;
+  transition: filter 0.15s ease;
+}
+
+.btn-enroll:hover {
+  filter: brightness(1.08);
+}
+
+.btn-enroll.enrolled {
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #34d399;
 }
 
 .wl-chip button {
@@ -1864,6 +1929,16 @@ nav.bottom-nav {
   .sig-btn {
     text-align: center;
     padding: 5px 4px;
+  }
+  .mgr-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mgr-box {
+    padding: 11px;
+    margin-bottom: 12px;
+  }
+  .field label {
+    font-size: 10.5px;
   }
 }
 

@@ -364,6 +364,13 @@
     }
 
     state.valuation.watchlist = ValEngine.getWatchlist();
+    // 0ms 즉시 렌더링: 내장 기준 스냅샷으로 관심종목 3대 모델 카드를 초기 페인트에 바로 표시
+    state.valuation.snapshotStocks = (ValEngine.BUILTIN_SNAPSHOT_STOCKS || []).map((s) =>
+      ValEngine.evaluateStockRecord(s, s)
+    );
+    state.valuation.snapshotLabel = '기준 스냅샷';
+    rebuildValuationCardsFromSnapshot();
+    populateValuationPresets();
   }
 
   function saveTargets() {
@@ -995,7 +1002,7 @@
           ? `PER ${item.target_per}x(수정)`
           : 'PER AI자동';
         return `
-          <span class="wl-chip">
+          <span class="wl-chip" data-wl-focus="${escapeHtml(item.ticker)}" title="클릭하면 아래 3대 모델 카드로 이동">
             ${escapeHtml(item.name)} (${escapeHtml(item.ticker)}) · ${perTag}
             <button type="button" title="삭제" data-wl-del="${idx}">×</button>
           </span>
@@ -1033,10 +1040,17 @@
               : `<span>0.00%</span>`;
 
           const trackedIdx = state.targets.findIndex((t) => ValEngine.padTicker(t.ticker) === ValEngine.padTicker(s.ticker));
-          const trackBtnLabel = trackedIdx >= 0 ? '🎯 추적 타깃 반영/수정' : '🎯 추적 타깃으로 등록';
+          const isTracked = trackedIdx >= 0;
+          const enrollBtnLabel = isTracked ? '✓ 추적 보드 편입됨 · 시세 반영' : '+ 추적 보드에 편입';
+          const gapOf = (v) => {
+            if (!v || !s.price) return '<div class="model-gap muted-txt">-</div>';
+            const g = ((v / s.price) - 1) * 100;
+            const cls = g >= 10 ? 'ok' : g >= -10 ? 'warn-txt' : 'pos';
+            return `<div class="model-gap ${cls}">${fmtPct(g, 1)}</div>`;
+          };
 
           return `
-            <article class="stock-val-card">
+            <article class="stock-val-card" id="val-card-${escapeHtml(s.ticker)}">
               <div class="stock-head">
                 <div style="min-width:0; flex:1;">
                   <div class="stock-name">
@@ -1045,12 +1059,12 @@
                   </div>
                   <div class="stock-sub">PER ${s.per}배 · PBR ${s.pbr}배 · ROE ${s.roe}% · 배당 ${s.div}%</div>
                 </div>
-                <span class="pill ${pillCls}">${escapeHtml(s.grade)}</span>
+                <span class="pill ${pillCls}">${escapeHtml(s.grade)} · ${upSigned}</span>
               </div>
 
               <div class="price-pair">
                 <div class="price-now">현재가 <strong>${fmtKRW(s.price)}</strong> (${chgHtml})</div>
-                <div class="price-fair" style="color:${upColor};">적정 ${fmtKRW(s.fair_price)} (${upSigned})</div>
+                <div class="price-fair" style="color:${upColor};">통합 적정 ${fmtKRW(s.fair_price)} (괴리 ${upSigned})</div>
               </div>
 
               <div class="meter-track">
@@ -1061,16 +1075,19 @@
                 <div class="model-box ${bm === 'S-RIM' ? 'top-model' : ''}">
                   <div class="model-lbl">S-RIM</div>
                   <div class="model-val">${s.srim_price ? fmtKRW(s.srim_price) : 'N/A'}</div>
+                  ${gapOf(s.srim_price)}
                   <div class="model-wt">비중 ${wt.srim}%</div>
                 </div>
                 <div class="model-box ${bm === '목표 PER' ? 'top-model' : ''}">
                   <div class="model-lbl">목표PER(${s.target_per}x)</div>
                   <div class="model-val">${s.per_price ? fmtKRW(s.per_price) : '적자'}</div>
+                  ${gapOf(s.per_price)}
                   <div class="model-wt">비중 ${wt.per}%</div>
                 </div>
                 <div class="model-box ${bm === 'PBR-ROE' ? 'top-model' : ''}">
                   <div class="model-lbl">PBR-ROE</div>
                   <div class="model-val">${s.pbr_price ? fmtKRW(s.pbr_price) : 'N/A'}</div>
+                  ${gapOf(s.pbr_price)}
                   <div class="model-wt">비중 ${wt.pbr}%</div>
                 </div>
               </div>
@@ -1089,9 +1106,10 @@
               </div>
               <div class="lesson-box">${escapeHtml(s.comment || '')}</div>
 
-              <div class="tc-actions">
-                <button type="button" class="btn-sm success" data-val-action="send-to-target" data-ticker="${escapeHtml(s.ticker)}">${trackBtnLabel}</button>
-                <span style="font-size:10.5px; color:var(--muted);">할인율 8.5% 기준</span>
+              <div class="val-enroll-row">
+                <button type="button" class="btn-enroll ${isTracked ? 'enrolled' : ''}" data-val-action="enroll-direct" data-ticker="${escapeHtml(s.ticker)}">${enrollBtnLabel}</button>
+                <button type="button" class="btn-sm" data-val-action="send-to-target" data-ticker="${escapeHtml(s.ticker)}">상세 설정</button>
+                ${isTracked ? '<button type="button" class="btn-sm primary" data-val-action="go-board">보드 보기</button>' : ''}
               </div>
             </article>
           `;
@@ -1560,6 +1578,40 @@
 
     updateModalLivePreview();
     openModal('targetModal');
+  }
+
+  function enrollValuationDirectlyToBoard(valStock) {
+    if (!valStock) return;
+    const ticker = ValEngine.padTicker(valStock.ticker || '');
+    const existingIdx = ticker
+      ? state.targets.findIndex((t) => ValEngine.padTicker(t.ticker) === ticker)
+      : -1;
+    const filterOk = SIGNAL_META[state.macro.signal]?.filterOk ?? false;
+
+    if (existingIdx >= 0) {
+      const existing = state.targets[existingIdx];
+      const suggested = ValEngine.suggestTargetFromValuation(valStock, existing.mode);
+      existing.current_price = suggested.current_price;
+      existing.predicted_price_20d = suggested.predicted_price_20d;
+      existing.earnings_score = suggested.earnings_score;
+      existing.market_filter_ok = filterOk;
+      saveTargets();
+      renderAll();
+      showToast(`${existing.name} 최신 시세·적정가(${fmtKRW(valStock.fair_price)})를 추적 보드에 반영했습니다.`);
+      return;
+    }
+
+    const suggested = ValEngine.suggestTargetFromValuation(valStock, 'hold');
+    const newTarget = normalizeTarget({
+      ...suggested,
+      market_filter_ok: filterOk,
+      status: 'WATCH',
+      created_at: new Date().toISOString()
+    });
+    state.targets.unshift(newTarget);
+    saveTargets();
+    renderAll();
+    showToast(`${newTarget.name} (${newTarget.ticker}) 추적 보드에 표준 JSON으로 편입 완료!`);
   }
 
   function openTargetModalWithValuation(valStock) {
@@ -2033,18 +2085,31 @@
 
     $('watchlistChips')?.addEventListener('click', (e) => {
       const delBtn = e.target.closest('[data-wl-del]');
-      if (!delBtn) return;
-      const idx = Number(delBtn.dataset.wlDel);
-      if (state.valuation.watchlist.length <= 1) {
-        showToast('최소 1개 이상의 관심종목이 필요합니다.');
+      if (delBtn) {
+        e.stopPropagation();
+        const idx = Number(delBtn.dataset.wlDel);
+        if (state.valuation.watchlist.length <= 1) {
+          showToast('최소 1개 이상의 관심종목이 필요합니다.');
+          return;
+        }
+        state.valuation.watchlist.splice(idx, 1);
+        ValEngine.saveWatchlist(state.valuation.watchlist);
+        rebuildValuationCardsFromSnapshot();
+        populateValuationPresets();
+        renderAll();
+        showToast('관심종목 삭제 완료');
         return;
       }
-      state.valuation.watchlist.splice(idx, 1);
-      ValEngine.saveWatchlist(state.valuation.watchlist);
-      rebuildValuationCardsFromSnapshot();
-      populateValuationPresets();
-      renderAll();
-      showToast('관심종목 삭제 완료');
+
+      const chip = e.target.closest('[data-wl-focus]');
+      if (!chip) return;
+      const ticker = chip.dataset.wlFocus;
+      const cardEl = document.getElementById(`val-card-${ticker}`);
+      if (cardEl) {
+        cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        cardEl.classList.add('val-highlight');
+        setTimeout(() => cardEl.classList.remove('val-highlight'), 1400);
+      }
     });
 
     $('valFilterRow')?.addEventListener('click', (e) => {
@@ -2059,12 +2124,20 @@
       const btn = e.target.closest('[data-val-action]');
       if (!btn) return;
       const action = btn.dataset.valAction;
+      if (action === 'go-board') {
+        switchTab('board');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       const ticker = btn.dataset.ticker;
       if (action === 'apply-per') {
         const inp = document.querySelector(`[data-per-input="${ticker}"]`);
         if (inp) handleUpdateValTargetPer(ticker, inp.value);
       } else if (action === 'reset-per') {
         handleResetValTargetPer(ticker);
+      } else if (action === 'enroll-direct') {
+        const card = findValuationByTicker(ticker);
+        if (card) enrollValuationDirectlyToBoard(card);
       } else if (action === 'send-to-target') {
         const card = findValuationByTicker(ticker);
         if (card) openTargetModalWithValuation(card);
