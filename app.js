@@ -31,16 +31,47 @@
       pillClass: 'pill-amber',
       weightMultiplier: 0.5,
       filterOk: true,
-      desc: '유동성 혼조 · 최대 비중 50% 축소 및 분할 접근 권고'
+      desc: '유동성 혼조 · 최대 비중 50% 축소 권고 및 분할 접근'
     },
-    HOLD_OFF: {
+    BLOCK: {
       label: '신규 매수 보류',
       pillClass: 'pill-red',
       weightMultiplier: 0.0,
       filterOk: false,
-      desc: '유동성 위축 · 매크로 브레이크 작동 (신규 진입 보류, 보유분 리스크 관리)'
+      desc: '유동성 위축 · 매크로 브레이크(BLOCK) 작동 — 신규 진입 기본 차단'
     }
   };
+
+  const STANDARD_TARGET_FIELDS = [
+    'ticker',
+    'name',
+    'mode',
+    'base_price',
+    'current_price',
+    'predicted_price_20d',
+    'target_buy_price',
+    'stop_loss_price',
+    'take_profit_price',
+    'max_weight_pct',
+    'momentum_score',
+    'earnings_score',
+    'market_filter_ok',
+    'status',
+    'memo',
+    'created_at',
+    'updated_at',
+    'order_qty_mode',
+    'split_count',
+    'macro_signal'
+  ];
+
+  function normalizeMacroSignal(sig, fallback = 'BLOCK') {
+    const upper = String(sig || '').trim().toUpperCase();
+    if (upper === 'ALLOW') return 'ALLOW';
+    if (upper === 'REDUCE') return 'REDUCE';
+    if (upper === 'BLOCK' || upper === 'HOLD_OFF') return 'BLOCK';
+    return fallback;
+  }
 
   const STATUS_META = {
     WATCH: { label: 'WATCH', pill: 'pill-neutral', desc: '관찰' },
@@ -74,7 +105,11 @@
       market_filter_ok: false,
       status: 'READY',
       memo: 'HBM·메모리 실적 리레이팅 시나리오. 176,000원 부근 지지 및 외국인 순매수 전환 시 2회 분할 진입.',
-      created_at: '2026-12-15T09:10:00.000Z'
+      created_at: '2026-12-15T09:10:00.000Z',
+      updated_at: '2026-12-17T09:25:00.000Z',
+      order_qty_mode: 'pct',
+      split_count: 2,
+      macro_signal: 'BLOCK'
     },
     {
       ticker: '000660',
@@ -93,6 +128,10 @@
       status: 'HOLDING',
       memo: '단기 돌파 스윙 보유 중. 1,120,000원 종가 이탈 시 시나리오 무효화, 1,350,000원 1차 익절.',
       created_at: '2026-12-12T00:35:00.000Z',
+      updated_at: '2026-12-17T09:25:00.000Z',
+      order_qty_mode: 'pct',
+      split_count: 1,
+      macro_signal: 'BLOCK',
       paper_entry_price: 1190000,
       paper_weight_pct: 15,
       paper_entry_at: '2026-12-12T01:00:00.000Z'
@@ -113,7 +152,11 @@
       market_filter_ok: false,
       status: 'WATCH',
       memo: 'AI 기판 수주 모멘텀 관찰 중. 눌림목 83,000원 도달 & 시장 신호등 비중축소 이상 전환 시 진입.',
-      created_at: '2026-12-16T05:20:00.000Z'
+      created_at: '2026-12-16T05:20:00.000Z',
+      updated_at: '2026-12-17T09:25:00.000Z',
+      order_qty_mode: 'pct',
+      split_count: 1,
+      macro_signal: 'BLOCK'
     }
   ];
 
@@ -140,13 +183,13 @@
     targets: [],
     logs: [],
     macro: {
-      signal: 'HOLD_OFF',
+      signal: 'BLOCK',
       score: null,
       phase: null,
       tradeDate: null,
       updatedAt: null,
       verdictTitle: '',
-      source: 'loading'
+      source: 'loading' // 'live' | 'manual' | 'fallback' | 'loading'
     },
     valuation: {
       snapshotStocks: [],
@@ -215,8 +258,8 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  // --- Standard Target Normalization (Auto-trading bot contract) ---
-  function normalizeTarget(raw) {
+  // --- Standard Target Normalization (Auto-trading bot contract: 20 fixed fields) ---
+  function normalizeTarget(raw, currentMacroSig = null) {
     const mode = raw.mode === 'hold' ? 'hold' : 'swing';
     const validStatuses = ['WATCH', 'READY', 'HOLDING', 'STOP', 'DONE'];
     const status = validStatuses.includes(raw.status) ? raw.status : 'WATCH';
@@ -226,6 +269,16 @@
     const stop_loss_price = Math.max(1, num(raw.stop_loss_price, Math.round(target_buy_price * 0.93)));
     const take_profit_price = Math.max(1, num(raw.take_profit_price, Math.round(target_buy_price * 1.15)));
     const predicted_price_20d = Math.max(1, num(raw.predicted_price_20d, take_profit_price));
+    const nowIso = new Date().toISOString();
+    const created_at = raw.created_at || nowIso;
+    const updated_at = raw.updated_at || created_at;
+    const order_qty_mode = raw.order_qty_mode === 'krw' ? 'krw' : 'pct';
+    const split_count = Math.min(20, Math.max(1, Math.round(num(raw.split_count, 1))));
+    const fallbackSig = currentMacroSig || state.macro?.signal || 'BLOCK';
+    const macro_signal = normalizeMacroSignal(raw.macro_signal, fallbackSig);
+    const market_filter_ok = typeof raw.market_filter_ok === 'boolean'
+      ? raw.market_filter_ok
+      : (SIGNAL_META[macro_signal]?.filterOk ?? false);
 
     const item = {
       ticker: ValEngine.padTicker(raw.ticker || ''),
@@ -240,10 +293,14 @@
       max_weight_pct: Math.min(100, Math.max(1, num(raw.max_weight_pct, 10))),
       momentum_score: Math.min(100, Math.max(0, Math.round(num(raw.momentum_score, 50)))),
       earnings_score: Math.min(100, Math.max(0, Math.round(num(raw.earnings_score, 50)))),
-      market_filter_ok: Boolean(raw.market_filter_ok),
+      market_filter_ok,
       status,
       memo: String(raw.memo || '').trim(),
-      created_at: raw.created_at || new Date().toISOString()
+      created_at,
+      updated_at,
+      order_qty_mode,
+      split_count,
+      macro_signal
     };
 
     if (num(raw.paper_entry_price) > 0) {
@@ -255,6 +312,7 @@
   }
 
   function toStandardExportTarget(t) {
+    const sig = normalizeMacroSignal(t.macro_signal, state.macro.signal);
     return {
       ticker: t.ticker,
       name: t.name,
@@ -268,10 +326,14 @@
       max_weight_pct: t.max_weight_pct,
       momentum_score: t.momentum_score,
       earnings_score: t.earnings_score,
-      market_filter_ok: t.market_filter_ok,
+      market_filter_ok: Boolean(t.market_filter_ok),
       status: t.status,
       memo: t.memo,
-      created_at: t.created_at
+      created_at: t.created_at,
+      updated_at: t.updated_at || t.created_at,
+      order_qty_mode: t.order_qty_mode === 'krw' ? 'krw' : 'pct',
+      split_count: Math.max(1, Math.round(num(t.split_count, 1))),
+      macro_signal: sig
     };
   }
 
@@ -320,16 +382,33 @@
   // --- Persistence ---
   function loadState() {
     try {
+      const savedMacro = localStorage.getItem(STORAGE_KEYS.MACRO);
+      if (savedMacro) {
+        const parsed = JSON.parse(savedMacro);
+        if (parsed) {
+          const normalizedSig = normalizeMacroSignal(parsed.signal, '');
+          if (SIGNAL_META[normalizedSig]) {
+            state.macro = { ...state.macro, ...parsed, signal: normalizedSig };
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    try {
       const savedTargets = localStorage.getItem(STORAGE_KEYS.TARGETS);
       if (savedTargets) {
         const parsed = JSON.parse(savedTargets);
-        state.targets = Array.isArray(parsed) ? parsed.map(normalizeTarget) : SAMPLE_TARGETS.map(normalizeTarget);
+        state.targets = Array.isArray(parsed)
+          ? parsed.map((raw) => normalizeTarget(raw, state.macro.signal))
+          : SAMPLE_TARGETS.map((raw) => normalizeTarget(raw, state.macro.signal));
       } else {
-        state.targets = SAMPLE_TARGETS.map(normalizeTarget);
+        state.targets = SAMPLE_TARGETS.map((raw) => normalizeTarget(raw, state.macro.signal));
         localStorage.setItem(STORAGE_KEYS.TARGETS, JSON.stringify(state.targets));
       }
     } catch {
-      state.targets = SAMPLE_TARGETS.map(normalizeTarget);
+      state.targets = SAMPLE_TARGETS.map((raw) => normalizeTarget(raw, state.macro.signal));
     }
 
     try {
@@ -346,22 +425,12 @@
     }
 
     try {
-      const savedMacro = localStorage.getItem(STORAGE_KEYS.MACRO);
-      if (savedMacro) {
-        const parsed = JSON.parse(savedMacro);
-        if (parsed && SIGNAL_META[parsed.signal]) {
-          state.macro = { ...state.macro, ...parsed };
-        }
-      }
-    } catch {
-      // ignore
-    }
-
-    try {
       state.paperMode = localStorage.getItem(STORAGE_KEYS.PAPER_MODE) === '1';
     } catch {
       state.paperMode = false;
     }
+
+    syncTargetMarketFilters(state.macro.signal);
 
     state.valuation.watchlist = ValEngine.getWatchlist();
     // 0ms 즉시 렌더링: 내장 기준 스냅샷으로 관심종목 3대 모델 카드를 초기 페인트에 바로 표시
@@ -402,20 +471,24 @@
     if (Number.isFinite(score)) {
       if (score >= 70) return 'ALLOW';
       if (score >= 50) return 'REDUCE';
-      return 'HOLD_OFF';
+      return 'BLOCK';
     }
     if (phase === 'BULL') return 'ALLOW';
     if (phase === 'TRANSITION') return 'REDUCE';
-    return 'HOLD_OFF';
+    return 'BLOCK';
   }
 
   function syncTargetMarketFilters(signal) {
-    const ok = SIGNAL_META[signal]?.filterOk ?? false;
+    const sig = normalizeMacroSignal(signal);
+    const ok = SIGNAL_META[sig]?.filterOk ?? false;
+    const nowIso = new Date().toISOString();
     let changed = false;
     state.targets.forEach((t) => {
       if (t.status === 'WATCH' || t.status === 'READY' || t.status === 'HOLDING') {
-        if (t.market_filter_ok !== ok) {
+        if (t.market_filter_ok !== ok || t.macro_signal !== sig) {
           t.market_filter_ok = ok;
+          t.macro_signal = sig;
+          t.updated_at = nowIso;
           changed = true;
         }
       }
@@ -478,13 +551,14 @@
   }
 
   function setManualMacroSignal(signal) {
-    if (!SIGNAL_META[signal]) return;
-    state.macro.signal = signal;
+    const sig = normalizeMacroSignal(signal, '');
+    if (!SIGNAL_META[sig]) return;
+    state.macro.signal = sig;
     state.macro.source = 'manual';
-    syncTargetMarketFilters(signal);
+    syncTargetMarketFilters(sig);
     saveMacro();
     renderAll();
-    showToast(`시장 신호등 수동 전환: ${SIGNAL_META[signal].label}`);
+    showToast(`시장 신호등 수동 전환: ${SIGNAL_META[sig].label} (${sig})`);
   }
 
   // --- Valuation Engine Integration ---
@@ -660,21 +734,22 @@
   // --- Rendering ---
   function renderMacroBanner() {
     const m = state.macro;
-    const meta = SIGNAL_META[m.signal] || SIGNAL_META.HOLD_OFF;
+    const sig = normalizeMacroSignal(m.signal);
+    const meta = SIGNAL_META[sig] || SIGNAL_META.BLOCK;
     const banner = $('macroBanner');
-    if (banner) banner.className = `macro-banner signal-${m.signal}`;
+    if (banner) banner.className = `macro-banner signal-${sig}`;
 
     const lg = $('lampGreen');
     const la = $('lampAmber');
     const lr = $('lampRed');
-    if (lg) lg.className = `lamp-dot ${m.signal === 'ALLOW' ? 'on-green' : ''}`;
-    if (la) la.className = `lamp-dot ${m.signal === 'REDUCE' ? 'on-amber' : ''}`;
-    if (lr) lr.className = `lamp-dot ${m.signal === 'HOLD_OFF' ? 'on-red' : ''}`;
+    if (lg) lg.className = `lamp-dot ${sig === 'ALLOW' ? 'on-green' : ''}`;
+    if (la) la.className = `lamp-dot ${sig === 'REDUCE' ? 'on-amber' : ''}`;
+    if (lr) lr.className = `lamp-dot ${sig === 'BLOCK' ? 'on-red' : ''}`;
 
     const verdictEl = $('macroVerdictText');
     if (verdictEl) {
       verdictEl.textContent = meta.label;
-      verdictEl.className = `macro-verdict ${m.signal === 'ALLOW' ? 'ok' : m.signal === 'REDUCE' ? 'warn-txt' : 'pos'}`;
+      verdictEl.className = `macro-verdict ${sig === 'ALLOW' ? 'ok' : sig === 'REDUCE' ? 'warn-txt' : 'pos'}`;
     }
 
     const badge = $('macroSourceBadge');
@@ -817,9 +892,13 @@
       const modePill = t.mode === 'swing'
         ? '<span class="pill pill-amber">스윙 5~15일</span>'
         : '<span class="pill pill-violet">중기 20~60일</span>';
+      const activeSig = normalizeMacroSignal(state.macro.signal);
       const filterPill = t.market_filter_ok
-        ? '<span class="pill pill-green">필터 OK</span>'
-        : '<span class="pill pill-red">브레이크</span>';
+        ? (activeSig === 'REDUCE'
+          ? '<span class="pill pill-amber">비중축소(50%)</span>'
+          : '<span class="pill pill-green">필터 OK</span>')
+        : '<span class="pill pill-red">BLOCK 차단</span>';
+      const orderPill = `<span class="pill pill-neutral">${t.split_count || 1}분할·${t.order_qty_mode === 'krw' ? 'KRW' : '%'}</span>`;
 
       const stopClass = m.stopBufferPct <= 0 ? 'pos' : m.stopBufferPct < 3.5 ? 'warn-txt' : 'ok';
       const rrText = m.rr !== null ? `1 : ${m.rr.toFixed(2)}` : '-';
@@ -830,12 +909,13 @@
           ? 'linear-gradient(90deg, #10b981, #34d399)'
           : 'linear-gradient(90deg, #38bdf8, #818cf8)';
 
-      const weightSub = state.macro.signal === 'REDUCE'
-        ? `권고 ${m.effectiveWeightPct}%`
-        : state.macro.signal === 'HOLD_OFF'
+      const weightSub = activeSig === 'REDUCE'
+        ? `권고 ${m.effectiveWeightPct}% (50%)`
+        : activeSig === 'BLOCK'
           ? '신규 보류'
           : '정상 허용';
 
+      // 연동된 3대 적정주가 모델 참조 바 (현재가 기준 실시간 안전마진 재산출)
       const valHit = findValuationByTicker(t.ticker);
       let valRefHtml = '';
       if (valHit && valHit.fair_price > 0) {
@@ -854,9 +934,12 @@
         `;
       }
 
-      const macroWarnHtml = (!t.market_filter_ok && (t.status === 'WATCH' || t.status === 'READY'))
-        ? `<div class="macro-warn-note">매크로 브레이크 작동 중(신규 매수 보류) — 자동매매 봇 진입이 차단(market_filter_ok: false)됩니다.</div>`
-        : '';
+      let macroWarnHtml = '';
+      if (!t.market_filter_ok && (t.status === 'WATCH' || t.status === 'READY')) {
+        macroWarnHtml = `<div class="macro-warn-note">🚫 매크로 브레이크(BLOCK) 작동 중 — 신규 진입 기본 차단(market_filter_ok: false). 수동 오버라이드 확인 시에만 진입할 수 있습니다.</div>`;
+      } else if (activeSig === 'REDUCE' && (t.status === 'WATCH' || t.status === 'READY' || t.status === 'HOLDING')) {
+        macroWarnHtml = `<div class="macro-reduce-note">⚠️ 비중 축소(REDUCE) 권고 · 최대 비중 ${t.max_weight_pct}% → 50% 축소 권고 <strong>${m.effectiveWeightPct}%</strong></div>`;
+      }
 
       const holdingHtml = (t.status === 'HOLDING')
         ? `
@@ -892,6 +975,7 @@
                 ${modePill}
                 <span class="pill ${stMeta.pill}">${stMeta.label}</span>
                 ${filterPill}
+                ${orderPill}
               </div>
             </div>
             <div class="tc-price-col">
@@ -1284,7 +1368,7 @@
         : l.reason === 'STOP_LOSS'
           ? 'pill-red'
           : 'pill-blue';
-      const sigMeta = SIGNAL_META[l.macro_signal] || SIGNAL_META.REDUCE;
+      const sigMeta = SIGNAL_META[normalizeMacroSignal(l.macro_signal, 'REDUCE')] || SIGNAL_META.REDUCE;
 
       return `
         <article class="log-card">
@@ -1328,17 +1412,18 @@
   }
 
   function buildExportPayload() {
+    const sig = normalizeMacroSignal(state.macro.signal);
     return {
-      schema_version: 'track-radar/1.0',
+      schema_version: 'track-radar/1.1',
       app: 'Track Radar v1.0',
       exported_at: new Date().toISOString(),
       macro_brake: {
-        signal: state.macro.signal,
-        signal_label: SIGNAL_META[state.macro.signal]?.label || '',
+        signal: sig,
+        signal_label: SIGNAL_META[sig]?.label || '',
         liquidity_score: state.macro.score,
         trade_date: state.macro.tradeDate,
         source: state.macro.source,
-        weight_multiplier: SIGNAL_META[state.macro.signal]?.weightMultiplier ?? 0
+        weight_multiplier: SIGNAL_META[sig]?.weightMultiplier ?? 0
       },
       targets: state.targets.map(toStandardExportTarget),
       review_logs: state.logs
@@ -1347,7 +1432,7 @@
 
   function renderSyncTab() {
     const payload = buildExportPayload();
-    if ($('jsonTargetCount')) $('jsonTargetCount').textContent = `${payload.targets.length} targets`;
+    if ($('jsonTargetCount')) $('jsonTargetCount').textContent = `${payload.targets.length} targets · ${STANDARD_TARGET_FIELDS.length} fields`;
     if ($('jsonPreviewBox')) $('jsonPreviewBox').textContent = JSON.stringify(payload, null, 2);
 
     if ($('pythonSnippetBox')) {
@@ -1357,13 +1442,15 @@
         '',
         'data = json.loads(Path("track_radar_export.json").read_text(encoding="utf-8"))',
         'macro = data["macro_brake"]',
-        'weight_mult = macro["weight_multiplier"]  # 1.0 / 0.5 / 0.0',
+        'weight_mult = macro["weight_multiplier"]  # ALLOW:1.0 / REDUCE:0.5 / BLOCK:0.0',
         '',
         'for t in data["targets"]:',
-        '    # 키움 Open API+ 자동매매 조건 필터',
-        '    if t["status"] == "READY" and t["market_filter_ok"] and weight_mult > 0:',
+        '    # 키움 Open API+ 자동매매 조건 필터 (표준 20필드 스키마 track-radar/1.1)',
+        '    if t["status"] == "READY" and t["market_filter_ok"] and t["macro_signal"] != "BLOCK" and weight_mult > 0:',
         '        eff_weight = t["max_weight_pct"] * weight_mult',
-        '        print(f"[BUY READY] {t[\'ticker\']} {t[\'name\']} | 진입가 {t[\'target_buy_price\']:,}원 | 손절 {t[\'stop_loss_price\']:,}원 | 비중 {eff_weight:.1f}%")',
+        '        mode = t["order_qty_mode"]  # "pct" | "krw"',
+        '        splits = t["split_count"]   # 분할 매수 횟수',
+        '        print(f"[BUY READY] {t[\'ticker\']} {t[\'name\']} | 진입가 {t[\'target_buy_price\']:,}원 | 손절 {t[\'stop_loss_price\']:,}원 | 비중 {eff_weight:.1f}% ({mode}, {splits}분할)")',
         '    elif t["status"] == "HOLDING" and t["current_price"] <= t["stop_loss_price"]:',
         '        print(f"[STOP ALERT] {t[\'ticker\']} {t[\'name\']} 손절 무효화가 도달")'
       ].join('\n');
@@ -1449,6 +1536,7 @@
       fairEl.className = `mv-val ${marginPct >= 10 ? 'ok' : marginPct >= -10 ? 'warn-txt' : 'pos'}`;
     }
 
+    // 인라인 재무 입력 필드에도 값이 있으면 동기화
     if (valObj.eps !== undefined && $('mvEpsInp')) $('mvEpsInp').value = valObj.eps;
     if (valObj.bps !== undefined && $('mvBpsInp')) $('mvBpsInp').value = valObj.bps;
     if (valObj.roe !== undefined && $('mvRoeInp')) $('mvRoeInp').value = valObj.roe;
@@ -1540,10 +1628,52 @@
     }
   }
 
+  function refreshModalMacroGuards() {
+    const sig = normalizeMacroSignal(state.macro.signal);
+    const meta = SIGNAL_META[sig] || SIGNAL_META.BLOCK;
+
+    const filterChk = $('fMarketFilterOk');
+    if (filterChk) filterChk.checked = meta.filterOk;
+
+    const filterLbl = $('fMarketFilterLabel');
+    if (filterLbl) {
+      filterLbl.textContent = `매크로 필터 자동 판정 (market_filter_ok) — ${sig} (${meta.label}) → ${meta.filterOk ? '통과(true)' : '차단(false)'}`;
+    }
+
+    const reduceBox = $('fReduceWarnBox');
+    const reduceText = $('fReduceWarnText');
+    if (reduceBox && reduceText) {
+      if (sig === 'REDUCE') {
+        const w = Math.min(100, Math.max(1, num($('fMaxWeight')?.value, 15)));
+        const recW = Math.round(w * 0.5 * 10) / 10;
+        reduceBox.style.display = 'block';
+        reduceText.innerHTML = `⚠️ <strong>비중 축소(REDUCE) 권고:</strong> 최대 비중 ${w}% → 50% 축소 권고 <strong>${recW}%</strong> 이하 분할 접근을 권장합니다.`;
+      } else {
+        reduceBox.style.display = 'none';
+      }
+    }
+
+    const blockBox = $('fBlockOverrideBox');
+    const blockChk = $('fBlockOverrideCheck');
+    if (blockBox) {
+      const editIdx = Number($('fEditIndex')?.value);
+      const prev = editIdx >= 0 ? state.targets[editIdx] : null;
+      const nextStatus = $('fStatus')?.value || 'WATCH';
+      const isNewEntry = nextStatus === 'HOLDING' && (!prev || prev.status !== 'HOLDING');
+      if (sig === 'BLOCK' && isNewEntry) {
+        blockBox.style.display = 'block';
+      } else {
+        blockBox.style.display = 'none';
+        if (blockChk) blockChk.checked = false;
+      }
+    }
+  }
+
   function openTargetModal(editIdx = -1) {
     if ($('fEditIndex')) $('fEditIndex').value = String(editIdx);
     if ($('fPresetSelect')) $('fPresetSelect').value = '';
     if ($('modalInlineCalcBox')) $('modalInlineCalcBox').style.display = 'none';
+    if ($('fBlockOverrideCheck')) $('fBlockOverrideCheck').checked = false;
 
     if (editIdx >= 0 && state.targets[editIdx]) {
       const t = state.targets[editIdx];
@@ -1561,7 +1691,8 @@
       $('fStatus').value = t.status;
       $('fMomentum').value = t.momentum_score;
       $('fEarnings').value = t.earnings_score;
-      $('fMarketFilterOk').checked = t.market_filter_ok;
+      if ($('fOrderQtyMode')) $('fOrderQtyMode').value = t.order_qty_mode === 'krw' ? 'krw' : 'pct';
+      if ($('fSplitCount')) $('fSplitCount').value = Math.max(1, Math.round(num(t.split_count, 1)));
       $('fMemo').value = t.memo;
       renderModalValuationPanel(findValuationByTicker(t.ticker));
     } else {
@@ -1572,10 +1703,12 @@
       $('fMomentum').value = 75;
       $('fEarnings').value = 75;
       $('fStatus').value = 'WATCH';
-      $('fMarketFilterOk').checked = SIGNAL_META[state.macro.signal]?.filterOk ?? false;
+      if ($('fOrderQtyMode')) $('fOrderQtyMode').value = 'pct';
+      if ($('fSplitCount')) $('fSplitCount').value = 1;
       renderModalValuationPanel(null);
     }
 
+    refreshModalMacroGuards();
     updateModalLivePreview();
     openModal('targetModal');
   }
@@ -1586,7 +1719,9 @@
     const existingIdx = ticker
       ? state.targets.findIndex((t) => ValEngine.padTicker(t.ticker) === ticker)
       : -1;
-    const filterOk = SIGNAL_META[state.macro.signal]?.filterOk ?? false;
+    const sig = normalizeMacroSignal(state.macro.signal);
+    const filterOk = SIGNAL_META[sig]?.filterOk ?? false;
+    const nowIso = new Date().toISOString();
 
     if (existingIdx >= 0) {
       const existing = state.targets[existingIdx];
@@ -1595,6 +1730,8 @@
       existing.predicted_price_20d = suggested.predicted_price_20d;
       existing.earnings_score = suggested.earnings_score;
       existing.market_filter_ok = filterOk;
+      existing.macro_signal = sig;
+      existing.updated_at = nowIso;
       saveTargets();
       renderAll();
       showToast(`${existing.name} 최신 시세·적정가(${fmtKRW(valStock.fair_price)})를 추적 보드에 반영했습니다.`);
@@ -1605,9 +1742,13 @@
     const newTarget = normalizeTarget({
       ...suggested,
       market_filter_ok: filterOk,
+      macro_signal: sig,
+      order_qty_mode: 'pct',
+      split_count: 1,
       status: 'WATCH',
-      created_at: new Date().toISOString()
-    });
+      created_at: nowIso,
+      updated_at: nowIso
+    }, sig);
     state.targets.unshift(newTarget);
     saveTargets();
     renderAll();
@@ -1651,24 +1792,50 @@
   function openPaperEntryModal(idx) {
     const t = state.targets[idx];
     if (!t) return;
+    const sig = normalizeMacroSignal(state.macro.signal);
     $('peTargetIndex').value = String(idx);
     $('paperEntryTitle').textContent = `${t.name} (${t.ticker}) 가상 진입`;
     $('pePrice').value = t.current_price;
 
-    const mult = SIGNAL_META[state.macro.signal]?.weightMultiplier ?? 1;
+    const mult = SIGNAL_META[sig]?.weightMultiplier ?? 1;
     const recWeight = mult > 0 ? Math.max(1, Math.round(t.max_weight_pct * mult)) : t.max_weight_pct;
     $('peWeight').value = recWeight;
 
     const warnEl = $('peMacroWarning');
-    if (warnEl) {
-      if (state.macro.signal === 'HOLD_OFF') {
+    const overrideWrap = $('peOverrideWrap');
+    const overrideCheck = $('peOverrideCheck');
+    const submitBtn = $('btnPaperEntrySubmit');
+
+    if (overrideCheck) overrideCheck.checked = false;
+
+    if (sig === 'BLOCK') {
+      if (warnEl) {
+        warnEl.className = 'macro-warn-note';
         warnEl.style.display = 'block';
-        warnEl.textContent = '주의: 현재 시장 신호등이 [신규 매수 보류] 상태입니다. 모의 검증 목적으로만 강제 가상 진입을 진행하세요.';
-      } else if (state.macro.signal === 'REDUCE') {
+        warnEl.textContent = '🚫 매크로 브레이크(BLOCK) 작동 중: 현재 시장 신호등이 [신규 매수 보류] 상태입니다. 기본값은 신규 진입 차단이며, 아래 수동 오버라이드 체크 시에만 강제 가상 진입을 허용합니다.';
+      }
+      if (overrideWrap) overrideWrap.style.display = 'block';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'BLOCK 차단됨 (오버라이드 체크 필요)';
+      }
+    } else if (sig === 'REDUCE') {
+      if (warnEl) {
+        warnEl.className = 'macro-reduce-note';
         warnEl.style.display = 'block';
-        warnEl.textContent = `안내: 현재 [비중 축소] 구간이므로 권장 투입 비중(${recWeight}%)이 자동 제안되었습니다.`;
-      } else {
-        warnEl.style.display = 'none';
+        warnEl.textContent = `⚠️ 비중 축소(REDUCE) 구간: 최대 비중 ${t.max_weight_pct}%의 50%인 ${recWeight}%가 권고 비중으로 자동 제안되었습니다.`;
+      }
+      if (overrideWrap) overrideWrap.style.display = 'none';
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '가상 매수 체결 (HOLDING)';
+      }
+    } else {
+      if (warnEl) warnEl.style.display = 'none';
+      if (overrideWrap) overrideWrap.style.display = 'none';
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '가상 매수 체결 (HOLDING)';
       }
     }
     openModal('paperEntryModal');
@@ -1730,6 +1897,8 @@
     }
 
     t.current_price = newPrice;
+    t.updated_at = new Date().toISOString();
+    t.macro_signal = normalizeMacroSignal(state.macro.signal);
     let extraMsg = '';
 
     if (newPrice <= t.stop_loss_price && (t.status === 'HOLDING' || t.status === 'READY')) {
@@ -1777,42 +1946,265 @@
     }
   }
 
-  function importJsonString(rawText) {
+  function showImportStatus(kind, html) {
+    const box = $('jsonImportStatusBox');
+    if (!box) return;
+    box.className = `import-status-box ${kind}`;
+    box.innerHTML = html;
+    box.style.display = 'block';
+  }
+
+  function validateAndMigrateImportPayload(rawText) {
+    const errors = [];
+    const warnings = [];
+    const defaultedFieldsSet = new Set();
+    let defaultedCount = 0;
+    let migratedLegacyCount = 0;
+
+    if (typeof rawText !== 'string' || !rawText.trim()) {
+      return { ok: false, errors: ['JSON 텍스트가 비어 있습니다.'], warnings: [], targets: [], logs: null, defaultedFields: [], defaultedCount: 0, migratedLegacyCount: 0 };
+    }
+
+    let parsed;
     try {
-      const parsed = JSON.parse(rawText);
-      let importedTargets = null;
-      let importedLogs = null;
-
-      if (Array.isArray(parsed)) {
-        importedTargets = parsed;
-      } else if (parsed && Array.isArray(parsed.targets)) {
-        importedTargets = parsed.targets;
-        if (Array.isArray(parsed.review_logs)) importedLogs = parsed.review_logs;
-      } else {
-        throw new Error('지원하지 않는 JSON 형식입니다.');
-      }
-
-      const cleaned = importedTargets
-        .filter((x) => x && (x.ticker || x.name))
-        .map(normalizeTarget);
-
-      if (!cleaned.length) {
-        throw new Error('유효한 추적 종목 데이터가 없습니다.');
-      }
-
-      state.targets = cleaned;
-      saveTargets();
-      if (importedLogs) {
-        state.logs = importedLogs;
-        saveLogs();
-      }
-      renderAll();
-      showToast(`JSON 불러오기 완료 (${cleaned.length}종목 반영)`);
-      return true;
+      parsed = JSON.parse(rawText);
     } catch (err) {
-      showToast(`JSON 오류: ${err.message}`);
+      return { ok: false, errors: [`JSON 구문 오류: ${err.message}`], warnings: [], targets: [], logs: null, defaultedFields: [], defaultedCount: 0, migratedLegacyCount: 0 };
+    }
+
+    let rawTargets = null;
+    let importedLogs = null;
+    let fallbackMacroSig = normalizeMacroSignal(state.macro.signal);
+
+    if (Array.isArray(parsed)) {
+      rawTargets = parsed;
+    } else if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      if (!Array.isArray(parsed.targets)) {
+        errors.push('최상위 객체에는 targets 배열 필드가 필요합니다.');
+      } else {
+        rawTargets = parsed.targets;
+      }
+      if (parsed.macro_brake && parsed.macro_brake.signal !== undefined) {
+        const rawBrake = String(parsed.macro_brake.signal).trim().toUpperCase();
+        if (['ALLOW', 'REDUCE', 'BLOCK', 'HOLD_OFF'].includes(rawBrake)) {
+          fallbackMacroSig = normalizeMacroSignal(rawBrake, fallbackMacroSig);
+          if (rawBrake === 'HOLD_OFF') {
+            migratedLegacyCount += 1;
+            warnings.push('macro_brake.signal "HOLD_OFF" → "BLOCK" 자동 마이그레이션');
+          }
+        } else {
+          errors.push(`macro_brake.signal 값이 올바르지 않습니다: "${parsed.macro_brake.signal}" (ALLOW|REDUCE|BLOCK)`);
+        }
+      }
+      if (parsed.review_logs !== undefined) {
+        if (!Array.isArray(parsed.review_logs)) {
+          errors.push('review_logs 필드는 배열이어야 합니다.');
+        } else {
+          importedLogs = parsed.review_logs;
+        }
+      }
+    } else {
+      errors.push('최상위 JSON은 타깃 배열([...]) 또는 {"targets": [...]} 객체여야 합니다.');
+    }
+
+    if (errors.length) {
+      return { ok: false, errors, warnings, targets: [], logs: null, defaultedFields: [], defaultedCount: 0, migratedLegacyCount };
+    }
+
+    if (!rawTargets || !rawTargets.length) {
+      return { ok: false, errors: ['불러올 targets 배열이 비어 있습니다.'], warnings, targets: [], logs: null, defaultedFields: [], defaultedCount: 0, migratedLegacyCount };
+    }
+
+    const validModes = ['swing', 'hold'];
+    const validStatuses = ['WATCH', 'READY', 'HOLDING', 'STOP', 'DONE'];
+    const validQtyModes = ['pct', 'krw'];
+    const validSignals = ['ALLOW', 'REDUCE', 'BLOCK', 'HOLD_OFF'];
+    const priceFields = ['base_price', 'current_price', 'predicted_price_20d', 'target_buy_price', 'stop_loss_price', 'take_profit_price'];
+    const cleaned = [];
+
+    rawTargets.forEach((row, idx) => {
+      const prefix = `targets[${idx}]`;
+      if (!row || typeof row !== 'object' || Array.isArray(row)) {
+        errors.push(`${prefix}: 객체(Object) 형식이 아닙니다.`);
+        return;
+      }
+
+      const tickerRaw = row.ticker === undefined || row.ticker === null ? '' : String(row.ticker).trim();
+      const nameRaw = row.name === undefined || row.name === null ? '' : String(row.name).trim();
+      if (!tickerRaw) errors.push(`${prefix}.ticker: 종목코드가 비어 있습니다.`);
+      if (!nameRaw) errors.push(`${prefix}.name: 종목명이 비어 있습니다.`);
+
+      if (row.mode !== undefined && !validModes.includes(row.mode)) {
+        errors.push(`${prefix}.mode: "${row.mode}" 허용 불가 (swing | hold)`);
+      }
+      if (row.status !== undefined && !validStatuses.includes(row.status)) {
+        errors.push(`${prefix}.status: "${row.status}" 허용 불가 (WATCH|READY|HOLDING|STOP|DONE)`);
+      }
+      if (row.order_qty_mode !== undefined && !validQtyModes.includes(row.order_qty_mode)) {
+        errors.push(`${prefix}.order_qty_mode: "${row.order_qty_mode}" 허용 불가 (pct | krw)`);
+      }
+      if (row.macro_signal !== undefined) {
+        const up = String(row.macro_signal).trim().toUpperCase();
+        if (!validSignals.includes(up)) {
+          errors.push(`${prefix}.macro_signal: "${row.macro_signal}" 허용 불가 (ALLOW|REDUCE|BLOCK)`);
+        } else if (up === 'HOLD_OFF') {
+          migratedLegacyCount += 1;
+        }
+      }
+      if (row.market_filter_ok !== undefined && typeof row.market_filter_ok !== 'boolean') {
+        errors.push(`${prefix}.market_filter_ok: boolean(true/false) 타입이어야 합니다.`);
+      }
+
+      priceFields.forEach((pf) => {
+        if (row[pf] !== undefined && row[pf] !== null && row[pf] !== '') {
+          const v = Number(row[pf]);
+          if (typeof row[pf] === 'boolean' || !Number.isFinite(v) || v <= 0) {
+            errors.push(`${prefix}.${pf}: 0보다 큰 숫자여야 합니다 (입력값: ${JSON.stringify(row[pf])})`);
+          }
+        }
+      });
+
+      if (row.max_weight_pct !== undefined && row.max_weight_pct !== null && row.max_weight_pct !== '') {
+        const v = Number(row.max_weight_pct);
+        if (typeof row.max_weight_pct === 'boolean' || !Number.isFinite(v) || v < 1 || v > 100) {
+          errors.push(`${prefix}.max_weight_pct: 1~100 사이 숫자여야 합니다.`);
+        }
+      }
+
+      ['momentum_score', 'earnings_score'].forEach((sf) => {
+        if (row[sf] !== undefined && row[sf] !== null && row[sf] !== '') {
+          const v = Number(row[sf]);
+          if (typeof row[sf] === 'boolean' || !Number.isFinite(v) || v < 0 || v > 100) {
+            errors.push(`${prefix}.${sf}: 0~100 사이 숫자여야 합니다.`);
+          }
+        }
+      });
+
+      if (row.split_count !== undefined && row.split_count !== null && row.split_count !== '') {
+        const v = Number(row.split_count);
+        if (typeof row.split_count === 'boolean' || !Number.isInteger(v) || v < 1 || v > 20) {
+          errors.push(`${prefix}.split_count: 1~20 사이 정수여야 합니다 (입력값: ${JSON.stringify(row.split_count)})`);
+        }
+      }
+
+      STANDARD_TARGET_FIELDS.forEach((field) => {
+        if (row[field] === undefined || row[field] === null || row[field] === '') {
+          if (field !== 'memo') {
+            defaultedFieldsSet.add(field);
+            defaultedCount += 1;
+          }
+        }
+      });
+
+      const normalized = normalizeTarget(row, fallbackMacroSig);
+      if (normalized.stop_loss_price >= normalized.take_profit_price) {
+        errors.push(`${prefix}: stop_loss_price(${normalized.stop_loss_price})는 take_profit_price(${normalized.take_profit_price})보다 낮아야 합니다.`);
+      }
+      cleaned.push(normalized);
+    });
+
+    if (errors.length) {
+      return {
+        ok: false,
+        errors,
+        warnings,
+        targets: [],
+        logs: null,
+        defaultedFields: Array.from(defaultedFieldsSet),
+        defaultedCount,
+        migratedLegacyCount
+      };
+    }
+
+    return {
+      ok: true,
+      errors: [],
+      warnings,
+      targets: cleaned,
+      logs: importedLogs,
+      defaultedFields: Array.from(defaultedFieldsSet),
+      defaultedCount,
+      migratedLegacyCount
+    };
+  }
+
+  function importJsonString(rawText) {
+    const result = validateAndMigrateImportPayload(rawText);
+    if (!result.ok) {
+      const previewErrs = result.errors.slice(0, 6).map((e) => `<li>${escapeHtml(e)}</li>`).join('');
+      const more = result.errors.length > 6 ? `<li>… 외 ${result.errors.length - 6}건</li>` : '';
+      showImportStatus(
+        'err',
+        `<strong>❌ JSON 스키마 검증 실패 (기존 데이터 유지됨)</strong><ul style="margin:6px 0 0 16px; padding:0;">${previewErrs}${more}</ul>`
+      );
+      showToast(`JSON 오류: ${result.errors[0]}`);
       return false;
     }
+
+    state.targets = result.targets;
+    syncTargetMarketFilters(state.macro.signal);
+    saveTargets();
+    if (result.logs) {
+      state.logs = result.logs;
+      saveLogs();
+    }
+    renderAll();
+
+    const notes = [];
+    if (result.defaultedFields.length) {
+      notes.push(`누락 필드 기본값 자동 보정(${result.defaultedFields.join(', ')})`);
+    }
+    if (result.migratedLegacyCount > 0) {
+      notes.push(`구버전 HOLD_OFF → BLOCK ${result.migratedLegacyCount}건 변환`);
+    }
+    const statusKind = notes.length ? 'warn' : 'ok';
+    const noteHtml = notes.length ? `<div style="margin-top:4px;">• ${escapeHtml(notes.join(' / '))}</div>` : '';
+    showImportStatus(
+      statusKind,
+      `<strong>✅ JSON 불러오기 완료 (${result.targets.length}종목 · 20필드 표준화 · 매크로 ${state.macro.signal} 동기화)</strong>${noteHtml}`
+    );
+    showToast(`JSON 불러오기 완료 (${result.targets.length}종목 반영)`);
+    return true;
+  }
+
+  function runRoundTripValidationTest() {
+    const exported = buildExportPayload();
+    const raw = JSON.stringify(exported, null, 2);
+    const check = validateAndMigrateImportPayload(raw);
+
+    if (!check.ok) {
+      showImportStatus('err', `<strong>❌ 왕복 검증 실패</strong><div>${escapeHtml(check.errors.join(' / '))}</div>`);
+      showToast('JSON 왕복 검증 실패');
+      return false;
+    }
+
+    const reExported = check.targets.map(toStandardExportTarget);
+    const schemaErrors = [];
+    reExported.forEach((item, i) => {
+      const keys = Object.keys(item);
+      const missing = STANDARD_TARGET_FIELDS.filter((k) => !keys.includes(k));
+      if (missing.length || keys.length !== STANDARD_TARGET_FIELDS.length) {
+        schemaErrors.push(`targets[${i}] 필드 불일치 (누락: ${missing.join(', ') || '없음'}, 개수: ${keys.length})`);
+      }
+    });
+
+    const exactMatch = JSON.stringify(exported.targets) === JSON.stringify(reExported);
+    if (!exactMatch) {
+      schemaErrors.push('직렬화 → 역직렬화 → 재직렬화 결과에 차이가 발생했습니다.');
+    }
+
+    if (schemaErrors.length) {
+      showImportStatus('err', `<strong>❌ 왕복 스키마 불일치</strong><div>${escapeHtml(schemaErrors.join(' / '))}</div>`);
+      showToast('JSON 왕복 스키마 불일치');
+      return false;
+    }
+
+    showImportStatus(
+      'ok',
+      `<strong>✅ JSON 내보내기 ↔ 불러오기 왕복 검증 통과</strong><div style="margin-top:4px;">스키마 <code>${escapeHtml(exported.schema_version)}</code> · ${reExported.length}종목 × ${STANDARD_TARGET_FIELDS.length}필드 100% 일치 · 매크로 <code>${escapeHtml(exported.macro_brake.signal)}</code> · 크기 ${raw.length.toLocaleString('ko-KR')}자</div>`
+    );
+    showToast(`JSON 왕복 검증 통과 (${reExported.length}종목 × 20필드)`);
+    return true;
   }
 
   // --- Valuation Watchlist Actions ---
@@ -2037,11 +2429,14 @@
       } else if (action === 'paper-exit') {
         openPaperExitModal(idx);
       } else if (action === 'reopen') {
+        const sig = normalizeMacroSignal(state.macro.signal);
         t.status = 'WATCH';
         delete t.paper_entry_price;
         delete t.paper_weight_pct;
         delete t.paper_entry_at;
-        t.market_filter_ok = SIGNAL_META[state.macro.signal]?.filterOk ?? false;
+        t.market_filter_ok = SIGNAL_META[sig]?.filterOk ?? false;
+        t.macro_signal = sig;
+        t.updated_at = new Date().toISOString();
         saveTargets();
         renderAll();
         showToast(`${t.name} 상태를 WATCH로 복원했습니다.`);
@@ -2324,13 +2719,35 @@
     ['fCurrentPrice', 'fPredicted20d', 'fTargetBuy', 'fStopLoss', 'fTakeProfit'].forEach((id) => {
       $(id)?.addEventListener('input', updateModalLivePreview);
     });
+    $('fStatus')?.addEventListener('change', refreshModalMacroGuards);
+    $('fMaxWeight')?.addEventListener('input', refreshModalMacroGuards);
+
+    $('peOverrideCheck')?.addEventListener('change', (e) => {
+      const submitBtn = $('btnPaperEntrySubmit');
+      if (!submitBtn || normalizeMacroSignal(state.macro.signal) !== 'BLOCK') return;
+      submitBtn.disabled = !e.target.checked;
+      submitBtn.textContent = e.target.checked
+        ? '강제 가상 매수 체결 (수동 오버라이드)'
+        : 'BLOCK 차단됨 (오버라이드 체크 필요)';
+    });
 
     // Target Form Submit
     $('targetForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const editIdx = Number($('fEditIndex').value);
       const prev = editIdx >= 0 ? state.targets[editIdx] : null;
+      const sig = normalizeMacroSignal(state.macro.signal);
+      const nextStatus = $('fStatus').value;
+      const isNewEntry = nextStatus === 'HOLDING' && (!prev || prev.status !== 'HOLDING');
 
+      if (sig === 'BLOCK' && isNewEntry && !$('fBlockOverrideCheck')?.checked) {
+        refreshModalMacroGuards();
+        showToast('🚫 BLOCK 상태에서는 신규 HOLDING 진입이 차단됩니다. 수동 오버라이드를 체크해 주세요.');
+        $('fBlockOverrideCheck')?.focus();
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
       const targetObj = normalizeTarget({
         ticker: $('fTicker').value,
         name: $('fName').value,
@@ -2344,14 +2761,18 @@
         max_weight_pct: $('fMaxWeight').value,
         momentum_score: $('fMomentum').value,
         earnings_score: $('fEarnings').value,
-        market_filter_ok: $('fMarketFilterOk').checked,
-        status: $('fStatus').value,
+        market_filter_ok: SIGNAL_META[sig]?.filterOk ?? false,
+        status: nextStatus,
         memo: $('fMemo').value,
-        created_at: prev?.created_at || new Date().toISOString(),
+        created_at: prev?.created_at || nowIso,
+        updated_at: nowIso,
+        order_qty_mode: $('fOrderQtyMode')?.value || 'pct',
+        split_count: $('fSplitCount')?.value || 1,
+        macro_signal: sig,
         paper_entry_price: prev?.paper_entry_price,
         paper_weight_pct: prev?.paper_weight_pct,
         paper_entry_at: prev?.paper_entry_at
-      });
+      }, sig);
 
       if (targetObj.stop_loss_price >= targetObj.take_profit_price) {
         showToast('손절가는 익절가보다 낮아야 합니다.');
@@ -2378,15 +2799,26 @@
       const t = state.targets[idx];
       if (!t) return;
 
+      const sig = normalizeMacroSignal(state.macro.signal);
+      if (sig === 'BLOCK' && !$('peOverrideCheck')?.checked) {
+        showToast('🚫 매크로 브레이크(BLOCK) 차단 중 — 수동 오버라이드 체크 후 진행하세요.');
+        $('peOverrideCheck')?.focus();
+        return;
+      }
+
       const entryPrice = num($('pePrice').value);
       const weight = Math.min(100, Math.max(1, num($('peWeight').value, t.max_weight_pct)));
       if (entryPrice <= 0) return;
 
+      const nowIso = new Date().toISOString();
       t.status = 'HOLDING';
       t.current_price = entryPrice;
       t.paper_entry_price = entryPrice;
       t.paper_weight_pct = weight;
-      t.paper_entry_at = new Date().toISOString();
+      t.paper_entry_at = nowIso;
+      t.updated_at = nowIso;
+      t.macro_signal = sig;
+      t.market_filter_ok = SIGNAL_META[sig]?.filterOk ?? false;
 
       saveTargets();
       closeModal('paperEntryModal');
@@ -2409,6 +2841,8 @@
       const weight = t.paper_weight_pct || t.max_weight_pct;
       const retPct = ((exitPrice - entryPrice) / entryPrice) * 100;
       const m = computeMetrics(t);
+      const sig = normalizeMacroSignal(state.macro.signal);
+      const nowIso = new Date().toISOString();
 
       const logItem = {
         id: `log-${Date.now()}`,
@@ -2421,15 +2855,17 @@
         weight_pct: weight,
         planned_rr: m.rr ? Math.round(m.rr * 100) / 100 : null,
         reason,
-        macro_signal: state.macro.signal,
+        macro_signal: sig,
         review_memo: reviewMemo || `${REASON_LABEL[reason] || '청산'} 처리 완료.`,
         entered_at: t.paper_entry_at || t.created_at,
-        closed_at: new Date().toISOString()
+        closed_at: nowIso
       };
 
       state.logs.unshift(logItem);
       t.current_price = exitPrice;
       t.status = reason === 'STOP_LOSS' ? 'STOP' : 'DONE';
+      t.updated_at = nowIso;
+      t.macro_signal = sig;
 
       saveLogs();
       saveTargets();
@@ -2474,6 +2910,7 @@
       copyText($('pythonSnippetBox')?.textContent || '', 'Python 연동 스니펫 복사 완료');
     });
     $('btnTriggerFileImport')?.addEventListener('click', () => $('jsonFileInput')?.click());
+    $('btnRoundTripCheck')?.addEventListener('click', runRoundTripValidationTest);
 
     $('jsonFileInput')?.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
@@ -2499,12 +2936,13 @@
 
     $('btnResetSamples')?.addEventListener('click', () => {
       if (confirm('현재 목록을 기본 샘플 데이터(3종목 + 복기 1건)로 복원할까요?')) {
-        state.targets = SAMPLE_TARGETS.map(normalizeTarget);
+        state.targets = SAMPLE_TARGETS.map((raw) => normalizeTarget(raw, state.macro.signal));
         state.logs = [...SAMPLE_LOGS];
         syncTargetMarketFilters(state.macro.signal);
         saveTargets();
         saveLogs();
         renderAll();
+        showImportStatus('ok', '<strong>✅ 기본 샘플 데이터(3종목 · 20필드) 복원 완료</strong>');
         showToast('샘플 데이터를 복원했습니다.');
       }
     });

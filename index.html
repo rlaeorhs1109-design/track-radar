@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=1.1.3" />
+  <link rel="stylesheet" href="./styles.css?v=1.2.0" />
 </head>
 <body>
   <header class="app-header">
@@ -41,7 +41,7 @@
 
   <main class="wrap">
     <!-- Macro Brake Banner (수급 레이더 PRO 유동성 점수·기준일 전용 연동) -->
-    <section class="macro-banner signal-HOLD_OFF" id="macroBanner" aria-label="시장 신호등 매크로 브레이크">
+    <section class="macro-banner signal-BLOCK" id="macroBanner" aria-label="시장 신호등 매크로 브레이크">
       <div class="macro-top">
         <div class="macro-left">
           <div class="traffic-lamp" aria-hidden="true">
@@ -65,7 +65,7 @@
           <div class="signal-seg" role="group" aria-label="신호등 수동 선택">
             <button type="button" class="sig-btn" data-signal="ALLOW">진입 허용</button>
             <button type="button" class="sig-btn" data-signal="REDUCE">비중 축소</button>
-            <button type="button" class="sig-btn" data-signal="HOLD_OFF">매수 보류</button>
+            <button type="button" class="sig-btn" data-signal="BLOCK">매수 보류</button>
           </div>
           <button type="button" class="btn-chip" id="btnRefreshMacro" title="수급 레이더 다시 불러오기">↻ 연동</button>
         </div>
@@ -318,22 +318,27 @@
       <div class="card">
         <div class="card-title">
           <span>표준 JSON 내보내기 / 불러오기</span>
-          <span class="pill pill-blue">schema: track-radar/1.0</span>
+          <span class="pill pill-blue">schema: track-radar/1.1 (20필드)</span>
         </div>
 
         <div class="action-btn-grid">
           <button type="button" class="btn-primary" id="btnDownloadJson">JSON 파일 다운로드</button>
           <button type="button" class="btn-secondary" id="btnCopyJson">JSON 클립보드 복사</button>
           <button type="button" class="btn-secondary" id="btnTriggerFileImport">JSON 파일 불러오기</button>
-          <button type="button" class="btn-secondary" id="btnResetSamples">샘플 데이터 복원</button>
+          <button type="button" class="btn-secondary" id="btnRoundTripCheck">왕복 검증 (20필드)</button>
         </div>
         <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
 
+        <div id="jsonImportStatusBox" class="import-status-box" style="display:none;"></div>
+
         <div class="field" style="margin-bottom:10px;">
-          <label for="jsonPasteInput">JSON 직접 붙여넣기 불러오기 (전체 객체 또는 타깃 배열 지원)</label>
+          <label for="jsonPasteInput">JSON 직접 붙여넣기 불러오기 (전체 객체 또는 타깃 배열 · 누락 필드 자동 보정)</label>
           <textarea id="jsonPasteInput" placeholder='[{"ticker":"005930","name":"삼성전자", ...}] 또는 내보낸 JSON 전체 붙여넣기'></textarea>
         </div>
-        <button type="button" class="btn-sm primary" id="btnImportFromPaste" style="margin-bottom:14px;">붙여넣은 JSON 적용</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          <button type="button" class="btn-sm primary" id="btnImportFromPaste">붙여넣은 JSON 적용</button>
+          <button type="button" class="btn-sm" id="btnResetSamples">샘플 데이터 복원</button>
+        </div>
 
         <div class="card-title" style="margin-top:6px; margin-bottom:8px;">
           <span>실시간 내보내기 JSON 미리보기</span>
@@ -525,10 +530,37 @@
             <input type="number" id="fEarnings" min="0" max="100" step="1" value="75" />
           </div>
 
+          <div class="field">
+            <label for="fOrderQtyMode">주문 수량 기준 (order_qty_mode)</label>
+            <select id="fOrderQtyMode">
+              <option value="pct">비중 % 기준 (pct)</option>
+              <option value="krw">고정 금액 기준 (krw)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fSplitCount">분할 매수 횟수 (split_count)</label>
+            <input type="number" id="fSplitCount" min="1" max="20" step="1" value="1" />
+          </div>
+
+          <div class="field full" id="fReduceWarnBox" style="display:none;">
+            <div class="macro-reduce-note" id="fReduceWarnText"></div>
+          </div>
+
+          <div class="field full" id="fBlockOverrideBox" style="display:none;">
+            <div class="macro-warn-note">
+              <strong>🚫 매크로 브레이크(BLOCK) 신규 진입 차단</strong><br />
+              현재 시장 신호등이 <strong>BLOCK(신규 매수 보류)</strong> 상태입니다. 신규 <code>HOLDING</code> 전환은 기본 차단되며, 수동 오버라이드 확인 시에만 저장할 수 있습니다.
+              <label class="override-check">
+                <input type="checkbox" id="fBlockOverrideCheck" />
+                <span>수동 오버라이드: BLOCK 경고를 인지하고 강제 HOLDING 전환을 허용합니다.</span>
+              </label>
+            </div>
+          </div>
+
           <div class="field full">
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text-soft);">
-              <input type="checkbox" id="fMarketFilterOk" style="width:auto;" />
-              <span>매크로 필터 통과 (market_filter_ok) — 자동매매 봇 진입 허용 플래그</span>
+              <input type="checkbox" id="fMarketFilterOk" style="width:auto;" disabled />
+              <span id="fMarketFilterLabel">매크로 필터 자동 판정 (market_filter_ok) — 신호등 연동</span>
             </label>
           </div>
 
@@ -571,6 +603,12 @@
       <form id="paperEntryForm">
         <input type="hidden" id="peTargetIndex" value="-1" />
         <div id="peMacroWarning" class="macro-warn-note" style="display:none; margin-bottom:10px;"></div>
+        <div id="peOverrideWrap" class="override-wrap" style="display:none; margin-bottom:10px;">
+          <label class="override-check">
+            <input type="checkbox" id="peOverrideCheck" />
+            <span>수동 오버라이드: 매크로 브레이크(BLOCK) 경고를 확인했으며 강제 가상 진입을 허용합니다.</span>
+          </label>
+        </div>
         <div class="form-grid">
           <div class="field">
             <label for="pePrice">가상 체결가 (원)</label>
@@ -583,7 +621,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-secondary" data-close-modal="paperEntryModal">취소</button>
-          <button type="submit" class="btn-primary">가상 매수 체결 (HOLDING)</button>
+          <button type="submit" class="btn-primary" id="btnPaperEntrySubmit">가상 매수 체결 (HOLDING)</button>
         </div>
       </form>
     </div>
@@ -641,7 +679,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=1.1.3"></script>
-  <script src="./app.js?v=1.1.3"></script>
+  <script src="./valuation.js?v=1.2.0"></script>
+  <script src="./app.js?v=1.2.0"></script>
 </body>
 </html>

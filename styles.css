@@ -225,6 +225,7 @@ button, input, select, textarea {
   box-shadow: inset 3px 0 0 var(--amber);
 }
 
+.macro-banner.signal-BLOCK,
 .macro-banner.signal-HOLD_OFF {
   border-color: rgba(239, 68, 68, 0.48);
   box-shadow: inset 3px 0 0 var(--red);
@@ -363,6 +364,7 @@ button, input, select, textarea {
   color: var(--amber-soft);
 }
 
+.sig-btn.active-BLOCK,
 .sig-btn.active-HOLD_OFF {
   background: rgba(239, 68, 68, 0.2);
   border-color: rgba(248, 113, 113, 0.45);
@@ -900,10 +902,86 @@ button, input, select, textarea {
   font-size: 11px;
   color: #fca5a5;
   background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  border: 1px solid rgba(239, 68, 68, 0.34);
   border-radius: 8px;
-  padding: 6px 9px;
+  padding: 8px 10px;
+  line-height: 1.5;
+}
+
+.macro-reduce-note {
+  font-size: 11px;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 8px;
+  padding: 7px 10px;
+  line-height: 1.48;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.override-wrap {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px dashed rgba(248, 113, 113, 0.42);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.override-check {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fecaca !important;
+  white-space: normal !important;
+  cursor: pointer;
   line-height: 1.45;
+}
+
+.override-check input[type="checkbox"] {
+  width: 15px !important;
+  height: 15px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--red);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
+}
+
+.import-status-box {
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  line-height: 1.52;
+  word-break: break-word;
+}
+
+.import-status-box.ok {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  color: #a7f3d0;
+}
+
+.import-status-box.warn {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  color: #fde68a;
+}
+
+.import-status-box.err {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  color: #fecaca;
 }
 
 .paper-holding-box {
