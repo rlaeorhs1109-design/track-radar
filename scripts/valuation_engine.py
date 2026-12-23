@@ -623,6 +623,15 @@ def analyze_watchlist(watchlist_path="watchlist.json", latest_trade_date=None):
                 weights=profile["weights"],
             )
 
+            hf = evaluate_hard_filter({"name": name, "price": price, "eps": eps, "bps": bps})
+            rerating_score = compute_rerating_score(
+                upside_pct=calc["upside_pct"],
+                roe_pct=roe_clamped,
+                eps=eps,
+                hit_rate=profile["model_backtest_hit"],
+                div_pct=float(info["div"]),
+                hard_filter_passed=hf["passed"],
+            )
             results.append(
                 {
                     "ticker": ticker,
@@ -642,6 +651,9 @@ def analyze_watchlist(watchlist_path="watchlist.json", latest_trade_date=None):
                     "best_model": profile["best_model"],
                     "model_backtest_hit": profile["model_backtest_hit"],
                     "ai_val_reason": profile["ai_val_reason"],
+                    "hard_filter": hf,
+                    "rerating_score": rerating_score,
+                    "kr_fallback_tier": 2,
                     **calc,
                 }
             )
@@ -650,6 +662,83 @@ def analyze_watchlist(watchlist_path="watchlist.json", latest_trade_date=None):
 
     results.sort(key=lambda x: x["upside_pct"], reverse=True)
     return results
+
+
+def evaluate_hard_filter(stock):
+    """
+    (1) 하드 필터: 감사거절·한정의견·관리종목, 자본잠식(BPS<=0/50%↑), 상폐기준(시총·동전주·4년적자) 배제
+    """
+    reasons = []
+    audit_ok = True
+    capital_ok = True
+    delist_ok = True
+
+    opinion = str(stock.get("audit_opinion", "") or "").strip().upper()
+    bad_audit = ("거절", "의견거절", "부적정", "한정", "DISCLAIMER", "ADVERSE", "QUALIFIED")
+    if (
+        stock.get("audit_risk") is True
+        or stock.get("is_managed") is True
+        or stock.get("trading_halt") is True
+        or any(tok in opinion for tok in bad_audit)
+    ):
+        audit_ok = False
+        reasons.append("관리종목/감사의견 리스크" if stock.get("is_managed") else "감사거절·한정의견 배제")
+
+    bps = stock.get("bps")
+    impair_pct = stock.get("capital_impairment_pct")
+    if (
+        (bps is not None and float(bps) <= 0)
+        or (impair_pct is not None and float(impair_pct) >= 50.0)
+        or stock.get("capital_impaired") is True
+    ):
+        capital_ok = False
+        reasons.append("자본잠식(BPS ≤ 0)")
+
+    price = stock.get("price")
+    market = str(stock.get("market", "") or "").upper()
+    cap_eok = stock.get("market_cap_eok", stock.get("cap_억"))
+    cap_floor = 150.0 if market == "KOSDAQ" else 200.0
+    loss_years = stock.get("consecutive_loss_years", 0) or 0
+    name = str(stock.get("name", "") or "")
+
+    if (
+        stock.get("delist_risk") is True
+        or (price is not None and 0 < float(price) < 1000.0)
+        or (cap_eok is not None and 0 < float(cap_eok) < cap_floor)
+        or float(loss_years) >= 4
+        or any(k in name for k in ("정리매매", "상장폐지", "투자주의환기"))
+    ):
+        delist_ok = False
+        if price is not None and 0 < float(price) < 1000.0:
+            reasons.append("상폐기준(1,000원 미만 동전주)")
+        elif cap_eok is not None and 0 < float(cap_eok) < cap_floor:
+            reasons.append(f"상폐기준(시총 {int(round(float(cap_eok)))}억 < {int(cap_floor)}억)")
+        else:
+            reasons.append("상폐기준(관리/연속적자)")
+
+    passed = audit_ok and capital_ok and delist_ok
+    return {
+        "passed": passed,
+        "excluded": not passed,
+        "reasons": reasons,
+        "checks": {"audit_ok": audit_ok, "capital_ok": capital_ok, "delist_ok": delist_ok},
+    }
+
+
+def compute_rerating_score(upside_pct, roe_pct, eps, hit_rate=60.0, div_pct=0.0, hard_filter_passed=True, driver_strength=55.0):
+    """미래체력 (rerating_score, 0~99)"""
+    roe_part = max(0.0, min(35.0, 16.0 + (float(roe_pct) - 8.5) * 0.95))
+    val_part = (
+        max(0.0, min(10.0, 6.0 + float(upside_pct) * 0.08))
+        if float(eps) <= 0
+        else max(2.0, min(30.0, 14.0 + float(upside_pct) * 0.35))
+    )
+    drv_part = max(0.0, min(20.0, (float(driver_strength) / 100.0) * 20.0))
+    trust_part = max(2.0, min(15.0, ((float(hit_rate) - 45.0) / 35.0) * 10.0 + min(float(div_pct), 5.0)))
+    score = int(round(max(0.0, min(99.0, roe_part + val_part + drv_part + trust_part))))
+    if not hard_filter_passed:
+        score = min(score, 15)
+    return score
 
 
 def _classify_sector_bucket(name, sector_text=""):
@@ -803,6 +892,7 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
     print(f"    · [2단계] 섹터별 선발 {len(stage2_targets)}종목 3년 PER·백테스트 가중치 AI 정밀 분석...")
 
     evaluated = []
+    hard_filter_excluded_count = 0
     for item in stage2_targets:
         ticker = item["ticker"]
         name = item["name"]
@@ -815,6 +905,10 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
                 continue
             eps = float(info["eps"])
             bps = float(info["bps"])
+            hf = evaluate_hard_filter({"name": name, "price": price, "eps": eps, "bps": bps})
+            if hf["excluded"]:
+                hard_filter_excluded_count += 1
+                continue
             if eps <= 0 and bps <= 0:
                 continue
 
@@ -841,6 +935,14 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
             roe_bonus = max(-10.0, min(20.0, (roe_clamped - 8.0) * 0.9))
             bt_bonus = max(0.0, min(20.0, (profile["model_backtest_hit"] - 60.0) * 0.8))
             smart_score = int(round(max(5.0, min(99.0, 35.0 + margin_score + roe_bonus + bt_bonus))))
+            rerating_score = compute_rerating_score(
+                upside_pct=calc["upside_pct"],
+                roe_pct=roe_clamped,
+                eps=eps,
+                hit_rate=profile["model_backtest_hit"],
+                div_pct=float(info["div"]),
+                hard_filter_passed=True,
+            )
 
             if calc["upside_pct"] >= 25.0 and smart_score >= 70:
                 ai_tag = "AI 강력 저평가"
@@ -867,6 +969,9 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
                     "best_model": profile["best_model"],
                     "model_backtest_hit": profile["model_backtest_hit"],
                     "smart_score": smart_score,
+                    "rerating_score": rerating_score,
+                    "kr_fallback_tier": 2,
+                    "hard_filter": hf,
                     "ai_tag": ai_tag,
                 }
             )
@@ -885,6 +990,7 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
     return {
         "scanned_universe_count": len(all_listed),
         "deep_analyzed_count": len(evaluated),
+        "hard_filter_excluded_count": hard_filter_excluded_count,
         "top_n_per_sector": top_n,
         "by_sector": by_sector,
     }

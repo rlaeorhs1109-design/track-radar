@@ -1,0 +1,55 @@
+{
+  "schema_version": "track-radar-driver-signals/1.0",
+  "updated_at": "2026-12-23 22:45 KST",
+  "source": "track-radar/driver_signals",
+  "signals": [
+    {
+      "driver_id": "ai_memory_hbm",
+      "strength": 91,
+      "regime": "STRONG",
+      "momentum_5d": 4.6,
+      "foreign_flow_dir": "INFLOW",
+      "catalyst": "AI 서버 CAPEX 상향 및 HBM 공급 타이트 지속, 패키지 기판·TC본더 동반 강세"
+    },
+    {
+      "driver_id": "power_grid_ai",
+      "strength": 84,
+      "regime": "STRONG",
+      "momentum_5d": 3.1,
+      "foreign_flow_dir": "INFLOW",
+      "catalyst": "북미 초고압 변압기 장기 수주 잔고 및 데이터센터 전력 인프라 증설 지속"
+    },
+    {
+      "driver_id": "defense_export",
+      "strength": 80,
+      "regime": "STRONG",
+      "momentum_5d": 2.4,
+      "foreign_flow_dir": "INFLOW",
+      "catalyst": "유럽·중동 지상무기 및 유도무기 후속 계약 가시화로 높은 이익 안정성 유지"
+    },
+    {
+      "driver_id": "valueup_auto_fin",
+      "strength": 72,
+      "regime": "NEUTRAL",
+      "momentum_5d": 1.1,
+      "foreign_flow_dir": "MIXED",
+      "catalyst": "연말 배당·자사주 소각 정책 유효하나 환율·관세 변수로 선별적 접근 구간"
+    },
+    {
+      "driver_id": "bio_cdmo_platform",
+      "strength": 66,
+      "regime": "NEUTRAL",
+      "momentum_5d": 0.8,
+      "foreign_flow_dir": "MIXED",
+      "catalyst": "대형 CDMO 수주 안정적이나 금리 변동성에 따른 멀티플 등락 체크 필요"
+    },
+    {
+      "driver_id": "battery_rebound",
+      "strength": 42,
+      "regime": "WEAK",
+      "momentum_5d": -1.9,
+      "foreign_flow_dir": "OUTFLOW",
+      "catalyst": "ESS 수요 확대 기대감 대비 단기 전기차 업황·실적 추정치 회복 지연"
+    }
+  ]
+}

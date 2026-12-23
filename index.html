@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=1.2.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.3.0" />
 </head>
 <body>
   <header class="app-header">
@@ -148,8 +148,23 @@
       <div class="cards-grid" id="targetCardsGrid"></div>
     </section>
 
-    <!-- TAB 2: VALUATION ENGINE (이관된 3대 적정주가 모델 · 관심종목 · 섹터 TOP10 · 즉석 계산기) -->
+    <!-- TAB 2: VALUATION ENGINE (드라이버 대장주 TOP 3 · 3대 적정주가 모델 · 섹터 TOP10 · 즉석 계산기) -->
     <section class="tab-pane" id="tab-val">
+      <div class="card" id="leaderTop3Card">
+        <div class="card-title">
+          <span>🏆 드라이버 기반 대장주 TOP 3 · 파생주 매칭</span>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="pill pill-green" id="hardFilterStatusBadge">🛡️ 하드필터 가동</span>
+            <span class="pill pill-blue" id="driverSignalsBadge">드라이버 로딩</span>
+          </div>
+        </div>
+        <div class="hf-rule-strip">
+          <span>🛡️ <strong>하드 필터 상시 적용:</strong> 감사거절·한정/관리종목 · 자본잠식(BPS≤0 / 50%↑) · 상폐기준(시총·동전주·4년적자) 자동 배제</span>
+        </div>
+        <div class="filter-scroll" id="driverFilterRow" style="margin-bottom:12px;"></div>
+        <div class="leader-top3-grid" id="leaderTop3Container"></div>
+      </div>
+
       <div class="card">
         <div class="card-title">
           <span>⚙️ 관심종목 등록 · 6자리 코드 & AI 목표 PER 자동 매칭</span>
@@ -679,7 +694,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=1.2.0"></script>
-  <script src="./app.js?v=1.2.0"></script>
+  <script src="./valuation.js?v=1.3.0"></script>
+  <script src="./app.js?v=1.3.0"></script>
 </body>
 </html>

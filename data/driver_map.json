@@ -1,0 +1,93 @@
+{
+  "schema_version": "track-radar-driver-map/1.0",
+  "updated_at": "2026-12-23 22:45 KST",
+  "description": "추적 레이더(Track Radar) 업황 드라이버 ↔ 대장주 ↔ 밸류체인 파생주 매핑 사전",
+  "drivers": [
+    {
+      "driver_id": "ai_memory_hbm",
+      "name": "AI 메모리 · HBM 슈퍼사이클",
+      "sector_key": "semi",
+      "summary": "글로벌 하이퍼스케일러 AI 서버 투자 확대에 따른 HBM·패키징·AI 기판 연쇄 수혜",
+      "leaders": [
+        { "ticker": "000660", "name": "SK하이닉스", "role": "HBM 글로벌 1위 대장주" },
+        { "ticker": "005930", "name": "삼성전자", "role": "메모리·파운드리 종합 대장주" }
+      ],
+      "derivatives": [
+        { "ticker": "353200", "name": "대덕전자", "role": "FC-BGA · AI 패키지기판", "beta_tag": "핵심 소부장", "lag_days": "1~3일" },
+        { "ticker": "042700", "name": "한미반도체", "role": "HBM TC본더 핵심장비", "beta_tag": "핵심 소부장", "lag_days": "0~2일" },
+        { "ticker": "007660", "name": "이수페타시스", "role": "AI 가속기 초다층 MLB", "beta_tag": "밸류체인", "lag_days": "1~3일" },
+        { "ticker": "058470", "name": "리노공업", "role": "AI 칩 테스트 소켓", "beta_tag": "밸류체인", "lag_days": "2~5일" }
+      ]
+    },
+    {
+      "driver_id": "power_grid_ai",
+      "name": "AI 데이터센터 전력망 · 변압기",
+      "sector_key": "ind",
+      "summary": "북미 노후 전력망 교체 + AI 데이터센터 전력 수요 급증에 따른 초고압 변압기·전선·원전 수주",
+      "leaders": [
+        { "ticker": "267260", "name": "HD현대일렉트릭", "role": "초고압 변압기 대장주" },
+        { "ticker": "298040", "name": "효성중공업", "role": "전력기기·차단기 선도주" }
+      ],
+      "derivatives": [
+        { "ticker": "010120", "name": "LS ELECTRIC", "role": "배전반 · 데이터센터 전력", "beta_tag": "핵심 동조", "lag_days": "1~2일" },
+        { "ticker": "034020", "name": "두산에너빌리티", "role": "SMR · 가스터빈 발전", "beta_tag": "밸류체인", "lag_days": "2~5일" }
+      ]
+    },
+    {
+      "driver_id": "defense_export",
+      "name": "K-방산 · 지상/항공 수출 랠리",
+      "sector_key": "ind",
+      "summary": "유럽·중동 방위비 증액과 대규모 무기체계 수출 잔고 기반 이익 가시성 확대",
+      "leaders": [
+        { "ticker": "012450", "name": "한화에어로스페이스", "role": "방산·엔진 대표 대장주" },
+        { "ticker": "064350", "name": "현대로템", "role": "K2 전차 수출 주도주" }
+      ],
+      "derivatives": [
+        { "ticker": "079550", "name": "LIG넥스원", "role": "유도무기 · 방공체계", "beta_tag": "핵심 동조", "lag_days": "1~3일" },
+        { "ticker": "047810", "name": "한국항공우주", "role": "전투기 · 항공우주 기체", "beta_tag": "후발 동조", "lag_days": "2~5일" }
+      ]
+    },
+    {
+      "driver_id": "valueup_auto_fin",
+      "name": "밸류업 · 주주환원 (자동차·금융)",
+      "sector_key": "fin",
+      "summary": "저PBR 해소, 자사주 매입·소각 및 고배당 기조에 따른 멀티플 리레이팅",
+      "leaders": [
+        { "ticker": "105560", "name": "KB금융", "role": "금융 밸류업 대표 대장주" },
+        { "ticker": "005380", "name": "현대차", "role": "완성차·주주환원 대장주" }
+      ],
+      "derivatives": [
+        { "ticker": "000270", "name": "기아", "role": "고수익 완성차 · 고배당", "beta_tag": "핵심 동조", "lag_days": "0~2일" },
+        { "ticker": "055550", "name": "신한지주", "role": "대형 금융지주 밸류업", "beta_tag": "밸류체인", "lag_days": "1~3일" },
+        { "ticker": "086790", "name": "하나금융지주", "role": "저PBR 금융 리레이팅", "beta_tag": "후발 동조", "lag_days": "1~4일" }
+      ]
+    },
+    {
+      "driver_id": "bio_cdmo_platform",
+      "name": "바이오 CDMO · 플랫폼 기술수출",
+      "sector_key": "bio",
+      "summary": "금리 안정 구간에서 글로벌 빅파마 위탁생산(CDMO) 수주 및 플랫폼 라이선스 아웃 모멘텀",
+      "leaders": [
+        { "ticker": "207940", "name": "삼성바이오로직스", "role": "글로벌 CDMO 대장주" },
+        { "ticker": "196170", "name": "알테오젠", "role": "SC제형 플랫폼 대장주" }
+      ],
+      "derivatives": [
+        { "ticker": "068270", "name": "셀트리온", "role": "바이오시밀러 · 직판 확대", "beta_tag": "핵심 동조", "lag_days": "1~3일" },
+        { "ticker": "035420", "name": "NAVER", "role": "국내 AI 플랫폼 성장주", "beta_tag": "성장 동조", "lag_days": "2~5일" }
+      ]
+    },
+    {
+      "driver_id": "battery_rebound",
+      "name": "2차전지 · 양극재/소재 바닥 탈출",
+      "sector_key": "battery",
+      "summary": "메탈가 안정 및 ESS 수요 확대에 따른 배터리 셀·소재 실적 턴어라운드 점검",
+      "leaders": [
+        { "ticker": "373220", "name": "LG에너지솔루션", "role": "글로벌 배터리 셀 대장주" },
+        { "ticker": "005490", "name": "POSCO홀딩스", "role": "리튬·철강 소재 대장주" }
+      ],
+      "derivatives": [
+        { "ticker": "003670", "name": "포스코퓨처엠", "role": "양극재 · 음극재 핵심소재", "beta_tag": "밸류체인", "lag_days": "1~2일" }
+      ]
+    }
+  ]
+}
