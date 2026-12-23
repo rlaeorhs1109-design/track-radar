@@ -245,6 +245,15 @@ def update_valuation_snapshot(
             roe_pct = round((eps / bps) * 100.0, 2) if bps > 0 else 0.0
             roe_clamped = max(-20.0, min(35.0, roe_pct))
 
+            prev_st = prev_stocks_map.get(ticker, {})
+            prev_bias = float(prev_st.get("bias_factor", 1.0) or 1.0)
+            prev_price = float(prev_st.get("price", 0.0) or 0.0)
+            prev_upside = float(prev_st.get("upside_pct", 0.0) or 0.0)
+            bias_factor = round(_clamp(prev_bias, 0.75, 1.25), 3)
+            # 과거 스냅샷 괴리율 대비 실제 가격 역행 시 보수적 보정 계수 완만 반영
+            if prev_price > 0 and prev_upside >= 40.0 and ((price / prev_price) - 1.0) <= -0.10 and roe_pct < 10.0:
+                bias_factor = round(_clamp(bias_factor * 0.96, 0.75, 1.25), 3)
+
             calc = ve.compute_stock_models(
                 price=price,
                 eps=eps,
@@ -253,6 +262,9 @@ def update_valuation_snapshot(
                 target_per=profile["target_per"],
                 req_return_pct=req_return_pct,
                 weights=profile["weights"],
+                bias_factor=bias_factor,
+                one_off_defense=True,
+                sector=sector,
             )
 
             hf = ve.evaluate_hard_filter({"name": name, "price": price, "eps": eps, "bps": bps})
@@ -264,6 +276,18 @@ def update_valuation_snapshot(
                 div_pct=float(info.get("div", 0.0) or 0.0),
                 hard_filter_passed=hf["safety_pass"],
             )
+            underv = ve.compute_undervalued_metrics(
+                {
+                    "name": name,
+                    "sector": sector,
+                    "per": info.get("per", 0.0),
+                    "pbr": info.get("pbr", 0.0),
+                    "upside_pct": calc["upside_pct"],
+                    "roe": roe_pct,
+                    "eps": eps,
+                },
+                rerating_score=rerating_score,
+            )
 
             fb_tier_num = 1 if info.get("has_consensus") else 2
             fb_tier_code = "KR_1_CONSENSUS" if fb_tier_num == 1 else "KR_2_SNAPSHOT"
@@ -274,6 +298,8 @@ def update_valuation_snapshot(
                 "sector": sector,
                 "price": int(round(price)),
                 "chg_pct": round(float(info.get("chg_pct", 0.0) or 0.0), 2),
+                "high_52w": info.get("high_52w"),
+                "ma20_price": info.get("ma20_price"),
                 "eps": int(round(eps)),
                 "bps": int(round(bps)),
                 "per": round(float(info.get("per", 0.0) or 0.0), 2),
@@ -282,7 +308,7 @@ def update_valuation_snapshot(
                 "roe": round(roe_pct, 1),
                 "target_per": profile["target_per"],
                 "target_per_source": profile["target_per_source"],
-                "weights_pct": profile["weights_pct"],
+                "weights_pct": calc.get("weights_used_pct") or profile["weights_pct"],
                 "best_model": profile["best_model"],
                 "model_backtest_hit": profile["model_backtest_hit"],
                 "ai_val_reason": profile["ai_val_reason"],
@@ -290,6 +316,10 @@ def update_valuation_snapshot(
                 "safety_pass": hf["safety_pass"],
                 "exclusion_reasons": hf["exclusion_reasons"],
                 "rerating_score": rerating_score,
+                "sector_discount_pct": underv["sector_discount_pct"],
+                "undervalued_score": underv["undervalued_score"],
+                "value_trap_warn": underv["value_trap_warn"],
+                "value_trap_reason": underv["value_trap_reason"],
                 "kr_fallback_tier": fb_tier_num,
                 "fallback_tier": fb_tier_code,
                 "stale_fallback": False,
@@ -525,7 +555,16 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                 else f"수급 추정(시세기반) · 5일 평균 {avg_ret_5d:+.1f}%"
             )
 
-            # 대장주 및 파생주 하드필터 검증 & 점수 계산
+            # 드라이버 신뢰도(driver_confidence) 산출 및 임계치(65) 판정
+            conf_threshold = int((driver_map or {}).get("confidence_threshold", ve.DRIVER_CONFIDENCE_THRESHOLD))
+            base_conf = float(drv.get("base_confidence", 65))
+            coverage_ratio = member_live_hits / max(1, len(all_members))
+            flow_conf_bonus = 8.0 if flow_hits > 0 else -6.0
+            regime_bonus = 6.0 if regime == "STRONG" else (-8.0 if regime == "WEAK" else 0.0)
+            driver_confidence = int(round(_clamp(base_conf * 0.55 + strength * 0.30 + coverage_ratio * 15.0 + flow_conf_bonus + regime_bonus, 15.0, 99.0)))
+            deriv_match_status = "NEEDS_CHECK" if driver_confidence < conf_threshold else "AUTO_MATCHED"
+
+            # 대장주 및 파생주 하드필터 검증 + 신고가 근접도 + 과열 이격 패널티 반영
             def _eval_member(entry):
                 t = str(entry.get("ticker", "")).strip().zfill(6)
                 st = stock_map.get(t)
@@ -544,7 +583,15 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                     driver_strength=strength,
                 )
                 smart = _compute_smart_score(st.get("upside_pct", 0.0), st.get("roe", 8.0), st.get("model_backtest_hit") or 60.0)
-                ld_score = int(round(_clamp(strength * 0.40 + rr * 0.35 + smart * 0.25, 0.0, 99.0)))
+                price_m = max(1.0, float(st.get("price", 1.0)))
+                high_52w = st.get("high_52w")
+                ma20 = st.get("ma20_price")
+                ret5 = float(stock_aux.get(t, {}).get("ret_5d", st.get("chg_pct", 0.0)))
+                high_ratio = round(_clamp(price_m / float(high_52w), 0.35, 1.05), 3) if (high_52w and float(high_52w) > 0) else round(_clamp(0.86 + ret5 * 0.015, 0.65, 0.99), 3)
+                near_high_bonus = 8 if high_ratio >= 0.92 else (4 if high_ratio >= 0.85 else (-4 if high_ratio < 0.70 else 0))
+                disp_20d = round(((price_m / float(ma20)) - 1.0) * 100.0, 1) if (ma20 and float(ma20) > 0) else round(_clamp(ret5 * 2.1 + float(st.get("chg_pct", 0.0)) * 0.8, -15.0, 30.0), 1)
+                overheat_penalty = 12 if disp_20d >= 18.0 else (6 if disp_20d >= 12.0 else 0)
+                ld_score = int(round(_clamp(strength * 0.38 + rr * 0.32 + smart * 0.22 + near_high_bonus - overheat_penalty, 0.0, 99.0)))
                 return {
                     "excluded": False,
                     "ticker": t,
@@ -554,9 +601,16 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                     "lag_days": entry.get("lag_days", ""),
                     "price": st.get("price", 0),
                     "fair_price": st.get("fair_price", 0),
+                    "fair_range": st.get("fair_range"),
                     "upside_pct": st.get("upside_pct", 0.0),
                     "rerating_score": rr,
+                    "high_52w_ratio": high_ratio,
+                    "near_high_bonus": near_high_bonus,
+                    "disparity_20d_pct": disp_20d,
+                    "overheat_penalty": overheat_penalty,
                     "leader_score": ld_score,
+                    "leader_shift_flag": False,
+                    "leader_shift_reason": "",
                     "safety_pass": True,
                     "fallback_tier": st.get("fallback_tier", "KR_2_SNAPSHOT"),
                     "kr_fallback_tier": st.get("kr_fallback_tier", 2),
@@ -587,7 +641,7 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
 
             catalyst = prev_sig.get("catalyst") or drv.get("summary") or ""
             evidence = (
-                f"5일 평균 {avg_ret_5d:+.1f}% · 평균 괴리율 {avg_upside:+.1f}% · "
+                f"5일 평균 {avg_ret_5d:+.1f}% · 신뢰도 {driver_confidence}점({deriv_match_status}) · "
                 f"하드필터 통과 대장주 {len(safe_leaders)} / 파생주 {len(safe_derivs)} · {flow_summary}"
             )
 
@@ -596,6 +650,8 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                     "driver_id": drv_id,
                     "name": drv.get("name", drv_id),
                     "strength": strength,
+                    "driver_confidence": driver_confidence,
+                    "derivative_match_status": deriv_match_status,
                     "regime": regime,
                     "momentum_5d": avg_ret_5d,
                     "foreign_flow_dir": foreign_dir,
@@ -612,7 +668,11 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                 top_ld["driver_id"] = drv_id
                 top_ld["driver_name"] = drv.get("name", drv_id)
                 top_ld["driver_strength"] = strength
+                top_ld["driver_confidence"] = driver_confidence
+                top_ld["derivative_match_status"] = deriv_match_status
                 top_ld["driver_regime"] = regime
+                top_ld["driver_foreign_flow"] = foreign_dir
+                top_ld["driver_momentum_5d"] = avg_ret_5d
                 top_ld["flow_summary"] = flow_summary
                 top_ld["derivatives"] = safe_derivs[:3]
                 leader_pool.append(top_ld)
@@ -634,16 +694,29 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
 
     signals_out.sort(key=lambda x: x.get("strength", 0), reverse=True)
     leader_pool.sort(key=lambda x: (x.get("leader_score", 0), x.get("rerating_score", 0)), reverse=True)
+    top3 = leader_pool[:3]
+    if len(top3) >= 2:
+        r1 = top3[0]
+        flow_rank = {"INFLOW": 2, "MIXED": 1, "OUTFLOW": 0}
+        for idx in range(1, len(top3)):
+            ch = top3[idx]
+            gap = r1["leader_score"] - ch["leader_score"]
+            mom_better = ch["driver_momentum_5d"] > r1["driver_momentum_5d"] or ch["high_52w_ratio"] > r1["high_52w_ratio"] + 0.02
+            flow_better = flow_rank.get(ch["driver_foreign_flow"], 1) > flow_rank.get(r1["driver_foreign_flow"], 1) or r1["overheat_penalty"] > ch["overheat_penalty"]
+            if gap <= 8 and (mom_better or flow_better):
+                ch["leader_shift_flag"] = True
+                ch["leader_shift_reason"] = f"TOP {idx + 1} {ch['name']} 추세·수급 역전 조짐 (1위와 {gap}점차)"
 
     payload = {
-        "schema_version": "track-radar-driver-signals/1.1",
+        "schema_version": "track-radar-driver-signals/1.2",
         "updated_at": now_str,
         "source": "track-radar/update_daily_radar.py",
+        "confidence_threshold": int((driver_map or {}).get("confidence_threshold", ve.DRIVER_CONFIDENCE_THRESHOLD)),
         "stale_fallback": False,
         "stale_reason": "",
         "hard_filter_excluded_count": hard_filter_excluded_total,
         "signals": signals_out,
-        "leader_top3": leader_pool[:3],
+        "leader_top3": top3,
     }
     return payload, True
 

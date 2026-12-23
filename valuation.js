@@ -175,17 +175,28 @@
   };
 
   const BUILTIN_DRIVER_SIGNALS = {
-    schema_version: 'track-radar-driver-signals/1.0',
+    schema_version: 'track-radar-driver-signals/1.2',
     updated_at: '내장 기준 신호',
     source: 'builtin-fallback',
+    confidence_threshold: 65,
     signals: [
-      { driver_id: 'ai_memory_hbm', strength: 91, regime: 'STRONG', momentum_5d: 4.6, foreign_flow_dir: 'INFLOW', catalyst: 'AI 서버 CAPEX 상향 및 HBM 공급 타이트 지속' },
-      { driver_id: 'power_grid_ai', strength: 84, regime: 'STRONG', momentum_5d: 3.1, foreign_flow_dir: 'INFLOW', catalyst: '북미 초고압 변압기 장기 수주 잔고 확대' },
-      { driver_id: 'defense_export', strength: 80, regime: 'STRONG', momentum_5d: 2.4, foreign_flow_dir: 'INFLOW', catalyst: '유럽·중동 지상/유도무기 후속 수출 가시성' },
-      { driver_id: 'valueup_auto_fin', strength: 72, regime: 'NEUTRAL', momentum_5d: 1.1, foreign_flow_dir: 'MIXED', catalyst: '자사주·배당 주주환원 기조 속 선별 접근' },
-      { driver_id: 'bio_cdmo_platform', strength: 66, regime: 'NEUTRAL', momentum_5d: 0.8, foreign_flow_dir: 'MIXED', catalyst: '대형 CDMO 수주 안정 및 금리 민감도 점검' },
-      { driver_id: 'battery_rebound', strength: 42, regime: 'WEAK', momentum_5d: -1.9, foreign_flow_dir: 'OUTFLOW', catalyst: '단기 전기차 수요 및 실적 추정치 회복 지연' }
+      { driver_id: 'ai_memory_hbm', strength: 91, driver_confidence: 88, derivative_match_status: 'AUTO_MATCHED', regime: 'STRONG', momentum_5d: 4.6, foreign_flow_dir: 'INFLOW', inst_flow_dir: 'INFLOW', flow_summary: '외인 순매수 · 기관 순매수 (5일 평균 +4.6%)', catalyst: 'AI 서버 CAPEX 상향 및 HBM 공급 타이트 지속' },
+      { driver_id: 'power_grid_ai', strength: 84, driver_confidence: 82, derivative_match_status: 'AUTO_MATCHED', regime: 'STRONG', momentum_5d: 3.1, foreign_flow_dir: 'INFLOW', inst_flow_dir: 'INFLOW', flow_summary: '외인 순매수 · 기관 순매수 (5일 평균 +3.1%)', catalyst: '북미 초고압 변압기 장기 수주 잔고 확대' },
+      { driver_id: 'defense_export', strength: 80, driver_confidence: 79, derivative_match_status: 'AUTO_MATCHED', regime: 'STRONG', momentum_5d: 2.4, foreign_flow_dir: 'INFLOW', inst_flow_dir: 'MIXED', flow_summary: '외인 순매수 · 기관 혼조 (5일 평균 +2.4%)', catalyst: '유럽·중동 지상/유도무기 후속 수출 가시성' },
+      { driver_id: 'valueup_auto_fin', strength: 72, driver_confidence: 70, derivative_match_status: 'AUTO_MATCHED', regime: 'NEUTRAL', momentum_5d: 1.1, foreign_flow_dir: 'MIXED', inst_flow_dir: 'INFLOW', flow_summary: '외인 혼조 · 기관 순매수 (5일 평균 +1.1%)', catalyst: '자사주·배당 주주환원 기조 속 선별 접근' },
+      { driver_id: 'bio_cdmo_platform', strength: 66, driver_confidence: 60, derivative_match_status: 'NEEDS_CHECK', regime: 'NEUTRAL', momentum_5d: 0.8, foreign_flow_dir: 'MIXED', inst_flow_dir: 'MIXED', flow_summary: '외인 혼조 · 기관 혼조 (5일 평균 +0.8%)', catalyst: '대형 CDMO 수주 안정 — 신뢰도 65 미만(파생주 확인필요)' },
+      { driver_id: 'battery_rebound', strength: 42, driver_confidence: 44, derivative_match_status: 'NEEDS_CHECK', regime: 'WEAK', momentum_5d: -1.9, foreign_flow_dir: 'OUTFLOW', inst_flow_dir: 'OUTFLOW', flow_summary: '외인 순매도 · 기관 순매도 (5일 평균 -1.9%)', catalyst: '단기 전기차 수요·실적 추정치 회복 지연(파생주 확인필요)' }
     ]
+  };
+
+  const DRIVER_CONFIDENCE_THRESHOLD = 65;
+
+  const SECTOR_BENCHMARKS = {
+    semi: { label: '반도체·IT·기판', per: 16.0, pbr: 2.4 },
+    battery: { label: '2차전지·소재', per: 24.0, pbr: 2.5 },
+    ind: { label: '방산·전력·자동차', per: 14.0, pbr: 1.8 },
+    fin: { label: '금융·지주·배당', per: 7.0, pbr: 0.65 },
+    bio: { label: '바이오·플랫폼', per: 28.0, pbr: 3.5 }
   };
 
   const KR_FALLBACK_META = {
@@ -254,8 +265,38 @@
     return /^\d+$/.test(raw) ? raw.padStart(6, '0') : raw.toUpperCase();
   }
 
+  function classifySectorKey(name = '', sectorText = '') {
+    const txt = `${name} ${sectorText}`.toLowerCase();
+    if (/반도체|하이닉스|삼성전자|기판|pcb|소부장|한미반도체|리노공업|이수페타시스|파두|대덕전자|hbm|메모리/.test(txt)) return 'semi';
+    if (/배터리|2차전지|양극재|음극재|전해액|에코프로|포스코퓨처엠|lg에너지솔루션|엘앤에프|리튬|소재/.test(txt)) return 'battery';
+    if (/방산|전력|변압기|전선|원전|자동차|기아|현대차|한화에어로|현대로템|electric|일렉트릭|중공업|에너빌리티|조선|항공우주|넥스원/.test(txt)) return 'ind';
+    if (/금융|은행|증권|보험|지주|kb금융|신한|하나금융|밸류업/.test(txt)) return 'fin';
+    return 'bio';
+  }
+
   /**
-   * README_MIGRATION.md 핵심 3대 적정주가 수식 (S-RIM · 목표 PER · PBR-ROE)
+   * (1-A) 업종·이익변동성 기반 3대 모델 적응형 가중치 [S-RIM, PER, PBR-ROE]
+   */
+  function resolveAdaptiveWeights(sectorText = '', earningsVolatility = 'MED', oneOffFlag = false) {
+    const sk = classifySectorKey('', sectorText);
+    let w = [0.45, 0.35, 0.20];
+    if (sk === 'fin') w = [0.30, 0.25, 0.45];
+    else if (sk === 'semi' || sk === 'bio') w = [0.35, 0.45, 0.20];
+    else if (sk === 'battery' || sk === 'ind') w = [0.45, 0.25, 0.30];
+
+    const vol = String(earningsVolatility || 'MED').toUpperCase();
+    if (vol === 'HIGH' || oneOffFlag) {
+      const shift = Math.min(w[1] - 0.10, oneOffFlag ? 0.18 : 0.12);
+      if (shift > 0) {
+        w = [w[0] + shift * 0.55, w[1] - shift, w[2] + shift * 0.45];
+      }
+    }
+    const sum = w[0] + w[1] + w[2];
+    return w.map((v) => Number((v / sum).toFixed(4)));
+  }
+
+  /**
+   * README_MIGRATION.md 핵심 3대 적정주가 수식 + 적정주가 레인지(low/mid/high), 일회성 손익 방어, bias_factor
    */
   function computeFairPriceClient(
     price,
@@ -264,13 +305,16 @@
     roePct,
     targetPer,
     reqPct = DEFAULT_REQ_RETURN_PCT,
-    weights = DEFAULT_WEIGHTS
+    weights = DEFAULT_WEIGHTS,
+    options = null
   ) {
+    const opts = options && typeof options === 'object' ? options : {};
     const p = Math.max(0, toNum(price, 0));
     const e = toNum(eps, 0);
     const b = Math.max(0, toNum(bps, 0));
     const tPer = Math.max(0, toNum(targetPer, 12));
     const r = Math.max(4.0, toNum(reqPct, DEFAULT_REQ_RETURN_PCT)) / 100;
+    const biasFactor = Number(clamp(toNum(opts.biasFactor ?? opts.bias_factor, 1.0), 0.75, 1.25).toFixed(3));
 
     // ROE 미입력/NaN 시 (EPS/BPS)*100 자동 산출 및 -20%~35% 클램핑 (README 2-1)
     let resolvedRoePct = Number(roePct);
@@ -289,14 +333,51 @@
     }
 
     // 2. 목표 PER 모델 (적자 시 0 -> 가중 평균 제외)
-    const perVal = e > 0 && tPer > 0 ? e * tPer : 0;
+    let perVal = e > 0 && tPer > 0 ? e * tPer : 0;
 
     // 3. PBR-ROE 모델
     const fairPbr = roe > 0 ? clamp(roe / r, 0.5, 3.5) : 0.7;
     const pbrVal = b > 0 ? b * fairPbr : 0;
 
-    // 4. 3대 모델 가중 평균 (유효 양수 모델만 반영 후 10원 단위 반올림)
-    const safeWeights = Array.isArray(weights) && weights.length === 3 ? weights : DEFAULT_WEIGHTS;
+    // 일회성 손익 방어 탐지 (options.oneOffDefense 활성화 또는 명시적 플래그)
+    const curPbr = b > 0 && p > 0 ? p / b : 0;
+    const curPer = e > 0 && p > 0 ? p / e : 0;
+    let oneOffFlag = Boolean(opts.oneOffProfitFlag || opts.one_off_profit_flag);
+    let oneOffReason = oneOffFlag ? '사용자/데이터 일회성 손익 방어 지정' : '';
+
+    if (!oneOffFlag && opts.oneOffDefense) {
+      if (resolvedRoePct > 35 && curPbr > 0 && curPbr < 1.2) {
+        oneOffFlag = true;
+        oneOffReason = '초고ROE 대비 저PBR(일회성 이익 의심) → PER 기여 축소';
+      } else if (curPer > 0 && curPer < 3.5 && b > 0 && (e / b) > 0.35) {
+        oneOffFlag = true;
+        oneOffReason = '극저PER·급증EPS(일회성 이익 의심) → 자산가치 비중 확대';
+      } else if (perVal > 0 && srim > 0 && perVal > srim * 2.4 && resolvedRoePct < 25) {
+        oneOffFlag = true;
+        oneOffReason = '목표PER 괴리 과다(S-RIM 2.4배 초과) → 보수적 상한 방어';
+      }
+    }
+
+    if (oneOffFlag && perVal > 0 && (srim > 0 || pbrVal > 0)) {
+      const assetAnchor = Math.max(srim, pbrVal);
+      if (assetAnchor > 0) {
+        perVal = Math.min(perVal, assetAnchor * 1.6);
+      }
+    }
+
+    // 4. 업종/변동성 기반 가중치 또는 전달 가중치 적용
+    const useAdaptive = Boolean(opts.adaptiveWeights) && !opts.preserveExactWeights;
+    const earningsVol = opts.earningsVolatility || (resolvedRoePct > 30 || resolvedRoePct < 3 ? 'HIGH' : 'MED');
+    let safeWeights = Array.isArray(weights) && weights.length === 3
+      ? weights
+      : resolveAdaptiveWeights(opts.sector || '', earningsVol, oneOffFlag);
+    if (useAdaptive) {
+      safeWeights = resolveAdaptiveWeights(opts.sector || '', earningsVol, oneOffFlag);
+    } else if (oneOffFlag) {
+      const shift = Math.min(safeWeights[1] * 0.4, 0.18);
+      safeWeights = [safeWeights[0] + shift * 0.55, safeWeights[1] - shift, safeWeights[2] + shift * 0.45];
+    }
+
     const [wS, wP, wB] = safeWeights;
     const pairs = [];
     if (srim > 0) pairs.push([srim, toNum(wS, 0.45)]);
@@ -304,12 +385,27 @@
     if (pbrVal > 0) pairs.push([pbrVal, toNum(wB, 0.20)]);
 
     const wSum = pairs.reduce((acc, item) => acc + item[1], 0);
-    const rawFair = pairs.length && wSum > 0
+    const rawFairUnbiased = pairs.length && wSum > 0
       ? pairs.reduce((acc, item) => acc + item[0] * item[1], 0) / wSum
       : p;
+    const rawFair = rawFairUnbiased * biasFactor;
 
     const fair = Math.max(0, Math.round(rawFair / 10) * 10);
     const upside = p > 0 ? Number((((fair / p) - 1) * 100).toFixed(1)) : 0;
+
+    // 적정주가 레인지(low / mid / high)
+    const biasedModels = [srim, perVal, pbrVal].filter((v) => v > 0).map((v) => v * biasFactor);
+    const rawLow = biasedModels.length >= 2
+      ? Math.min(rawFair * 0.92, Math.min(...biasedModels))
+      : rawFair * 0.88;
+    const rawHigh = biasedModels.length >= 2
+      ? Math.max(rawFair * 1.08, Math.max(...biasedModels))
+      : rawFair * 1.12;
+    const fairRange = {
+      low: Math.max(0, Math.min(fair, Math.round(rawLow / 10) * 10)),
+      mid: fair,
+      high: Math.max(fair, Math.round(rawHigh / 10) * 10)
+    };
 
     // 5. 등급 및 코멘트 판정 (README 3-5)
     let grade = '적정구간';
@@ -334,10 +430,19 @@
     }
 
     return {
-      srim_price: srim > 0 ? Math.round(srim / 10) * 10 : null,
-      per_price: perVal > 0 ? Math.round(perVal / 10) * 10 : null,
-      pbr_price: pbrVal > 0 ? Math.round(pbrVal / 10) * 10 : null,
+      srim_price: srim > 0 ? Math.round((srim * biasFactor) / 10) * 10 : null,
+      per_price: perVal > 0 ? Math.round((perVal * biasFactor) / 10) * 10 : null,
+      pbr_price: pbrVal > 0 ? Math.round((pbrVal * biasFactor) / 10) * 10 : null,
       fair_price: fair,
+      fair_range: fairRange,
+      bias_factor: biasFactor,
+      one_off_profit_flag: oneOffFlag,
+      one_off_reason: oneOffReason,
+      weights_used_pct: {
+        srim: Math.round((wS / (wS + wP + wB)) * 100),
+        per: Math.round((wP / (wS + wP + wB)) * 100),
+        pbr: Math.round((wB / (wS + wP + wB)) * 100)
+      },
       upside_pct: upside,
       roe_used: Number(resolvedRoePct.toFixed(1)),
       grade,
@@ -602,12 +707,110 @@
   }
 
   /**
-   * (2) 드라이버 시그널 + 3대 적정주가 + 하드 필터 + 미래체력 결합 → 대장주 TOP 3 및 파생주 매칭
+   * (3) 저평가 발굴 고도화: 섹터 대비 할인율 + 미래체력 결합 undervalued_score & VALUE_TRAP_WARN
+   */
+  function computeUndervaluedMetrics(stock, reratingScoreOverride = null) {
+    const s = stock || {};
+    const sk = s.sector_key && SECTOR_BENCHMARKS[s.sector_key]
+      ? s.sector_key
+      : classifySectorKey(s.name || '', s.sector || '');
+    const bench = SECTOR_BENCHMARKS[sk] || SECTOR_BENCHMARKS.semi;
+
+    const per = toNum(s.per, 0);
+    const pbr = toNum(s.pbr, 0);
+    const upside = toNum(s.upside_pct, 0);
+    const roe = toNum(s.roe, 8);
+    const eps = s.eps !== undefined ? toNum(s.eps, 1) : (per > 0 ? 1 : -1);
+    const epsGrowth = s.eps_growth_pct !== undefined ? toNum(s.eps_growth_pct, 0) : 0;
+    const reratingScore = reratingScoreOverride !== null
+      ? toNum(reratingScoreOverride, 55)
+      : toNum(s.rerating_score, computeReratingScore(s, 55).score);
+
+    let sectorDiscountPct = 0;
+    if (per > 0 && bench.per > 0) {
+      sectorDiscountPct = clamp(((bench.per - per) / bench.per) * 100, -60, 60);
+    } else if (pbr > 0 && bench.pbr > 0) {
+      sectorDiscountPct = clamp(((bench.pbr - pbr) / bench.pbr) * 100, -60, 60);
+    }
+    sectorDiscountPct = Number(sectorDiscountPct.toFixed(1));
+
+    const upsidePart = clamp(50 + upside * 0.9, 5, 99);
+    const discPart = clamp(50 + sectorDiscountPct * 0.9, 10, 95);
+    const rawUndervalued = 0.42 * upsidePart + 0.25 * discPart + 0.33 * reratingScore;
+
+    // 싸기만 하고 실적이 악화되는 가치함정(VALUE_TRAP_WARN) 판정
+    const looksCheap = upside >= 5 || sectorDiscountPct >= 15 || (pbr > 0 && pbr < 0.85);
+    const earningsWeak = eps <= 0 || roe < 5.0 || epsGrowth <= -15 || reratingScore < 45 || s.earnings_trend === 'DOWN';
+    const valueTrapWarn = Boolean(s.value_trap_warn) || (looksCheap && earningsWeak);
+    let valueTrapReason = '';
+    if (valueTrapWarn) {
+      const rs = [];
+      if (eps <= 0) rs.push('적자(EPS≤0)');
+      if (roe < 5.0) rs.push(`저ROE(${roe}%)`);
+      if (epsGrowth <= -15) rs.push(`이익역성장(${epsGrowth}%)`);
+      if (reratingScore < 45) rs.push(`미래체력 약화(${reratingScore}점)`);
+      valueTrapReason = rs.length ? rs.join(' · ') : '저평가 외형 대비 실적 둔화';
+    }
+
+    const undervaluedScore = Math.round(
+      clamp(valueTrapWarn ? Math.min(rawUndervalued, 44) : rawUndervalued, 5, 99)
+    );
+
+    return {
+      sector_key: sk,
+      sector_bench_per: bench.per,
+      sector_discount_pct: sectorDiscountPct,
+      undervalued_score: undervaluedScore,
+      value_trap_warn: valueTrapWarn,
+      value_trap_reason: valueTrapReason
+    };
+  }
+
+  /**
+   * (2) 대장주 신고가 근접도 및 과열 이격 패널티 산출
+   */
+  function computeLeaderMomentumMetrics(stock, sig = {}) {
+    const price = Math.max(1, toNum(stock.price, 1));
+    const high52w = toNum(stock.high_52w, 0);
+    const ma20 = toNum(stock.ma20_price, 0);
+    const mom5d = toNum(stock.momentum_5d ?? sig.momentum_5d, toNum(stock.chg_pct, 0));
+
+    // 52주 신고가 근접도 (high_52w 미제공 시 5일 모멘텀 기반 안전 추정)
+    const high52wRatio = high52w > 0
+      ? Number(clamp(price / high52w, 0.35, 1.05).toFixed(3))
+      : Number(clamp(0.86 + mom5d * 0.015, 0.65, 0.99).toFixed(3));
+
+    let nearHighBonus = 0;
+    if (high52wRatio >= 0.92) nearHighBonus = 8;
+    else if (high52wRatio >= 0.85) nearHighBonus = 4;
+    else if (high52wRatio < 0.70) nearHighBonus = -4;
+
+    // 20일 이동평균 과열 이격도 (%)
+    const disparity20dPct = ma20 > 0
+      ? Number((((price / ma20) - 1) * 100).toFixed(1))
+      : Number(clamp(mom5d * 2.1 + toNum(stock.chg_pct, 0) * 0.8, -15, 30).toFixed(1));
+
+    let overheatPenalty = 0;
+    if (disparity20dPct >= 18) overheatPenalty = 12;
+    else if (disparity20dPct >= 12) overheatPenalty = 6;
+
+    return {
+      high_52w_ratio: high52wRatio,
+      near_high_bonus: nearHighBonus,
+      disparity_20d_pct: disparity20dPct,
+      overheat_penalty: overheatPenalty,
+      momentum_5d: mom5d
+    };
+  }
+
+  /**
+   * (2) 드라이버 시그널 + 3대 적정주가 + 하드 필터 + 미래체력 + 신고가/과열/신뢰도/교체시그널 → 대장주 TOP 3 및 파생주 매칭
    */
   function buildLeaderTop3AndDerivatives(snapshotStocks, driverMap, driverSignals, selectedDriverId = 'ALL') {
     const dm = driverMap || BUILTIN_DRIVER_MAP;
     const ds = driverSignals || BUILTIN_DRIVER_SIGNALS;
     const sigMap = buildDriverSignalIndex(ds);
+    const confThreshold = toNum(ds.confidence_threshold ?? dm.confidence_threshold, DRIVER_CONFIDENCE_THRESHOLD);
 
     const snapMap = new Map();
     (BUILTIN_SNAPSHOT_STOCKS || []).forEach((s) => {
@@ -622,7 +825,7 @@
       snapMap.set(padTicker(s.ticker), { ...s, _snapOrigin: s._snapOrigin || 'local-json' });
     });
 
-    const evalCandidate = (entry, drv, sig) => {
+    const evalCandidate = (entry, drv, sig, driverConfidence, derivMatchStatus) => {
       const t = padTicker(entry.ticker);
       const hit = snapMap.get(t) || null;
       const tier = hit
@@ -635,9 +838,18 @@
       const hardFilter = evaluateHardFilter({ ...hit, ...evaluated });
       const rerating = computeReratingScore({ ...evaluated, hard_filter: hardFilter }, sig.strength);
       const smartScore = computeSmartScore(evaluated.upside_pct, evaluated.roe, evaluated.model_backtest_hit || 60);
+      const momMeta = computeLeaderMomentumMetrics({ ...hit, ...evaluated }, sig);
       const leaderScore = hardFilter.excluded
         ? 0
-        : Math.round(clamp(sig.strength * 0.40 + rerating.score * 0.35 + smartScore * 0.25, 0, 99));
+        : Math.round(clamp(
+          sig.strength * 0.38
+          + rerating.score * 0.32
+          + smartScore * 0.22
+          + momMeta.near_high_bonus
+          - momMeta.overheat_penalty,
+          0,
+          99
+        ));
 
       return {
         ...evaluated,
@@ -647,6 +859,9 @@
         driver_id: drv.driver_id,
         driver_name: drv.name,
         driver_strength: toNum(sig.strength, 55),
+        driver_confidence: driverConfidence,
+        confidence_threshold: confThreshold,
+        derivative_match_status: derivMatchStatus,
         driver_regime: sig.regime || 'NEUTRAL',
         driver_momentum_5d: toNum(sig.momentum_5d, 0),
         driver_foreign_flow: sig.foreign_flow_dir || 'MIXED',
@@ -654,6 +869,12 @@
         driver_flow_summary: sig.flow_summary || '',
         driver_evidence: sig.evidence || '',
         driver_catalyst: sig.catalyst || drv.summary || '',
+        high_52w_ratio: momMeta.high_52w_ratio,
+        near_high_bonus: momMeta.near_high_bonus,
+        disparity_20d_pct: momMeta.disparity_20d_pct,
+        overheat_penalty: momMeta.overheat_penalty,
+        leader_shift_flag: false,
+        leader_shift_reason: '',
         hard_filter: hardFilter,
         kr_fallback: resolveKrFallbackTier(hit?.fallback_tier || tier),
         kr_fallback_tier: tier,
@@ -672,14 +893,22 @@
       const sig = sigMap.get(drv.driver_id) || {
         driver_id: drv.driver_id,
         strength: 55,
+        driver_confidence: toNum(drv.base_confidence, 60),
         regime: 'NEUTRAL',
         momentum_5d: 0,
         foreign_flow_dir: 'MIXED',
         catalyst: drv.summary || ''
       };
 
-      const leadersEval = (drv.leaders || []).map((l) => evalCandidate(l, drv, sig));
-      const derivsEval = (drv.derivatives || []).map((d) => evalCandidate(d, drv, sig));
+      const driverConfidence = Math.round(clamp(
+        toNum(sig.driver_confidence, toNum(drv.base_confidence, toNum(sig.strength, 60) * 0.92)),
+        0,
+        100
+      ));
+      const derivMatchStatus = driverConfidence < confThreshold ? 'NEEDS_CHECK' : 'AUTO_MATCHED';
+
+      const leadersEval = (drv.leaders || []).map((l) => evalCandidate(l, drv, sig, driverConfidence, derivMatchStatus));
+      const derivsEval = (drv.derivatives || []).map((d) => evalCandidate(d, drv, sig, driverConfidence, derivMatchStatus));
 
       hardFilterExcludedCount += leadersEval.filter((x) => x.hard_filter.excluded).length;
       hardFilterExcludedCount += derivsEval.filter((x) => x.hard_filter.excluded).length;
@@ -687,11 +916,28 @@
       const safeLeaders = leadersEval.filter((x) => x.hard_filter.passed).sort((a, b) => b.leader_score - a.leader_score);
       const safeDerivs = derivsEval.filter((x) => x.hard_filter.passed).sort((a, b) => b.rerating_score - a.rerating_score);
 
+      // 동일 드라이버 내 2위 대장주가 추세·체력·수급 우위로 1위를 위협하는 경우 leader_shift_flag 기록
+      if (safeLeaders.length >= 2) {
+        const l1 = safeLeaders[0];
+        const l2 = safeLeaders[1];
+        const gap = l1.leader_score - l2.leader_score;
+        const trendOvertake = (l2.high_52w_ratio > l1.high_52w_ratio && l2.overheat_penalty <= l1.overheat_penalty)
+          || (l2.chg_pct > l1.chg_pct + 0.8 && l2.rerating_score >= l1.rerating_score);
+        if (gap <= 8 && trendOvertake) {
+          l2.leader_shift_flag = true;
+          l2.leader_shift_reason = `${l1.name} 대비 격차 ${gap}점 · 추세/체력 역전 임박`;
+          l1.leader_shift_flag = true;
+          l1.leader_shift_reason = `2위 ${l2.name} 추격(격차 ${gap}점 · 추세/체력 우위)`;
+        }
+      }
+
       driversRanked.push({
         driver_id: drv.driver_id,
         name: drv.name,
         sector_key: drv.sector_key,
         strength: toNum(sig.strength, 55),
+        driver_confidence: driverConfidence,
+        derivative_match_status: derivMatchStatus,
         regime: sig.regime || 'NEUTRAL',
         momentum_5d: toNum(sig.momentum_5d, 0),
         foreign_flow_dir: sig.foreign_flow_dir || 'MIXED',
@@ -702,7 +948,6 @@
 
       if (selectedDriverId === 'ALL' || selectedDriverId === drv.driver_id) {
         if (selectedDriverId === 'ALL') {
-          // 전체 TOP 3는 드라이버별 최고 대장주 1순위를 대표로 세워 섹터 쏠림 방지
           if (safeLeaders[0]) {
             leaderPool.push({
               ...safeLeaders[0],
@@ -725,10 +970,31 @@
     driversRanked.sort((a, b) => b.strength - a.strength);
     leaderPool.sort((a, b) => (b.leader_score - a.leader_score) || (b.rerating_score - a.rerating_score));
 
+    const top3 = leaderPool.slice(0, 3);
+    // TOP 3 내 2·3위의 추세/수급 역전 감지 → leader_shift_flag 노출
+    if (top3.length >= 2) {
+      const rank1 = top3[0];
+      const flowRank = { INFLOW: 2, MIXED: 1, OUTFLOW: 0 };
+      for (let i = 1; i < top3.length; i += 1) {
+        const ch = top3[i];
+        const gap = rank1.leader_score - ch.leader_score;
+        const chFlow = flowRank[ch.driver_foreign_flow] ?? 1;
+        const r1Flow = flowRank[rank1.driver_foreign_flow] ?? 1;
+        const momBetter = ch.driver_momentum_5d > rank1.driver_momentum_5d || ch.high_52w_ratio > rank1.high_52w_ratio + 0.02;
+        const flowOrHealthBetter = chFlow > r1Flow || (chFlow === r1Flow && ch.rerating_score > rank1.rerating_score) || (rank1.overheat_penalty > ch.overheat_penalty);
+        if (gap <= 8 && (momBetter || flowOrHealthBetter)) {
+          ch.leader_shift_flag = true;
+          ch.leader_shift_reason = `TOP ${i + 1} ${ch.name} 추세·수급 역전 조짐 (1위와 ${gap}점차)`;
+        }
+      }
+    }
+
     return {
       updated_at: ds.updated_at || dm.updated_at || '',
+      confidence_threshold: confThreshold,
       drivers: driversRanked,
-      top3: leaderPool.slice(0, 3),
+      top3,
+      any_leader_shift: top3.some((x) => x.leader_shift_flag),
       hard_filter_excluded_count: hardFilterExcludedCount
     };
   }
@@ -897,13 +1163,24 @@
       : (bps > 0 ? clamp((eps / bps) * 100, -20, 35) : 8.0);
     const roe = Number(rawRoe.toFixed(1));
 
-    const wtObj = snapshotHit?.weights_pct || { srim: 45, per: 35, pbr: 20 };
+    const hasSnapshotWeights = Boolean(snapshotHit?.weights_pct);
+    const adaptiveW = resolveAdaptiveWeights(sector, roe > 30 || roe < 3 ? 'HIGH' : 'MED', Boolean(item.one_off_profit_flag || snapshotHit?.one_off_profit_flag));
+    const wtObj = hasSnapshotWeights
+      ? snapshotHit.weights_pct
+      : { srim: Math.round(adaptiveW[0] * 100), per: Math.round(adaptiveW[1] * 100), pbr: Math.round(adaptiveW[2] * 100) };
     const weights = [toNum(wtObj.srim, 45) / 100, toNum(wtObj.per, 35) / 100, toNum(wtObj.pbr, 20) / 100];
+    const biasFactor = Number(clamp(toNum(item.bias_factor ?? snapshotHit?.bias_factor, 1.0), 0.75, 1.25).toFixed(3));
 
-    const calc = computeFairPriceClient(price, eps, bps, roe, activePer, reqPct, weights);
+    const calc = computeFairPriceClient(price, eps, bps, roe, activePer, reqPct, weights, {
+      biasFactor,
+      oneOffDefense: true,
+      oneOffProfitFlag: Boolean(item.one_off_profit_flag || snapshotHit?.one_off_profit_flag),
+      sector,
+      adaptiveWeights: !hasSnapshotWeights
+    });
 
     // 스냅샷의 3년 백테스트 가중치 + AI 자동 PER 그대로인 경우 스냅샷 계산치 일관 유지
-    const useSnapshotExact = Boolean(snapshotHit && !isManual && snapshotHit.fair_price > 0 && toNum(item.price, 0) === 0);
+    const useSnapshotExact = Boolean(snapshotHit && !isManual && snapshotHit.fair_price > 0 && toNum(item.price, 0) === 0 && biasFactor === 1.0 && !calc.one_off_profit_flag);
 
     const krTierInput = item.fallback_tier
       || item.kr_fallback_tier
@@ -912,12 +1189,19 @@
       || (item._isLive ? 1 : snapshotHit?._snapOrigin === 'local-json' ? 2 : 3);
     const krFallback = resolveKrFallbackTier(krTierInput);
 
+    const resolvedFair = useSnapshotExact ? snapshotHit.fair_price : calc.fair_price;
+    const resolvedRange = (useSnapshotExact && snapshotHit.fair_range)
+      ? snapshotHit.fair_range
+      : calc.fair_range;
+
     const baseRecord = {
       ticker,
       name,
       sector,
       price,
       chg_pct: chgPct,
+      high_52w: item.high_52w ?? snapshotHit?.high_52w ?? null,
+      ma20_price: item.ma20_price ?? snapshotHit?.ma20_price ?? null,
       eps,
       bps,
       per,
@@ -938,16 +1222,20 @@
       target_per_source: isManual
         ? `직접수정 (AI추천 ${aiAutoPer}x)`
         : (snapshotHit?.target_per_source || 'AI 엔진 산출'),
-      weights_pct: wtObj,
+      weights_pct: calc.weights_used_pct || wtObj,
       best_model: snapshotHit?.best_model || 'S-RIM',
       model_backtest_hit: snapshotHit?.model_backtest_hit ?? null,
       ai_val_reason: isManual
         ? `사용자 지정 목표 PER(${activePer}배)로 3대 모델을 재계산했습니다. [AI자동]으로 복원할 수 있습니다.`
-        : (snapshotHit?.ai_val_reason || `기본 가중치(S-RIM ${wtObj.srim}% · PER ${wtObj.per}% · PBR ${wtObj.pbr}%) 및 목표 PER ${activePer}배 기준입니다.`),
+        : (snapshotHit?.ai_val_reason || `업종·변동성 적응형 가중치(S-RIM ${wtObj.srim}% · PER ${wtObj.per}% · PBR ${wtObj.pbr}%) 및 목표 PER ${activePer}배 기준입니다.`),
       srim_price: useSnapshotExact ? snapshotHit.srim_price : calc.srim_price,
       per_price: useSnapshotExact ? snapshotHit.per_price : calc.per_price,
       pbr_price: useSnapshotExact ? snapshotHit.pbr_price : calc.pbr_price,
-      fair_price: useSnapshotExact ? snapshotHit.fair_price : calc.fair_price,
+      fair_price: resolvedFair,
+      fair_range: resolvedRange,
+      bias_factor: biasFactor,
+      one_off_profit_flag: Boolean(snapshotHit?.one_off_profit_flag || calc.one_off_profit_flag),
+      one_off_reason: snapshotHit?.one_off_reason || calc.one_off_reason || '',
       upside_pct: useSnapshotExact ? snapshotHit.upside_pct : calc.upside_pct,
       grade: useSnapshotExact ? snapshotHit.grade : calc.grade,
       status: useSnapshotExact ? snapshotHit.status : calc.status,
@@ -959,12 +1247,14 @@
     const hardFilter = evaluateHardFilter(baseRecord);
     const drvCtx = findDriverContextByTicker(ticker);
     const rerating = computeReratingScore({ ...baseRecord, hard_filter: hardFilter }, drvCtx ? drvCtx.strength : 55);
+    const underv = computeUndervaluedMetrics({ ...baseRecord, rerating_score: rerating.score }, rerating.score);
 
     return {
       ...baseRecord,
       hard_filter: hardFilter,
       rerating_score: rerating.score,
       rerating,
+      ...underv,
       driver_context: drvCtx
     };
   }
@@ -1077,10 +1367,16 @@
     BUILTIN_DRIVER_PROFILES,
     BUILTIN_DRIVER_MAP,
     BUILTIN_DRIVER_SIGNALS,
+    DRIVER_CONFIDENCE_THRESHOLD,
+    SECTOR_BENCHMARKS,
     KR_FALLBACK_META,
     padTicker,
+    classifySectorKey,
+    resolveAdaptiveWeights,
     computeFairPriceClient,
     computeSmartScore,
+    computeUndervaluedMetrics,
+    computeLeaderMomentumMetrics,
     evaluateHardFilter,
     resolveKrFallbackTier,
     computeReratingScore,

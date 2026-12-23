@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=1.4.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.5.0" />
 </head>
 <body>
   <header class="app-header">
@@ -267,6 +267,24 @@
           <div class="field">
             <label for="cReq">요구수익률 할인율 (%, 최소 4.0)</label>
             <input id="cReq" type="number" step="0.5" min="4.0" value="8.5" />
+          </div>
+          <div class="field">
+            <label for="cBiasFactor">괴리율 보정계수 (bias_factor)</label>
+            <input id="cBiasFactor" type="number" step="0.05" min="0.75" max="1.25" value="1.0" />
+          </div>
+          <div class="field">
+            <label for="cSector">업종 가중치 프리셋</label>
+            <select id="cSector">
+              <option value="반도체">반도체·AI·바이오 (PER 중심)</option>
+              <option value="금융">금융·지주·배당 (PBR 중심)</option>
+              <option value="자동차">방산·전력·자동차·2차전지 (균형)</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text-soft);">
+              <input type="checkbox" id="cOneOffDefense" checked style="width:auto;" />
+              <span>일회성 손익 방어 플래그 자동 탐지·적용 (PER 과다 왜곡 완화)</span>
+            </label>
           </div>
         </div>
         <button type="button" class="btn-primary" id="btnRunQuickCalc">적정주가 즉시 계산 & 메모 저장</button>
@@ -715,7 +733,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=1.4.0"></script>
-  <script src="./app.js?v=1.4.0"></script>
+  <script src="./valuation.js?v=1.5.0"></script>
+  <script src="./app.js?v=1.5.0"></script>
 </body>
 </html>

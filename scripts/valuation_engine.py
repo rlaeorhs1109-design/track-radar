@@ -63,6 +63,14 @@ SECTOR_LABELS_KO = {
     "fin": "금융·지주·배당",
     "bio": "바이오·플랫폼·기타",
 }
+SECTOR_BENCHMARKS = {
+    "semi": {"per": 16.0, "pbr": 2.4},
+    "battery": {"per": 24.0, "pbr": 2.5},
+    "ind": {"per": 14.0, "pbr": 1.8},
+    "fin": {"per": 7.0, "pbr": 0.65},
+    "bio": {"per": 28.0, "pbr": 3.5},
+}
+DRIVER_CONFIDENCE_THRESHOLD = 65
 
 
 def _to_float(val, default=np.nan):
@@ -302,6 +310,28 @@ def learn_stock_valuation_profile(hist_df, annual_pers=None, user_target_per="au
     }
 
 
+def resolve_adaptive_weights(sector_text="", earnings_volatility="MED", one_off_flag=False):
+    """업종·이익변동성 기반 3대 모델 적응형 가중치 (S-RIM, PER, PBR-ROE)"""
+    sk = _classify_sector_bucket("", sector_text or "")
+    if sk == "fin":
+        w = [0.30, 0.25, 0.45]
+    elif sk in ("semi", "bio"):
+        w = [0.35, 0.45, 0.20]
+    elif sk in ("battery", "ind"):
+        w = [0.45, 0.25, 0.30]
+    else:
+        w = list(DEFAULT_WEIGHTS)
+
+    vol = str(earnings_volatility or "MED").upper()
+    if vol == "HIGH" or one_off_flag:
+        shift = min(w[1] - 0.10, 0.18 if one_off_flag else 0.12)
+        if shift > 0:
+            w = [w[0] + shift * 0.55, w[1] - shift, w[2] + shift * 0.45]
+
+    total = sum(w)
+    return tuple(round(v / total, 4) for v in w)
+
+
 def compute_stock_models(
     price,
     eps,
@@ -310,13 +340,48 @@ def compute_stock_models(
     target_per,
     req_return_pct=8.5,
     weights=DEFAULT_WEIGHTS,
+    bias_factor=1.0,
+    one_off_defense=True,
+    one_off_profit_flag=False,
+    sector="",
+    adaptive_weights=False,
 ):
-    """3대 적정주가 모델 통합 산출"""
+    """3대 적정주가 모델 통합 산출 + 적정주가 레인지(low/mid/high), 일회성 손익 방어, bias_factor"""
+    bias = round(max(0.75, min(1.25, float(bias_factor or 1.0))), 3)
     srim_val, per_val, pbr_val = _single_model_values(
         eps=eps, bps=bps, roe_pct=roe_pct, target_per=target_per, req_return_pct=req_return_pct
     )
 
-    w_s, w_p, w_b = weights
+    cur_pbr = (price / bps) if (bps > 0 and price > 0) else 0.0
+    cur_per = (price / eps) if (eps > 0 and price > 0) else 0.0
+    one_off = bool(one_off_profit_flag)
+    one_off_reason = "데이터/사용자 일회성 손익 방어 지정" if one_off else ""
+
+    if not one_off and one_off_defense:
+        if roe_pct > 35.0 and 0 < cur_pbr < 1.2:
+            one_off = True
+            one_off_reason = "초고ROE 대비 저PBR(일회성 이익 의심) → PER 기여 축소"
+        elif 0 < cur_per < 3.5 and bps > 0 and (eps / bps) > 0.35:
+            one_off = True
+            one_off_reason = "극저PER·급증EPS(일회성 이익 의심) → 자산가치 비중 확대"
+        elif per_val > 0 and srim_val > 0 and per_val > srim_val * 2.4 and roe_pct < 25.0:
+            one_off = True
+            one_off_reason = "목표PER 괴리 과다(S-RIM 2.4배 초과) → 보수적 상한 방어"
+
+    if one_off and per_val > 0 and (srim_val > 0 or pbr_val > 0):
+        anchor = max(srim_val, pbr_val)
+        if anchor > 0:
+            per_val = min(per_val, anchor * 1.6)
+
+    if adaptive_weights:
+        vol_tag = "HIGH" if (roe_pct > 30.0 or roe_pct < 3.0) else "MED"
+        w_s, w_p, w_b = resolve_adaptive_weights(sector, vol_tag, one_off)
+    else:
+        w_s, w_p, w_b = weights
+        if one_off:
+            shift = min(w_p * 0.4, 0.18)
+            w_s, w_p, w_b = w_s + shift * 0.55, w_p - shift, w_b + shift * 0.45
+
     valid_vals = []
     if srim_val > 0:
         valid_vals.append((srim_val, w_s))
@@ -327,12 +392,20 @@ def compute_stock_models(
 
     if valid_vals:
         w_sum = sum(wt for _, wt in valid_vals)
-        fair_price = sum(v * wt for v, wt in valid_vals) / w_sum
+        raw_fair = (sum(v * wt for v, wt in valid_vals) / w_sum) * bias
     else:
-        fair_price = price
+        raw_fair = price * bias
 
-    fair_price = round(fair_price, -1) if fair_price >= 1000 else round(fair_price, 0)
+    fair_price = round(raw_fair, -1) if raw_fair >= 1000 else round(raw_fair, 0)
     upside_pct = round(((fair_price / price) - 1.0) * 100.0, 1) if price > 0 else 0.0
+
+    biased_models = [v * bias for v in (srim_val, per_val, pbr_val) if v > 0]
+    raw_low = min(raw_fair * 0.92, min(biased_models)) if len(biased_models) >= 2 else raw_fair * 0.88
+    raw_high = max(raw_fair * 1.08, max(biased_models)) if len(biased_models) >= 2 else raw_fair * 1.12
+    low_p = int(round(raw_low, -1) if raw_low >= 1000 else round(raw_low, 0))
+    mid_p = int(fair_price)
+    high_p = int(round(raw_high, -1) if raw_high >= 1000 else round(raw_high, 0))
+    fair_range = {"low": max(0, min(low_p, mid_p)), "mid": mid_p, "high": max(mid_p, high_p)}
 
     if eps <= 0:
         grade = "적자주의"
@@ -355,11 +428,21 @@ def compute_stock_models(
         status = "FAIL"
         comment = f"현재가가 적정주가 대비 {abs(upside_pct):.1f}% 할증 거래 중입니다. 신규 추격보다 조정 시 접근이 안전합니다."
 
+    w_tot = max(1e-9, w_s + w_p + w_b)
     return {
-        "srim_price": int(round(srim_val, -1)) if srim_val > 0 else None,
-        "per_price": int(round(per_val, -1)) if per_val > 0 else None,
-        "pbr_price": int(round(pbr_val, -1)) if pbr_val > 0 else None,
-        "fair_price": int(fair_price),
+        "srim_price": int(round(srim_val * bias, -1)) if srim_val > 0 else None,
+        "per_price": int(round(per_val * bias, -1)) if per_val > 0 else None,
+        "pbr_price": int(round(pbr_val * bias, -1)) if pbr_val > 0 else None,
+        "fair_price": mid_p,
+        "fair_range": fair_range,
+        "bias_factor": bias,
+        "one_off_profit_flag": one_off,
+        "one_off_reason": one_off_reason,
+        "weights_used_pct": {
+            "srim": int(round((w_s / w_tot) * 100)),
+            "per": int(round((w_p / w_tot) * 100)),
+            "pbr": int(round((w_b / w_tot) * 100)),
+        },
         "upside_pct": upside_pct,
         "grade": grade,
         "status": status,
@@ -562,9 +645,24 @@ def _fetch_naver_stock_data(session, ticker):
         hist_df["BPS"] = pd.Series(bps_series, index=hist_df.index).ffill().bfill()
         hist_df["PER"] = np.where(hist_df["EPS"] > 0, hist_df["종가"] / hist_df["EPS"], np.nan)
 
+    high_52w = None
+    ma20_price = None
+    if hist_df is not None and not hist_df.empty and "종가" in hist_df.columns:
+        try:
+            recent_250 = hist_df["종가"].tail(250).dropna()
+            if len(recent_250) > 0:
+                high_52w = int(round(float(recent_250.max())))
+            recent_20 = hist_df["종가"].tail(20).dropna()
+            if len(recent_20) >= 5:
+                ma20_price = int(round(float(recent_20.mean())))
+        except Exception:
+            pass
+
     return {
         "price": price,
         "chg_pct": chg_pct,
+        "high_52w": high_52w,
+        "ma20_price": ma20_price,
         "per": per if not np.isnan(per) else (round(price / eps, 2) if (eps and eps > 0 and not np.isnan(price)) else 0.0),
         "pbr": pbr if not np.isnan(pbr) else (round(price / bps, 2) if (bps and bps > 0 and not np.isnan(price)) else 0.0),
         "eps": eps if not np.isnan(eps) else 0.0,
@@ -749,6 +847,58 @@ def compute_rerating_score(upside_pct, roe_pct, eps, hit_rate=60.0, div_pct=0.0,
     if not hard_filter_passed:
         score = min(score, 15)
     return score
+
+
+def compute_undervalued_metrics(stock, rerating_score=55.0):
+    """(3) 섹터 대비 할인율 + 미래체력 결합 undervalued_score & VALUE_TRAP_WARN"""
+    sk = stock.get("sector_key")
+    if sk not in SECTOR_BENCHMARKS:
+        sk = _classify_sector_bucket(stock.get("name", ""), stock.get("sector", ""))
+    bench = SECTOR_BENCHMARKS.get(sk, SECTOR_BENCHMARKS["semi"])
+
+    per = float(stock.get("per", 0.0) or 0.0)
+    pbr = float(stock.get("pbr", 0.0) or 0.0)
+    upside = float(stock.get("upside_pct", 0.0) or 0.0)
+    roe = float(stock.get("roe", 8.0) or 8.0)
+    eps = float(stock.get("eps", 1.0) if stock.get("eps") is not None else (1.0 if per > 0 else -1.0))
+    eps_growth = float(stock.get("eps_growth_pct", 0.0) or 0.0)
+    rr = float(rerating_score)
+
+    if per > 0 and bench["per"] > 0:
+        disc = max(-60.0, min(60.0, ((bench["per"] - per) / bench["per"]) * 100.0))
+    elif pbr > 0 and bench["pbr"] > 0:
+        disc = max(-60.0, min(60.0, ((bench["pbr"] - pbr) / bench["pbr"]) * 100.0))
+    else:
+        disc = 0.0
+    disc = round(disc, 1)
+
+    up_part = max(5.0, min(99.0, 50.0 + upside * 0.9))
+    disc_part = max(10.0, min(95.0, 50.0 + disc * 0.9))
+    raw_score = 0.42 * up_part + 0.25 * disc_part + 0.33 * rr
+
+    looks_cheap = upside >= 5.0 or disc >= 15.0 or (0 < pbr < 0.85)
+    earnings_weak = eps <= 0 or roe < 5.0 or eps_growth <= -15.0 or rr < 45.0 or stock.get("earnings_trend") == "DOWN"
+    trap = bool(stock.get("value_trap_warn")) or (looks_cheap and earnings_weak)
+    reasons = []
+    if trap:
+        if eps <= 0:
+            reasons.append("적자(EPS≤0)")
+        if roe < 5.0:
+            reasons.append(f"저ROE({roe:.1f}%)")
+        if eps_growth <= -15.0:
+            reasons.append(f"이익역성장({eps_growth:.1f}%)")
+        if rr < 45.0:
+            reasons.append(f"미래체력 약화({int(round(rr))}점)")
+    trap_reason = " · ".join(reasons) if reasons else ("저평가 외형 대비 실적 둔화" if trap else "")
+
+    u_score = int(round(max(5.0, min(99.0, min(raw_score, 44.0) if trap else raw_score))))
+    return {
+        "sector_key": sk,
+        "sector_discount_pct": disc,
+        "undervalued_score": u_score,
+        "value_trap_warn": trap,
+        "value_trap_reason": trap_reason,
+    }
 
 
 def _classify_sector_bucket(name, sector_text=""):
@@ -965,6 +1115,10 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
 
             fb_tier_num = 1 if info.get("has_consensus") else 2
             fb_tier_code = "KR_1_CONSENSUS" if fb_tier_num == 1 else "KR_2_SNAPSHOT"
+            underv = compute_undervalued_metrics(
+                {"name": name, "sector": sec_ko, "sector_key": sk, "per": info["per"], "pbr": info["pbr"], "upside_pct": calc["upside_pct"], "roe": roe_pct, "eps": eps},
+                rerating_score=rerating_score,
+            )
             evaluated.append(
                 {
                     "ticker": ticker,
@@ -972,7 +1126,13 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
                     "sector": sec_ko,
                     "sector_key": sk,
                     "price": int(round(price)),
+                    "high_52w": info.get("high_52w"),
+                    "ma20_price": info.get("ma20_price"),
                     "fair_price": calc["fair_price"],
+                    "fair_range": calc["fair_range"],
+                    "bias_factor": calc["bias_factor"],
+                    "one_off_profit_flag": calc["one_off_profit_flag"],
+                    "one_off_reason": calc["one_off_reason"],
                     "upside_pct": calc["upside_pct"],
                     "roe": round(roe_pct, 1),
                     "per": round(float(info["per"]), 1),
@@ -982,6 +1142,10 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
                     "model_backtest_hit": profile["model_backtest_hit"],
                     "smart_score": smart_score,
                     "rerating_score": rerating_score,
+                    "sector_discount_pct": underv["sector_discount_pct"],
+                    "undervalued_score": underv["undervalued_score"],
+                    "value_trap_warn": underv["value_trap_warn"],
+                    "value_trap_reason": underv["value_trap_reason"],
                     "kr_fallback_tier": fb_tier_num,
                     "fallback_tier": fb_tier_code,
                     "hard_filter": hf,
@@ -994,12 +1158,13 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
             print(f"[경고] 2차 AI 정밀분석 건너뜀({name}/{ticker}): {e}")
 
     by_sector = {"all": [], "semi": [], "battery": [], "ind": [], "fin": [], "bio": []}
+    rank_key = lambda x: (0 if x.get("value_trap_warn") else 1, x.get("undervalued_score", x["smart_score"]), x["upside_pct"])
     for sk in SECTOR_KEYS:
         sec_list = [x for x in evaluated if x["sector_key"] == sk]
-        sec_list.sort(key=lambda x: (x["smart_score"], x["upside_pct"]), reverse=True)
+        sec_list.sort(key=rank_key, reverse=True)
         by_sector[sk] = sec_list[:top_n]
 
-    overall_top = sorted(evaluated, key=lambda x: (x["smart_score"], x["upside_pct"]), reverse=True)
+    overall_top = sorted(evaluated, key=rank_key, reverse=True)
     by_sector["all"] = overall_top[:top_n]
 
     return {

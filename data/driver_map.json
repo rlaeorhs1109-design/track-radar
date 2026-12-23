@@ -1,12 +1,14 @@
 {
-  "schema_version": "track-radar-driver-map/1.0",
-  "updated_at": "2026-12-23 22:45 KST",
-  "description": "추적 레이더(Track Radar) 업황 드라이버 ↔ 대장주 ↔ 밸류체인 파생주 매핑 사전",
+  "schema_version": "track-radar-driver-map/1.1",
+  "updated_at": "2026-12-23 23:15 KST",
+  "confidence_threshold": 65,
+  "description": "추적 레이더(Track Radar) 업황 드라이버 ↔ 대장주 ↔ 밸류체인 파생주 매핑 사전 (드라이버 신뢰도 임계치 65 포함)",
   "drivers": [
     {
       "driver_id": "ai_memory_hbm",
       "name": "AI 메모리 · HBM 슈퍼사이클",
       "sector_key": "semi",
+      "base_confidence": 88,
       "summary": "글로벌 하이퍼스케일러 AI 서버 투자 확대에 따른 HBM·패키징·AI 기판 연쇄 수혜",
       "leaders": [
         { "ticker": "000660", "name": "SK하이닉스", "role": "HBM 글로벌 1위 대장주" },
@@ -23,6 +25,7 @@
       "driver_id": "power_grid_ai",
       "name": "AI 데이터센터 전력망 · 변압기",
       "sector_key": "ind",
+      "base_confidence": 82,
       "summary": "북미 노후 전력망 교체 + AI 데이터센터 전력 수요 급증에 따른 초고압 변압기·전선·원전 수주",
       "leaders": [
         { "ticker": "267260", "name": "HD현대일렉트릭", "role": "초고압 변압기 대장주" },
@@ -37,6 +40,7 @@
       "driver_id": "defense_export",
       "name": "K-방산 · 지상/항공 수출 랠리",
       "sector_key": "ind",
+      "base_confidence": 79,
       "summary": "유럽·중동 방위비 증액과 대규모 무기체계 수출 잔고 기반 이익 가시성 확대",
       "leaders": [
         { "ticker": "012450", "name": "한화에어로스페이스", "role": "방산·엔진 대표 대장주" },
@@ -51,6 +55,7 @@
       "driver_id": "valueup_auto_fin",
       "name": "밸류업 · 주주환원 (자동차·금융)",
       "sector_key": "fin",
+      "base_confidence": 70,
       "summary": "저PBR 해소, 자사주 매입·소각 및 고배당 기조에 따른 멀티플 리레이팅",
       "leaders": [
         { "ticker": "105560", "name": "KB금융", "role": "금융 밸류업 대표 대장주" },
@@ -66,6 +71,7 @@
       "driver_id": "bio_cdmo_platform",
       "name": "바이오 CDMO · 플랫폼 기술수출",
       "sector_key": "bio",
+      "base_confidence": 62,
       "summary": "금리 안정 구간에서 글로벌 빅파마 위탁생산(CDMO) 수주 및 플랫폼 라이선스 아웃 모멘텀",
       "leaders": [
         { "ticker": "207940", "name": "삼성바이오로직스", "role": "글로벌 CDMO 대장주" },
@@ -80,6 +86,7 @@
       "driver_id": "battery_rebound",
       "name": "2차전지 · 양극재/소재 바닥 탈출",
       "sector_key": "battery",
+      "base_confidence": 46,
       "summary": "메탈가 안정 및 ESS 수요 확대에 따른 배터리 셀·소재 실적 턴어라운드 점검",
       "leaders": [
         { "ticker": "373220", "name": "LG에너지솔루션", "role": "글로벌 배터리 셀 대장주" },
