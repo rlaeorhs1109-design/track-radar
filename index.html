@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=1.3.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.4.0" />
 </head>
 <body>
   <header class="app-header">
@@ -156,6 +156,7 @@
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span class="pill pill-green" id="hardFilterStatusBadge">🛡️ 하드필터 가동</span>
             <span class="pill pill-blue" id="driverSignalsBadge">드라이버 로딩</span>
+            <span class="pill pill-amber" id="driverStaleBadge" style="display:none;">⚠️ stale_fallback</span>
           </div>
         </div>
         <div class="hf-rule-strip">
@@ -171,6 +172,7 @@
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span class="pill pill-violet" id="wlCountBadge">0종목</span>
             <span class="pill pill-neutral" id="valSnapshotBadge">로컬 스냅샷</span>
+            <span class="pill pill-amber" id="valStaleBadge" style="display:none;">⚠️ stale_fallback</span>
           </div>
         </div>
 
@@ -312,6 +314,25 @@
 
     <!-- TAB 4: JSON & AUTO-TRADING INTEGRATION -->
     <section class="tab-pane" id="tab-sync">
+      <div class="card" id="dataFreshnessCard" style="margin-bottom:14px;">
+        <div class="card-title" style="margin-bottom:8px;">
+          <span>🗓️ 일간 자동 갱신 스냅샷 상태 (GitHub Actions · 평일 KST 16:40)</span>
+          <span class="pill pill-neutral" id="syncPipelineBadge">확인 중</span>
+        </div>
+        <div class="log-meta-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <div class="log-meta-item">
+            <span>data/valuation_data.json 기준일</span>
+            <strong id="syncValUpdatedText">-</strong>
+            <div style="margin-top:4px;"><span class="pill pill-neutral" id="syncValStaleBadge">로딩 중</span></div>
+          </div>
+          <div class="log-meta-item">
+            <span>data/driver_signals.json 기준일</span>
+            <strong id="syncDriverUpdatedText">-</strong>
+            <div style="margin-top:4px;"><span class="pill pill-neutral" id="syncDriverStaleBadge">로딩 중</span></div>
+          </div>
+        </div>
+      </div>
+
       <div class="arch-flow">
         <div class="arch-node">
           <div class="arch-step">STEP 1 · 수급 레이더 PRO</div>
@@ -694,7 +715,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=1.3.0"></script>
-  <script src="./app.js?v=1.3.0"></script>
+  <script src="./valuation.js?v=1.4.0"></script>
+  <script src="./app.js?v=1.4.0"></script>
 </body>
 </html>

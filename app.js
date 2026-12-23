@@ -199,10 +199,16 @@
       scannedUniverseCount: 0,
       hardFilterExcludedCount: 0,
       snapshotLabel: '로딩 중',
+      valUpdatedAt: '',
+      valStaleFallback: false,
+      valStaleReason: '',
       valFilter: 'all',
       sectorFilter: 'all',
       driverMap: null,
       driverSignals: null,
+      driverUpdatedAt: '',
+      driverStaleFallback: false,
+      driverStaleReason: '',
       driverFilter: 'ALL',
       driverSource: 'builtin-fallback',
       leaderTop3: { updated_at: '', drivers: [], top3: [], hard_filter_excluded_count: 0 },
@@ -624,12 +630,18 @@
     state.valuation.driverMap = drvBundle.driverMap;
     state.valuation.driverSignals = drvBundle.driverSignals;
     state.valuation.driverSource = drvBundle.source;
+    state.valuation.driverUpdatedAt = drvBundle.updated_at || '';
+    state.valuation.driverStaleFallback = Boolean(drvBundle.stale_fallback);
+    state.valuation.driverStaleReason = drvBundle.stale_reason || '';
 
     state.valuation.snapshotStocks = snap.stocks || [];
     state.valuation.scannedUniverseCount = snap.scanned_universe_count || snap.stocks.length;
     state.valuation.hardFilterExcludedCount = snap.hard_filter_excluded_count || 0;
+    state.valuation.valUpdatedAt = snap.updated_at || snap.generated_at || '';
+    state.valuation.valStaleFallback = Boolean(snap.stale_fallback);
+    state.valuation.valStaleReason = snap.stale_reason || '';
     state.valuation.snapshotLabel = snap.source === 'local-json'
-      ? `스냅샷 ${snap.generated_at ? snap.generated_at.slice(0, 10) : '로컬'}`
+      ? `스냅샷 ${state.valuation.valUpdatedAt ? state.valuation.valUpdatedAt.slice(0, 16) : '로컬'}`
       : '내장 기준 스냅샷';
 
     const keys = ['all', 'semi', 'battery', 'ind', 'fin', 'bio'];
@@ -1207,8 +1219,20 @@
 
     const sigBadge = $('driverSignalsBadge');
     if (sigBadge) {
-      const srcTag = state.valuation.driverSource === 'local-json' ? 'driver_signals.json' : '내장 폴백';
-      sigBadge.textContent = `${srcTag}${data.updated_at ? ` · ${data.updated_at.slice(0, 10)}` : ''}`;
+      const srcTag = state.valuation.driverSource === 'local-json' ? 'data/driver_signals.json' : '내장 폴백';
+      const ts = state.valuation.driverUpdatedAt || data.updated_at || '';
+      sigBadge.textContent = `${srcTag}${ts ? ` · ${ts.slice(0, 16)}` : ''}`;
+    }
+
+    const drvStaleEl = $('driverStaleBadge');
+    if (drvStaleEl) {
+      if (state.valuation.driverStaleFallback) {
+        drvStaleEl.style.display = 'inline-flex';
+        drvStaleEl.textContent = '⚠️ 직전 신호 보존 (stale_fallback)';
+        drvStaleEl.title = state.valuation.driverStaleReason || '외부 소스 지연으로 직전 스냅샷 유지';
+      } else {
+        drvStaleEl.style.display = 'none';
+      }
     }
 
     const filterRow = $('driverFilterRow');
@@ -1290,7 +1314,10 @@
             </div>
           </div>
 
-          <div class="driver-catalyst">${escapeHtml(ld.driver_catalyst)}</div>
+          <div class="driver-catalyst">
+            ${escapeHtml(ld.driver_catalyst)}
+            ${ld.driver_flow_summary ? `<div style="margin-top:3px; color:var(--accent); font-weight:700;">📊 ${escapeHtml(ld.driver_flow_summary)}</div>` : ''}
+          </div>
 
           <div class="rerating-strip">
             <div class="rerating-head">
@@ -1329,6 +1356,16 @@
     const wl = state.valuation.watchlist;
     if ($('wlCountBadge')) $('wlCountBadge').textContent = `${wl.length}종목`;
     if ($('valSnapshotBadge')) $('valSnapshotBadge').textContent = state.valuation.snapshotLabel;
+    const valStaleEl = $('valStaleBadge');
+    if (valStaleEl) {
+      if (state.valuation.valStaleFallback) {
+        valStaleEl.style.display = 'inline-flex';
+        valStaleEl.textContent = '⚠️ 직전 스냅샷 보존 (stale_fallback)';
+        valStaleEl.title = state.valuation.valStaleReason || '외부 수집 지연으로 직전 스냅샷 유지';
+      } else {
+        valStaleEl.style.display = 'none';
+      }
+    }
 
     const chipsEl = $('watchlistChips');
     if (chipsEl) {
@@ -1476,7 +1513,7 @@
   function renderScreenerList() {
     const noteEl = $('screenerSummaryNote');
     if (noteEl) {
-      noteEl.innerHTML = `로컬 스냅샷(<strong>data/valuation_data.json</strong> · 분석 ${state.valuation.scannedUniverseCount.toLocaleString('ko-KR')}개) 기반 섹터별 AI 저평가 TOP 10입니다. <code>python scripts/valuation_engine.py</code> 실행 시 전 종목 최신 스캔으로 확장됩니다.`;
+      noteEl.innerHTML = `로컬 스냅샷(<strong>data/valuation_data.json</strong> · 분석 ${state.valuation.scannedUniverseCount.toLocaleString('ko-KR')}개) 기반 섹터별 AI 저평가 TOP 10입니다. <code>python scripts/update_daily_radar.py</code> 실행 시 전 종목·드라이버 최신 스캔으로 갱신됩니다.`;
     }
     const container = $('undervaluedScanList');
     if (!container) return;
@@ -1486,7 +1523,7 @@
     if (!list.length) {
       container.innerHTML = `
         <div class="empty-box" style="padding:20px 14px;">
-          <p style="margin:0;">해당 섹터의 스캔 데이터가 아직 없습니다. <code>python scripts/valuation_engine.py --watchlist data/watchlist.json --out data/valuation_data.json</code> 실행 후 갱신됩니다.</p>
+          <p style="margin:0;">해당 섹터의 스캔 데이터가 아직 없습니다. <code>python scripts/update_daily_radar.py</code> 실행 후 갱신됩니다.</p>
         </div>
       `;
       return;
@@ -1711,6 +1748,40 @@
   }
 
   function renderSyncTab() {
+    const valUpd = state.valuation.valUpdatedAt || state.valuation.snapshotLabel || '-';
+    const drvUpd = state.valuation.driverUpdatedAt || state.valuation.leaderTop3?.updated_at || '-';
+    if ($('syncValUpdatedText')) $('syncValUpdatedText').textContent = valUpd;
+    if ($('syncDriverUpdatedText')) $('syncDriverUpdatedText').textContent = drvUpd;
+
+    const valStaleBadge = $('syncValStaleBadge');
+    if (valStaleBadge) {
+      if (state.valuation.valStaleFallback) {
+        valStaleBadge.className = 'pill pill-amber';
+        valStaleBadge.textContent = '⚠️ stale_fallback (직전 보존)';
+      } else {
+        valStaleBadge.className = 'pill pill-green';
+        valStaleBadge.textContent = '✓ 정상 스냅샷';
+      }
+    }
+
+    const drvStaleBadge = $('syncDriverStaleBadge');
+    if (drvStaleBadge) {
+      if (state.valuation.driverStaleFallback) {
+        drvStaleBadge.className = 'pill pill-amber';
+        drvStaleBadge.textContent = '⚠️ stale_fallback (직전 보존)';
+      } else {
+        drvStaleBadge.className = 'pill pill-green';
+        drvStaleBadge.textContent = '✓ 정상 드라이버 신호';
+      }
+    }
+
+    const pipeBadge = $('syncPipelineBadge');
+    if (pipeBadge) {
+      const anyStale = state.valuation.valStaleFallback || state.valuation.driverStaleFallback;
+      pipeBadge.className = `pill ${anyStale ? 'pill-amber' : 'pill-green'}`;
+      pipeBadge.textContent = anyStale ? '⚠️ 일부 폴백 보존' : '✓ 최신 동기화 정상';
+    }
+
     const payload = buildExportPayload();
     if ($('jsonTargetCount')) $('jsonTargetCount').textContent = `${payload.targets.length} targets · ${STANDARD_TARGET_FIELDS.length} fields`;
     if ($('jsonPreviewBox')) $('jsonPreviewBox').textContent = JSON.stringify(payload, null, 2);

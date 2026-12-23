@@ -476,6 +476,7 @@ def _fetch_naver_stock_data(session, ticker):
 
     annual_map = {}
     annual_pers = []
+    has_consensus = False
     try:
         r_fin = session.get(
             f"https://m.stock.naver.com/api/stock/{ticker}/finance/annual",
@@ -491,6 +492,7 @@ def _fetch_naver_stock_data(session, ticker):
                 for t in titles
                 if t.get("key") and len(str(t.get("key"))) >= 4 and str(t.get("key"))[:4].isdigit()
             ]
+            has_consensus = any(is_cns for _, _, is_cns in col_keys)
             for row in rows:
                 rtitle = str(row.get("title", "")).strip().upper()
                 cols = row.get("columns", {})
@@ -568,6 +570,7 @@ def _fetch_naver_stock_data(session, ticker):
         "eps": eps if not np.isnan(eps) else 0.0,
         "bps": bps if not np.isnan(bps) else 0.0,
         "div": div if not np.isnan(div) else 0.0,
+        "has_consensus": has_consensus,
         "hist_df": hist_df,
         "annual_pers": annual_pers,
     }
@@ -632,6 +635,8 @@ def analyze_watchlist(watchlist_path="watchlist.json", latest_trade_date=None):
                 div_pct=float(info["div"]),
                 hard_filter_passed=hf["passed"],
             )
+            fb_tier_num = 1 if info.get("has_consensus") else 2
+            fb_tier_code = "KR_1_CONSENSUS" if fb_tier_num == 1 else "KR_2_SNAPSHOT"
             results.append(
                 {
                     "ticker": ticker,
@@ -652,8 +657,11 @@ def analyze_watchlist(watchlist_path="watchlist.json", latest_trade_date=None):
                     "model_backtest_hit": profile["model_backtest_hit"],
                     "ai_val_reason": profile["ai_val_reason"],
                     "hard_filter": hf,
+                    "safety_pass": hf["safety_pass"],
+                    "exclusion_reasons": hf["exclusion_reasons"],
                     "rerating_score": rerating_score,
-                    "kr_fallback_tier": 2,
+                    "kr_fallback_tier": fb_tier_num,
+                    "fallback_tier": fb_tier_code,
                     **calc,
                 }
             )
@@ -720,6 +728,8 @@ def evaluate_hard_filter(stock):
     return {
         "passed": passed,
         "excluded": not passed,
+        "safety_pass": passed,
+        "exclusion_reasons": reasons,
         "reasons": reasons,
         "checks": {"audit_ok": audit_ok, "capital_ok": capital_ok, "delist_ok": delist_ok},
     }
@@ -953,6 +963,8 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
             else:
                 ai_tag = "AI 할증 경계"
 
+            fb_tier_num = 1 if info.get("has_consensus") else 2
+            fb_tier_code = "KR_1_CONSENSUS" if fb_tier_num == 1 else "KR_2_SNAPSHOT"
             evaluated.append(
                 {
                     "ticker": ticker,
@@ -970,8 +982,11 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
                     "model_backtest_hit": profile["model_backtest_hit"],
                     "smart_score": smart_score,
                     "rerating_score": rerating_score,
-                    "kr_fallback_tier": 2,
+                    "kr_fallback_tier": fb_tier_num,
+                    "fallback_tier": fb_tier_code,
                     "hard_filter": hf,
+                    "safety_pass": hf["safety_pass"],
+                    "exclusion_reasons": hf["exclusion_reasons"],
                     "ai_tag": ai_tag,
                 }
             )

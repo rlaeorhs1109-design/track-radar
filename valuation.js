@@ -189,9 +189,15 @@
   };
 
   const KR_FALLBACK_META = {
-    1: { tier: 1, shortLabel: 'KR 1단계·컨센서스', desc: '실시간 시세·컨센서스 재무 직접 반영', pillClass: 'pill-green' },
-    2: { tier: 2, shortLabel: 'KR 2단계·3년스냅샷', desc: '로컬 3년 AI 백테스트 스냅샷 반영', pillClass: 'pill-blue' },
-    3: { tier: 3, shortLabel: 'KR 3단계·재무폴백', desc: '오프라인/추정 재무 폴백 산출', pillClass: 'pill-amber' }
+    1: { tier: 1, code: 'KR_1_CONSENSUS', shortLabel: 'KR 1단계·컨센서스', desc: '실시간 시세·컨센서스 재무 직접 반영', pillClass: 'pill-green' },
+    2: { tier: 2, code: 'KR_2_SNAPSHOT', shortLabel: 'KR 2단계·3년스냅샷', desc: '로컬 3년 AI 백테스트 스냅샷 반영', pillClass: 'pill-blue' },
+    3: { tier: 3, code: 'KR_3_FALLBACK', shortLabel: 'KR 3단계·재무폴백', desc: '오프라인/직전 스냅샷 추정 재무 폴백', pillClass: 'pill-amber' }
+  };
+
+  const KR_FALLBACK_CODE_TO_NUM = {
+    KR_1_CONSENSUS: 1,
+    KR_2_SNAPSHOT: 2,
+    KR_3_FALLBACK: 3
   };
 
   // 오프라인/CORS 환경에서도 기본 5종목이 즉시 계산되도록 보장하는 내장 기준 스냅샷
@@ -414,6 +420,8 @@
     return {
       passed,
       excluded: !passed,
+      safety_pass: passed,
+      exclusion_reasons: reasons,
       reasons,
       checks: {
         audit_ok: auditOk,
@@ -426,16 +434,21 @@
 
   /**
    * (3-A) 한국 3단계 폴백 배지 판정
-   * - 1단계: 실시간 시세/컨센서스 재무 직접 확보
-   * - 2단계: 로컬 valuation_data.json 3년 AI 스냅샷
-   * - 3단계: 내장/오프라인 추정 재무 폴백
+   * - KR_1_CONSENSUS (1): 실시간 시세/컨센서스 재무 직접 확보
+   * - KR_2_SNAPSHOT  (2): 로컬 data/valuation_data.json 3년 AI 스냅샷
+   * - KR_3_FALLBACK  (3): 내장/오프라인/직전 보존 추정 재무 폴백
    */
   function resolveKrFallbackTier(tierOrMeta) {
     let tier = 3;
     if (typeof tierOrMeta === 'number' && KR_FALLBACK_META[tierOrMeta]) {
       tier = tierOrMeta;
+    } else if (typeof tierOrMeta === 'string' && KR_FALLBACK_CODE_TO_NUM[tierOrMeta.trim().toUpperCase()]) {
+      tier = KR_FALLBACK_CODE_TO_NUM[tierOrMeta.trim().toUpperCase()];
     } else if (tierOrMeta && typeof tierOrMeta === 'object') {
-      if (KR_FALLBACK_META[tierOrMeta.kr_fallback_tier]) {
+      const codeHit = KR_FALLBACK_CODE_TO_NUM[String(tierOrMeta.fallback_tier || '').trim().toUpperCase()];
+      if (codeHit) {
+        tier = codeHit;
+      } else if (KR_FALLBACK_META[tierOrMeta.kr_fallback_tier]) {
         tier = tierOrMeta.kr_fallback_tier;
       } else if (tierOrMeta.isLive || tierOrMeta.hasConsensus) {
         tier = 1;
@@ -532,6 +545,9 @@
     return {
       driverMap,
       driverSignals,
+      updated_at: driverSignals.updated_at || driverMap.updated_at || '',
+      stale_fallback: Boolean(driverSignals.stale_fallback),
+      stale_reason: driverSignals.stale_reason || '',
       source: (mapJson && sigJson) ? 'local-json' : 'builtin-fallback'
     };
   }
@@ -634,9 +650,12 @@
         driver_regime: sig.regime || 'NEUTRAL',
         driver_momentum_5d: toNum(sig.momentum_5d, 0),
         driver_foreign_flow: sig.foreign_flow_dir || 'MIXED',
+        driver_inst_flow: sig.inst_flow_dir || 'MIXED',
+        driver_flow_summary: sig.flow_summary || '',
+        driver_evidence: sig.evidence || '',
         driver_catalyst: sig.catalyst || drv.summary || '',
         hard_filter: hardFilter,
-        kr_fallback: resolveKrFallbackTier(tier),
+        kr_fallback: resolveKrFallbackTier(hit?.fallback_tier || tier),
         kr_fallback_tier: tier,
         rerating_score: rerating.score,
         rerating,
@@ -785,13 +804,20 @@
   async function loadLocalValuationSnapshot() {
     const fetched = await fetchJsonSafe(`./data/valuation_data.json?t=${Date.now()}`, 3500);
     if (fetched && fetched.valuation && Array.isArray(fetched.valuation.stocks)) {
-      const taggedStocks = fetched.valuation.stocks.map((s) => ({
-        ...s,
-        _snapOrigin: 'local-json',
-        kr_fallback_tier: s.kr_fallback_tier || 2
-      }));
+      const taggedStocks = fetched.valuation.stocks.map((s) => {
+        const fb = resolveKrFallbackTier(s.fallback_tier || s.kr_fallback_tier || 2);
+        return {
+          ...s,
+          _snapOrigin: 'local-json',
+          kr_fallback_tier: fb.tier,
+          fallback_tier: fb.code
+        };
+      });
       return {
         generated_at: fetched.updated_at || fetched.generated_at || '',
+        updated_at: fetched.updated_at || fetched.generated_at || '',
+        stale_fallback: Boolean(fetched.stale_fallback),
+        stale_reason: fetched.stale_reason || '',
         required_return_pct: toNum(fetched.required_return_pct, DEFAULT_REQ_RETURN_PCT),
         stocks: taggedStocks,
         by_sector: fetched.valuation.ai_undervalued_by_sector?.by_sector || {},
@@ -802,8 +828,11 @@
     }
     return {
       generated_at: '내장 기준 스냅샷',
+      updated_at: '내장 기준 스냅샷',
+      stale_fallback: true,
+      stale_reason: '로컬 data/valuation_data.json 로드 실패 — 내장 스냅샷 사용',
       required_return_pct: DEFAULT_REQ_RETURN_PCT,
-      stocks: BUILTIN_SNAPSHOT_STOCKS.map((s) => evaluateStockRecord({ ...s, kr_fallback_tier: 3 }, { ...s, _snapOrigin: 'builtin' })),
+      stocks: BUILTIN_SNAPSHOT_STOCKS.map((s) => evaluateStockRecord({ ...s, kr_fallback_tier: 3, fallback_tier: 'KR_3_FALLBACK' }, { ...s, _snapOrigin: 'builtin' })),
       by_sector: {},
       scanned_universe_count: BUILTIN_SNAPSHOT_STOCKS.length,
       hard_filter_excluded_count: 0,
@@ -876,10 +905,12 @@
     // 스냅샷의 3년 백테스트 가중치 + AI 자동 PER 그대로인 경우 스냅샷 계산치 일관 유지
     const useSnapshotExact = Boolean(snapshotHit && !isManual && snapshotHit.fair_price > 0 && toNum(item.price, 0) === 0);
 
-    const krTierNum = item.kr_fallback_tier
+    const krTierInput = item.fallback_tier
+      || item.kr_fallback_tier
+      || snapshotHit?.fallback_tier
       || snapshotHit?.kr_fallback_tier
       || (item._isLive ? 1 : snapshotHit?._snapOrigin === 'local-json' ? 2 : 3);
-    const krFallback = resolveKrFallbackTier(krTierNum);
+    const krFallback = resolveKrFallbackTier(krTierInput);
 
     const baseRecord = {
       ticker,

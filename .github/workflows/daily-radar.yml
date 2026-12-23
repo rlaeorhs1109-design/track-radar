@@ -1,0 +1,65 @@
+name: Daily Track Radar Data Pipeline
+
+on:
+  schedule:
+    # 평일(월~금) 한국시간(KST) 오후 4시 40분 자동 실행 (한국 장 마감 15:30 이후 확정 종가·수급 반영, UTC 07:40)
+    - cron: '40 7 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      skip_scan:
+        description: '전수 섹터 스캔 생략 (관심종목 + 드라이버 6개만 빠른 갱신)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-track-radar
+  cancel-in-progress: false
+
+jobs:
+  update-daily-radar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Daily Radar Pipeline (valuation_data.json & driver_signals.json)
+        env:
+          RADAR_HTTP_TIMEOUT: '10'
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ inputs.skip_scan }}" = "true" ]; then
+            EXTRA_ARGS="--skip-scan"
+          fi
+          python scripts/update_daily_radar.py \
+            --watchlist data/watchlist.json \
+            --driver-map data/driver_map.json \
+            --valuation-out data/valuation_data.json \
+            --signals-out data/driver_signals.json \
+            $EXTRA_ARGS
+
+      - name: Commit and push updated data snapshots only
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "Track Radar Bot"
+          git add data/valuation_data.json data/driver_signals.json
+          if git diff --staged --quiet; then
+            echo "변경된 스냅샷이 없어 커밋을 건너뜁니다."
+            exit 0
+          fi
+          git commit -m "🤖 Daily radar update: $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST') [skip ci]"
+          git push

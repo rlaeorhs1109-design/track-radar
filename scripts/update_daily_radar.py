@@ -1,0 +1,709 @@
+"""
+추적 레이더(Track Radar) Step 3 일간 자동 갱신 파이프라인 (scripts/update_daily_radar.py)
+
+역할:
+1) scripts/valuation_engine.py의 하드필터(evaluate_hard_filter), 3대 적정주가(compute_stock_models),
+   3년 AI 자가학습(learn_stock_valuation_profile), 미래체력(compute_rerating_score) 로직을 재사용(중복 수식 없음).
+2) data/valuation_data.json 갱신:
+   - 관심종목(data/watchlist.json) + 드라이버 대장주/파생주(data/driver_map.json) + 섹터 TOP 10 스캔
+   - 종가, 등락률, 3대 적정주가 입력값/결과, 하드필터(safety_pass, exclusion_reasons),
+     폴백 단계(KR_1_CONSENSUS / KR_2_SNAPSHOT / KR_3_FALLBACK), updated_at 기록
+3) data/driver_signals.json 갱신:
+   - data/driver_map.json 기준 6개 드라이버별 신호 강도, 외인·기관 수급 요약, 근거 스냅샷,
+     하드필터 통과 종목 기반 대장주 TOP 3 및 파생주 매칭 결과, updated_at 기록
+4) 장애 격리 & 직전 스냅샷 보존:
+   - 종목별·드라이버별 try/except 격리 (1건 실패로 전체 배치 중단 금지)
+   - 유효 데이터 부족 시 기존 파일 스냅샷 보존 + stale_fallback: true 메타데이터만 기록
+
+실행 예시:
+  python scripts/update_daily_radar.py
+  python scripts/update_daily_radar.py --skip-scan
+  python scripts/update_daily_radar.py --simulate-offline --dry-run
+"""
+
+import argparse
+import json
+import math
+import os
+import sys
+from datetime import datetime
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+import valuation_engine as ve
+
+
+HTTP_TIMEOUT = int(os.environ.get("RADAR_HTTP_TIMEOUT", "10"))
+
+
+def _now_kst_str():
+    return datetime.now(ve.KST).strftime("%Y-%m-%d %H:%M KST")
+
+
+def _load_json_safe(path, default=None):
+    if not path or not os.path.exists(path):
+        return default
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as exc:
+        print(f"[경고] 기존 JSON 읽기 실패 ({path}): {exc}")
+        return default
+
+
+def _write_json_atomic(path, payload):
+    out_dir = os.path.dirname(os.path.abspath(path))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    tmp_path = f"{path}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(tmp_path, path)
+
+
+def _clamp(val, lo, hi):
+    return max(lo, min(hi, val))
+
+
+def _compute_smart_score(upside_pct, roe_pct, hit_rate=60.0):
+    margin_score = _clamp(float(upside_pct) * 0.85, -30.0, 60.0)
+    roe_bonus = _clamp((float(roe_pct) - 8.0) * 0.9, -10.0, 20.0)
+    bt_bonus = _clamp((float(hit_rate) - 60.0) * 0.8, 0.0, 20.0)
+    return int(round(_clamp(35.0 + margin_score + roe_bonus + bt_bonus, 5.0, 99.0)))
+
+
+def _fetch_investor_flow_5d(session, ticker, simulate_offline=False):
+    """
+    네이버 모바일 수급 API에서 최근 5거래일 외인·기관 순매수 요약 수집.
+    실패/타임아웃/빈 응답 시 None 반환(호출 측에서 안전 폴백).
+    """
+    if simulate_offline:
+        return None
+    try:
+        url = f"https://m.stock.naver.com/api/stock/{ticker}/trend"
+        res = session.get(url, headers=ve.HEADERS, timeout=HTTP_TIMEOUT)
+        if res.status_code != 200:
+            return None
+        data = res.json()
+        rows = data if isinstance(data, list) else data.get("datas", [])
+        if not isinstance(rows, list) or not rows:
+            return None
+
+        foreign_sum = 0.0
+        inst_sum = 0.0
+        valid_days = 0
+        for row in rows[:5]:
+            if not isinstance(row, dict):
+                continue
+            f_val = ve._to_float(
+                row.get("foreignerPureBuyQuant")
+                or row.get("foreignPureBuyQuant")
+                or row.get("frgnPureBuyQuant"),
+                default=float("nan"),
+            )
+            i_val = ve._to_float(
+                row.get("organPureBuyQuant")
+                or row.get("institutionPureBuyQuant")
+                or row.get("orgnPureBuyQuant"),
+                default=float("nan"),
+            )
+            if not math.isnan(f_val) or not math.isnan(i_val):
+                foreign_sum += 0.0 if math.isnan(f_val) else f_val
+                inst_sum += 0.0 if math.isnan(i_val) else i_val
+                valid_days += 1
+
+        if valid_days == 0:
+            return None
+        return {
+            "foreign_net_5d": int(round(foreign_sum)),
+            "inst_net_5d": int(round(inst_sum)),
+            "days": valid_days,
+        }
+    except Exception:
+        return None
+
+
+def _compute_5d_return(hist_df, chg_pct_fallback=0.0):
+    try:
+        if hist_df is not None and len(hist_df) >= 6 and "종가" in hist_df.columns:
+            p_now = float(hist_df["종가"].iloc[-1])
+            p_prev = float(hist_df["종가"].iloc[-6])
+            if p_prev > 0 and p_now > 0:
+                return round(((p_now / p_prev) - 1.0) * 100.0, 2)
+    except Exception:
+        pass
+    return round(float(chg_pct_fallback or 0.0), 2)
+
+
+def _normalize_fallback_record(prev_rec, item, now_str):
+    """외부 수집 실패 시 직전 종목 레코드를 KR_3_FALLBACK + stale_fallback: true로 안전 보존"""
+    rec = dict(prev_rec)
+    hf = rec.get("hard_filter") or ve.evaluate_hard_filter(rec)
+    rec["ticker"] = str(item.get("ticker", rec.get("ticker", ""))).zfill(6)
+    rec["name"] = rec.get("name") or item.get("name") or rec["ticker"]
+    rec["sector"] = rec.get("sector") or item.get("sector") or "국내주식"
+    rec["hard_filter"] = hf
+    rec["safety_pass"] = bool(hf.get("safety_pass", hf.get("passed", True)))
+    rec["exclusion_reasons"] = list(hf.get("exclusion_reasons", hf.get("reasons", [])))
+    rec["kr_fallback_tier"] = 3
+    rec["fallback_tier"] = "KR_3_FALLBACK"
+    rec["stale_fallback"] = True
+    rec["updated_at"] = rec.get("updated_at") or now_str
+    return rec
+
+
+def _collect_universe_items(watchlist_cfg, driver_map):
+    """관심종목 + driver_map 대장주·파생주 통합 수집 목록 생성 (중복 제거)"""
+    by_ticker = {}
+
+    for s in (watchlist_cfg or {}).get("stocks", []):
+        t = str(s.get("ticker", "")).strip().zfill(6)
+        if not t:
+            continue
+        by_ticker[t] = {
+            "ticker": t,
+            "name": s.get("name", t),
+            "sector": s.get("sector", "국내주식"),
+            "target_per": s.get("target_per", "auto"),
+            "is_watchlist": True,
+        }
+
+    for drv in (driver_map or {}).get("drivers", []):
+        sec_label = drv.get("name", "국내주식")
+        for role_list in (drv.get("leaders", []), drv.get("derivatives", [])):
+            for entry in role_list:
+                t = str(entry.get("ticker", "")).strip().zfill(6)
+                if not t:
+                    continue
+                if t not in by_ticker:
+                    by_ticker[t] = {
+                        "ticker": t,
+                        "name": entry.get("name", t),
+                        "sector": entry.get("role") or sec_label,
+                        "target_per": "auto",
+                        "is_watchlist": False,
+                    }
+
+    return list(by_ticker.values())
+
+
+def update_valuation_snapshot(
+    session,
+    watchlist_cfg,
+    driver_map,
+    prev_val_data,
+    req_return_pct=8.5,
+    skip_scan=False,
+    simulate_offline=False,
+):
+    """
+    data/valuation_data.json 갱신 결과 + 종목별 5일 수익률/수급 보조 맵 반환.
+    외부 소스 실패 시 기존 스냅샷을 보존하고 stale_fallback: true만 기록.
+    """
+    now_str = _now_kst_str()
+    prev_stocks_map = {}
+    if isinstance(prev_val_data, dict):
+        for s in (prev_val_data.get("valuation") or {}).get("stocks", []):
+            t = str(s.get("ticker", "")).strip().zfill(6)
+            if t:
+                prev_stocks_map[t] = s
+
+    universe = _collect_universe_items(watchlist_cfg, driver_map)
+    live_results = []
+    stock_aux = {}  # ticker -> {"ret_5d": float, "flow": dict|None}
+    live_ok_count = 0
+    fallback_count = 0
+    failed_tickers = []
+
+    for item in universe:
+        ticker = item["ticker"]
+        name = item["name"]
+        sector = item["sector"]
+        user_tper = item.get("target_per", "auto")
+
+        try:
+            if simulate_offline:
+                raise ConnectionError("Simulated offline mode")
+
+            info = ve._fetch_naver_stock_data(session, ticker)
+            price = info.get("price")
+            if price is None or math.isnan(price) or price <= 0:
+                raise ValueError("유효한 종가 없음")
+
+            eps = float(info.get("eps", 0.0) or 0.0)
+            bps = float(info.get("bps", 0.0) or 0.0)
+            profile = ve.learn_stock_valuation_profile(
+                hist_df=info.get("hist_df"),
+                annual_pers=info.get("annual_pers"),
+                user_target_per=user_tper,
+                req_return_pct=req_return_pct,
+            )
+
+            roe_pct = round((eps / bps) * 100.0, 2) if bps > 0 else 0.0
+            roe_clamped = max(-20.0, min(35.0, roe_pct))
+
+            calc = ve.compute_stock_models(
+                price=price,
+                eps=eps,
+                bps=bps,
+                roe_pct=roe_clamped,
+                target_per=profile["target_per"],
+                req_return_pct=req_return_pct,
+                weights=profile["weights"],
+            )
+
+            hf = ve.evaluate_hard_filter({"name": name, "price": price, "eps": eps, "bps": bps})
+            rerating_score = ve.compute_rerating_score(
+                upside_pct=calc["upside_pct"],
+                roe_pct=roe_clamped,
+                eps=eps,
+                hit_rate=profile["model_backtest_hit"],
+                div_pct=float(info.get("div", 0.0) or 0.0),
+                hard_filter_passed=hf["safety_pass"],
+            )
+
+            fb_tier_num = 1 if info.get("has_consensus") else 2
+            fb_tier_code = "KR_1_CONSENSUS" if fb_tier_num == 1 else "KR_2_SNAPSHOT"
+
+            rec = {
+                "ticker": ticker,
+                "name": name,
+                "sector": sector,
+                "price": int(round(price)),
+                "chg_pct": round(float(info.get("chg_pct", 0.0) or 0.0), 2),
+                "eps": int(round(eps)),
+                "bps": int(round(bps)),
+                "per": round(float(info.get("per", 0.0) or 0.0), 2),
+                "pbr": round(float(info.get("pbr", 0.0) or 0.0), 2),
+                "div": round(float(info.get("div", 0.0) or 0.0), 2),
+                "roe": round(roe_pct, 1),
+                "target_per": profile["target_per"],
+                "target_per_source": profile["target_per_source"],
+                "weights_pct": profile["weights_pct"],
+                "best_model": profile["best_model"],
+                "model_backtest_hit": profile["model_backtest_hit"],
+                "ai_val_reason": profile["ai_val_reason"],
+                "hard_filter": hf,
+                "safety_pass": hf["safety_pass"],
+                "exclusion_reasons": hf["exclusion_reasons"],
+                "rerating_score": rerating_score,
+                "kr_fallback_tier": fb_tier_num,
+                "fallback_tier": fb_tier_code,
+                "stale_fallback": False,
+                "updated_at": now_str,
+                **calc,
+            }
+            live_results.append(rec)
+            stock_aux[ticker] = {
+                "ret_5d": _compute_5d_return(info.get("hist_df"), rec["chg_pct"]),
+                "flow": _fetch_investor_flow_5d(session, ticker, simulate_offline=simulate_offline),
+            }
+            live_ok_count += 1
+        except Exception as exc:
+            failed_tickers.append(f"{ticker}:{exc}")
+            if ticker in prev_stocks_map:
+                live_results.append(_normalize_fallback_record(prev_stocks_map[ticker], item, now_str))
+                fallback_count += 1
+            print(f"[경고] 종목({name}/{ticker}) 갱신 실패 → 직전 스냅샷 보존: {exc}")
+
+    # 최소 유효 성공 기준 미달 시 기존 파일 전체 보존 + stale_fallback 메타 기록
+    min_required = max(1, int(math.ceil(len(universe) * 0.35)))
+    if live_ok_count < min_required:
+        reason = f"유효 종가 수집 부족 ({live_ok_count}/{len(universe)}건 성공)"
+        print(f"[폴백] valuation_data.json 직전 스냅샷 유지: {reason}")
+        if isinstance(prev_val_data, dict) and (prev_val_data.get("valuation") or {}).get("stocks"):
+            preserved = dict(prev_val_data)
+            preserved["stale_fallback"] = True
+            preserved["stale_reason"] = reason
+            preserved["last_attempt_at"] = now_str
+            preserved.setdefault("updated_at", preserved.get("generated_at", now_str))
+            return preserved, stock_aux, False
+
+    # 섹터별 AI 저평가 TOP 10 스캔 (실패 시 기존 섹터 스캔 보존)
+    prev_sector_pack = (prev_val_data or {}).get("valuation", {}).get("ai_undervalued_by_sector")
+    sector_pack = None
+    if not skip_scan and not simulate_offline:
+        try:
+            scanned = ve.scan_ai_undervalued_by_sector(
+                watchlist_path=None,
+                req_return_pct=req_return_pct,
+                top_n=10,
+            )
+            if scanned and scanned.get("deep_analyzed_count", 0) > 0:
+                sector_pack = scanned
+        except Exception as exc:
+            print(f"[경고] 전수 섹터 스캔 실패 → 직전 스캔 보존: {exc}")
+
+    if not sector_pack:
+        if prev_sector_pack and (prev_sector_pack.get("by_sector") or {}).get("all"):
+            sector_pack = prev_sector_pack
+        else:
+            safe_pool = [s for s in live_results if s.get("safety_pass", True)]
+            all_ranked = sorted(
+                [
+                    {
+                        "ticker": s["ticker"],
+                        "name": s["name"],
+                        "sector": s["sector"],
+                        "sector_key": ve._classify_sector_bucket(s["name"], s["sector"]),
+                        "price": s["price"],
+                        "fair_price": s["fair_price"],
+                        "upside_pct": s["upside_pct"],
+                        "roe": s["roe"],
+                        "per": s["per"],
+                        "pbr": s["pbr"],
+                        "target_per": s["target_per"],
+                        "best_model": s["best_model"],
+                        "smart_score": _compute_smart_score(s["upside_pct"], s["roe"], s.get("model_backtest_hit") or 60),
+                        "rerating_score": s["rerating_score"],
+                        "kr_fallback_tier": s["kr_fallback_tier"],
+                        "fallback_tier": s["fallback_tier"],
+                        "hard_filter": s["hard_filter"],
+                        "safety_pass": s["safety_pass"],
+                        "exclusion_reasons": s["exclusion_reasons"],
+                    }
+                    for s in safe_pool
+                ],
+                key=lambda x: (x["smart_score"], x["upside_pct"]),
+                reverse=True,
+            )
+            by_sec = {"all": all_ranked[:10], "semi": [], "battery": [], "ind": [], "fin": [], "bio": []}
+            for r in all_ranked:
+                sk = r["sector_key"]
+                if sk in by_sec and len(by_sec[sk]) < 10:
+                    by_sec[sk].append(r)
+            sector_pack = {
+                "scanned_universe_count": len(live_results),
+                "deep_analyzed_count": len(safe_pool),
+                "hard_filter_excluded_count": sum(1 for s in live_results if not s.get("safety_pass", True)),
+                "top_n_per_sector": 10,
+                "by_sector": by_sec,
+            }
+
+    live_results.sort(key=lambda x: x.get("upside_pct", -999), reverse=True)
+    payload = {
+        "schema_version": "track-radar-valuation/1.1",
+        "updated_at": now_str,
+        "generated_at": now_str,
+        "source": "track-radar/update_daily_radar.py",
+        "required_return_pct": req_return_pct,
+        "stale_fallback": False,
+        "stale_reason": "",
+        "sync_stats": {
+            "total_universe": len(universe),
+            "live_updated": live_ok_count,
+            "fallback_preserved": fallback_count,
+        },
+        "valuation": {
+            "stocks": live_results,
+            "ai_undervalued_by_sector": sector_pack,
+            "ai_undervalued": (sector_pack.get("by_sector") or {}).get("all", []),
+        },
+    }
+    return payload, stock_aux, True
+
+
+def _flow_dir_from_sum(net_sum, has_flow, ret_proxy=0.0):
+    if has_flow:
+        if net_sum > 0:
+            return "INFLOW"
+        if net_sum < 0:
+            return "OUTFLOW"
+        return "MIXED"
+    if ret_proxy >= 1.8:
+        return "INFLOW"
+    if ret_proxy <= -1.5:
+        return "OUTFLOW"
+    return "MIXED"
+
+
+def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data, val_was_live=True):
+    """
+    data/driver_signals.json 갱신:
+    - 6개 드라이버별 신호 강도, 외인·기관 수급 요약, 근거 스냅샷
+    - 하드필터 통과 종목 기반 대장주 TOP 3 및 파생주 매칭 결과 포함
+    - 유효 데이터 부족 시 직전 스냅샷 보존 + stale_fallback: true
+    """
+    now_str = _now_kst_str()
+    drivers = (driver_map or {}).get("drivers", [])
+    prev_sig_map = {}
+    if isinstance(prev_signals_data, dict):
+        for s in prev_signals_data.get("signals", []):
+            if s.get("driver_id"):
+                prev_sig_map[s["driver_id"]] = s
+
+    stock_map = {}
+    for s in (val_payload.get("valuation") or {}).get("stocks", []):
+        t = str(s.get("ticker", "")).strip().zfill(6)
+        if t:
+            stock_map[t] = s
+
+    if not val_was_live or not stock_map:
+        reason = "종목 시세 스냅샷 갱신 실패로 직전 드라이버 신호 보존"
+        print(f"[폴백] driver_signals.json 직전 스냅샷 유지: {reason}")
+        if isinstance(prev_signals_data, dict) and prev_signals_data.get("signals"):
+            preserved = dict(prev_signals_data)
+            preserved["stale_fallback"] = True
+            preserved["stale_reason"] = reason
+            preserved["last_attempt_at"] = now_str
+            preserved.setdefault("updated_at", now_str)
+            return preserved, False
+
+    signals_out = []
+    leader_pool = []
+    hard_filter_excluded_total = 0
+    fresh_driver_count = 0
+
+    for drv in drivers:
+        drv_id = drv.get("driver_id", "")
+        prev_sig = prev_sig_map.get(drv_id, {})
+        try:
+            leaders_cfg = drv.get("leaders", [])
+            derivs_cfg = drv.get("derivatives", [])
+            all_members = leaders_cfg + derivs_cfg
+
+            rets_5d = []
+            reratings = []
+            upsides = []
+            f_sum = 0
+            i_sum = 0
+            flow_hits = 0
+            member_live_hits = 0
+
+            for m in all_members:
+                t = str(m.get("ticker", "")).strip().zfill(6)
+                st = stock_map.get(t)
+                aux = stock_aux.get(t, {})
+                if st:
+                    if not st.get("stale_fallback", False):
+                        member_live_hits += 1
+                    rets_5d.append(aux.get("ret_5d", st.get("chg_pct", 0.0)))
+                    if st.get("safety_pass", True):
+                        reratings.append(float(st.get("rerating_score", 55)))
+                        upsides.append(float(st.get("upside_pct", 0.0)))
+                fl = aux.get("flow")
+                if fl:
+                    f_sum += fl.get("foreign_net_5d", 0)
+                    i_sum += fl.get("inst_net_5d", 0)
+                    flow_hits += 1
+
+            if member_live_hits == 0 and prev_sig:
+                fallback_sig = dict(prev_sig)
+                fallback_sig["stale_fallback"] = True
+                signals_out.append(fallback_sig)
+                continue
+
+            fresh_driver_count += 1
+            avg_ret_5d = round(sum(rets_5d) / len(rets_5d), 2) if rets_5d else 0.0
+            avg_rerating = sum(reratings) / len(reratings) if reratings else 55.0
+            avg_upside = round(sum(upsides) / len(upsides), 1) if upsides else 0.0
+
+            foreign_dir = _flow_dir_from_sum(f_sum, flow_hits > 0, avg_ret_5d)
+            inst_dir = _flow_dir_from_sum(i_sum, flow_hits > 0, avg_ret_5d * 0.8)
+
+            flow_bonus = 0.0
+            if foreign_dir == "INFLOW":
+                flow_bonus += 9.0
+            elif foreign_dir == "OUTFLOW":
+                flow_bonus -= 8.0
+            if inst_dir == "INFLOW":
+                flow_bonus += 6.0
+            elif inst_dir == "OUTFLOW":
+                flow_bonus -= 5.0
+
+            mom_score = _clamp(52.0 + avg_ret_5d * 4.5, 15.0, 95.0)
+            strength = int(round(_clamp(mom_score * 0.45 + avg_rerating * 0.45 + 5.0 + flow_bonus, 10.0, 99.0)))
+            regime = "STRONG" if strength >= 75 else ("NEUTRAL" if strength >= 50 else "WEAK")
+
+            dir_ko = {"INFLOW": "순매수", "MIXED": "혼조", "OUTFLOW": "순매도"}
+            flow_summary = (
+                f"외인 {dir_ko[foreign_dir]} · 기관 {dir_ko[inst_dir]} (5일 평균 {avg_ret_5d:+.1f}%)"
+                if flow_hits > 0
+                else f"수급 추정(시세기반) · 5일 평균 {avg_ret_5d:+.1f}%"
+            )
+
+            # 대장주 및 파생주 하드필터 검증 & 점수 계산
+            def _eval_member(entry):
+                t = str(entry.get("ticker", "")).strip().zfill(6)
+                st = stock_map.get(t)
+                if not st:
+                    return None
+                hf = st.get("hard_filter") or ve.evaluate_hard_filter(st)
+                if not hf.get("safety_pass", hf.get("passed", True)):
+                    return {"excluded": True, "ticker": t}
+                rr = ve.compute_rerating_score(
+                    upside_pct=st.get("upside_pct", 0.0),
+                    roe_pct=st.get("roe", 8.0),
+                    eps=st.get("eps", 0.0),
+                    hit_rate=st.get("model_backtest_hit") or 60.0,
+                    div_pct=st.get("div", 0.0),
+                    hard_filter_passed=True,
+                    driver_strength=strength,
+                )
+                smart = _compute_smart_score(st.get("upside_pct", 0.0), st.get("roe", 8.0), st.get("model_backtest_hit") or 60.0)
+                ld_score = int(round(_clamp(strength * 0.40 + rr * 0.35 + smart * 0.25, 0.0, 99.0)))
+                return {
+                    "excluded": False,
+                    "ticker": t,
+                    "name": st.get("name", entry.get("name", t)),
+                    "role": entry.get("role", ""),
+                    "beta_tag": entry.get("beta_tag", ""),
+                    "lag_days": entry.get("lag_days", ""),
+                    "price": st.get("price", 0),
+                    "fair_price": st.get("fair_price", 0),
+                    "upside_pct": st.get("upside_pct", 0.0),
+                    "rerating_score": rr,
+                    "leader_score": ld_score,
+                    "safety_pass": True,
+                    "fallback_tier": st.get("fallback_tier", "KR_2_SNAPSHOT"),
+                    "kr_fallback_tier": st.get("kr_fallback_tier", 2),
+                }
+
+            safe_leaders = []
+            for l_entry in leaders_cfg:
+                res = _eval_member(l_entry)
+                if not res:
+                    continue
+                if res["excluded"]:
+                    hard_filter_excluded_total += 1
+                else:
+                    safe_leaders.append(res)
+
+            safe_derivs = []
+            for d_entry in derivs_cfg:
+                res = _eval_member(d_entry)
+                if not res:
+                    continue
+                if res["excluded"]:
+                    hard_filter_excluded_total += 1
+                else:
+                    safe_derivs.append(res)
+
+            safe_leaders.sort(key=lambda x: (x["leader_score"], x["rerating_score"]), reverse=True)
+            safe_derivs.sort(key=lambda x: x["rerating_score"], reverse=True)
+
+            catalyst = prev_sig.get("catalyst") or drv.get("summary") or ""
+            evidence = (
+                f"5일 평균 {avg_ret_5d:+.1f}% · 평균 괴리율 {avg_upside:+.1f}% · "
+                f"하드필터 통과 대장주 {len(safe_leaders)} / 파생주 {len(safe_derivs)} · {flow_summary}"
+            )
+
+            signals_out.append(
+                {
+                    "driver_id": drv_id,
+                    "name": drv.get("name", drv_id),
+                    "strength": strength,
+                    "regime": regime,
+                    "momentum_5d": avg_ret_5d,
+                    "foreign_flow_dir": foreign_dir,
+                    "inst_flow_dir": inst_dir,
+                    "flow_summary": flow_summary,
+                    "evidence": evidence,
+                    "catalyst": catalyst,
+                    "stale_fallback": False,
+                }
+            )
+
+            if safe_leaders:
+                top_ld = dict(safe_leaders[0])
+                top_ld["driver_id"] = drv_id
+                top_ld["driver_name"] = drv.get("name", drv_id)
+                top_ld["driver_strength"] = strength
+                top_ld["driver_regime"] = regime
+                top_ld["flow_summary"] = flow_summary
+                top_ld["derivatives"] = safe_derivs[:3]
+                leader_pool.append(top_ld)
+        except Exception as exc:
+            print(f"[경고] 드라이버({drv_id}) 계산 실패 → 직전 신호 보존: {exc}")
+            if prev_sig:
+                fallback_sig = dict(prev_sig)
+                fallback_sig["stale_fallback"] = True
+                signals_out.append(fallback_sig)
+
+    if fresh_driver_count < max(1, len(drivers) // 2) and isinstance(prev_signals_data, dict) and prev_signals_data.get("signals"):
+        reason = f"유효 드라이버 산출 부족 ({fresh_driver_count}/{len(drivers)})"
+        print(f"[폴백] driver_signals.json 직전 스냅샷 유지: {reason}")
+        preserved = dict(prev_signals_data)
+        preserved["stale_fallback"] = True
+        preserved["stale_reason"] = reason
+        preserved["last_attempt_at"] = now_str
+        return preserved, False
+
+    signals_out.sort(key=lambda x: x.get("strength", 0), reverse=True)
+    leader_pool.sort(key=lambda x: (x.get("leader_score", 0), x.get("rerating_score", 0)), reverse=True)
+
+    payload = {
+        "schema_version": "track-radar-driver-signals/1.1",
+        "updated_at": now_str,
+        "source": "track-radar/update_daily_radar.py",
+        "stale_fallback": False,
+        "stale_reason": "",
+        "hard_filter_excluded_count": hard_filter_excluded_total,
+        "signals": signals_out,
+        "leader_top3": leader_pool[:3],
+    }
+    return payload, True
+
+
+def main():
+    parser = argparse.ArgumentParser(description="추적 레이더 Step 3 일간 자동 갱신 파이프라인")
+    parser.add_argument("--watchlist", default="data/watchlist.json", help="관심종목 JSON 경로")
+    parser.add_argument("--driver-map", default="data/driver_map.json", help="드라이버 맵 JSON 경로")
+    parser.add_argument("--valuation-out", default="data/valuation_data.json", help="valuation_data.json 출력 경로")
+    parser.add_argument("--signals-out", default="data/driver_signals.json", help="driver_signals.json 출력 경로")
+    parser.add_argument("--req-return", type=float, default=8.5, help="요구수익률 할인율(%) 기본값")
+    parser.add_argument("--skip-scan", action="store_true", help="전수 섹터 스캔 생략(빠른 갱신)")
+    parser.add_argument("--dry-run", action="store_true", help="파일을 저장하지 않고 결과 요약만 출력")
+    parser.add_argument("--simulate-offline", action="store_true", help="외부 장애/폴백 방어 동작 테스트용")
+    args = parser.parse_args()
+
+    watchlist_cfg = _load_json_safe(args.watchlist, {"required_return_pct": args.req_return, "stocks": []})
+    driver_map = _load_json_safe(args.driver_map, {"drivers": []})
+    prev_val = _load_json_safe(args.valuation_out, None)
+    prev_sig = _load_json_safe(args.signals_out, None)
+    req_ret = float((watchlist_cfg or {}).get("required_return_pct", args.req_return))
+
+    session = ve.requests.Session()
+
+    print(f"▶ [1/2] valuation_data.json 일간 갱신 시작 (watchlist={args.watchlist}, driver_map={args.driver_map})")
+    val_payload, stock_aux, val_live = update_valuation_snapshot(
+        session=session,
+        watchlist_cfg=watchlist_cfg,
+        driver_map=driver_map,
+        prev_val_data=prev_val,
+        req_return_pct=req_ret,
+        skip_scan=args.skip_scan,
+        simulate_offline=args.simulate_offline,
+    )
+
+    print("▶ [2/2] driver_signals.json 일간 갱신 시작 (6개 드라이버 · 대장주 TOP 3 · 파생주 매칭)")
+    sig_payload, sig_live = update_driver_signals(
+        driver_map=driver_map,
+        val_payload=val_payload,
+        stock_aux=stock_aux,
+        prev_signals_data=prev_sig,
+        val_was_live=val_live,
+    )
+
+    if args.dry_run:
+        print(
+            f"[DRY-RUN] valuation(live={val_live}, stale={val_payload.get('stale_fallback')}, "
+            f"stocks={len((val_payload.get('valuation') or {}).get('stocks', []))}) | "
+            f"signals(live={sig_live}, stale={sig_payload.get('stale_fallback')}, "
+            f"drivers={len(sig_payload.get('signals', []))}, top3={len(sig_payload.get('leader_top3', []))})"
+        )
+        return
+
+    _write_json_atomic(args.valuation_out, val_payload)
+    _write_json_atomic(args.signals_out, sig_payload)
+    print(
+        f"✅ 저장 완료: {args.valuation_out} (stale={val_payload.get('stale_fallback')}) / "
+        f"{args.signals_out} (stale={sig_payload.get('stale_fallback')})"
+    )
+
+
+if __name__ == "__main__":
+    main()
