@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=1.5.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.6.0" />
 </head>
 <body>
   <header class="app-header">
@@ -155,6 +155,7 @@
           <span>🏆 드라이버 기반 대장주 TOP 3 · 파생주 매칭</span>
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span class="pill pill-green" id="hardFilterStatusBadge">🛡️ 하드필터 가동</span>
+            <span class="pill pill-violet" id="regimeTuningBadge">🎚️ 레짐 튜닝</span>
             <span class="pill pill-blue" id="driverSignalsBadge">드라이버 로딩</span>
             <span class="pill pill-amber" id="driverStaleBadge" style="display:none;">⚠️ stale_fallback</span>
           </div>
@@ -210,6 +211,7 @@
             <div class="filter-scroll" id="valFilterRow">
               <button type="button" class="filter-btn active" data-val-filter="all">전체</button>
               <button type="button" class="filter-btn" data-val-filter="under">저평가만 (≥+10%)</button>
+              <button type="button" class="filter-btn" data-val-filter="explosive">🚀 폭발형 리레이팅 후보</button>
             </div>
             <button type="button" class="btn-sm primary" id="btnRefreshValLive">↻ 실시간 시세</button>
           </div>
@@ -225,6 +227,7 @@
         <div id="screenerSummaryNote" style="font-size:12px; color:var(--muted); margin-bottom:10px; line-height:1.5;"></div>
         <div class="filter-scroll" id="sectorFilterRow" style="margin-bottom:10px;">
           <button type="button" class="filter-btn active" data-sector-filter="all">전체 TOP10</button>
+          <button type="button" class="filter-btn" data-sector-filter="explosive">🚀 폭발형 리레이팅</button>
           <button type="button" class="filter-btn" data-sector-filter="semi">반도체·IT</button>
           <button type="button" class="filter-btn" data-sector-filter="battery">2차전지</button>
           <button type="button" class="filter-btn" data-sector-filter="ind">방산·전력·차</button>
@@ -733,7 +736,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=1.5.0"></script>
-  <script src="./app.js?v=1.5.0"></script>
+  <script src="./valuation.js?v=1.6.0"></script>
+  <script src="./app.js?v=1.6.0"></script>
 </body>
 </html>

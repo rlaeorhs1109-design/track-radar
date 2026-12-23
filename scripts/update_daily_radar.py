@@ -300,6 +300,8 @@ def update_valuation_snapshot(
                 "chg_pct": round(float(info.get("chg_pct", 0.0) or 0.0), 2),
                 "high_52w": info.get("high_52w"),
                 "ma20_price": info.get("ma20_price"),
+                "ma60_price": info.get("ma60_price"),
+                "ret_60d_pct": info.get("ret_60d_pct"),
                 "eps": int(round(eps)),
                 "bps": int(round(bps)),
                 "per": round(float(info.get("per", 0.0) or 0.0), 2),
@@ -564,8 +566,13 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
             driver_confidence = int(round(_clamp(base_conf * 0.55 + strength * 0.30 + coverage_ratio * 15.0 + flow_conf_bonus + regime_bonus, 15.0, 99.0)))
             deriv_match_status = "NEEDS_CHECK" if driver_confidence < conf_threshold else "AUTO_MATCHED"
 
-            # 대장주 및 파생주 하드필터 검증 + 신고가 근접도 + 과열 이격 패널티 반영
-            def _eval_member(entry):
+            # 대장주 및 파생주 하드필터 검증 + 레짐 가중치 + 20/60일 이격 과열 + 병목 리레이팅
+            regime_prof = ve.get_regime_weight_profile("ALLOW")
+            lw = regime_prof["leader"]
+            b_tags = list(drv.get("bottleneck_tags") or [])
+            spec_active = bool(drv.get("spec_upgrade_active"))
+
+            def _eval_member(entry, role_type="LEADER", leader_60d_ref=None):
                 t = str(entry.get("ticker", "")).strip().zfill(6)
                 st = stock_map.get(t)
                 if not st:
@@ -586,12 +593,21 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                 price_m = max(1.0, float(st.get("price", 1.0)))
                 high_52w = st.get("high_52w")
                 ma20 = st.get("ma20_price")
+                ma60 = st.get("ma60_price")
                 ret5 = float(stock_aux.get(t, {}).get("ret_5d", st.get("chg_pct", 0.0)))
                 high_ratio = round(_clamp(price_m / float(high_52w), 0.35, 1.05), 3) if (high_52w and float(high_52w) > 0) else round(_clamp(0.86 + ret5 * 0.015, 0.65, 0.99), 3)
                 near_high_bonus = 8 if high_ratio >= 0.92 else (4 if high_ratio >= 0.85 else (-4 if high_ratio < 0.70 else 0))
                 disp_20d = round(((price_m / float(ma20)) - 1.0) * 100.0, 1) if (ma20 and float(ma20) > 0) else round(_clamp(ret5 * 2.1 + float(st.get("chg_pct", 0.0)) * 0.8, -15.0, 30.0), 1)
-                overheat_penalty = 12 if disp_20d >= 18.0 else (6 if disp_20d >= 12.0 else 0)
-                ld_score = int(round(_clamp(strength * 0.38 + rr * 0.32 + smart * 0.22 + near_high_bonus - overheat_penalty, 0.0, 99.0)))
+                disp_60d = round(((price_m / float(ma60)) - 1.0) * 100.0, 1) if (ma60 and float(ma60) > 0) else round(_clamp(float(st.get("ret_60d_pct") or disp_20d * 1.35), -25.0, 45.0), 1)
+                p20 = 10 if disp_20d >= 18.0 else (5 if disp_20d >= 12.0 else 0)
+                p60 = 8 if disp_60d >= 28.0 else (4 if disp_60d >= 18.0 else 0)
+                overheat_penalty = int(round(min(20.0, (p20 + p60) * lw["overheat_mult"])))
+                ld_score = int(round(_clamp(strength * lw["driver"] + rr * lw["rerating"] + smart * lw["smart"] + near_high_bonus - overheat_penalty, 0.0, 99.0)))
+                exp = ve.compute_explosive_rerating(
+                    {**st, "hard_filter": hf, "rerating_score": rr},
+                    driver_ctx={"role_type": role_type, "strength": strength, "spec_upgrade_active": spec_active, "bottleneck_tags": b_tags},
+                    leader_60d_ret=leader_60d_ref,
+                )
                 return {
                     "excluded": False,
                     "ticker": t,
@@ -607,18 +623,23 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                     "high_52w_ratio": high_ratio,
                     "near_high_bonus": near_high_bonus,
                     "disparity_20d_pct": disp_20d,
+                    "disparity_60d_pct": disp_60d,
                     "overheat_penalty": overheat_penalty,
                     "leader_score": ld_score,
                     "leader_shift_flag": False,
                     "leader_shift_reason": "",
+                    "derivative_promotion_flag": False,
+                    "promotion_reason": "",
+                    "promoted_candidate": False,
                     "safety_pass": True,
                     "fallback_tier": st.get("fallback_tier", "KR_2_SNAPSHOT"),
                     "kr_fallback_tier": st.get("kr_fallback_tier", 2),
+                    **exp,
                 }
 
             safe_leaders = []
             for l_entry in leaders_cfg:
-                res = _eval_member(l_entry)
+                res = _eval_member(l_entry, "LEADER", None)
                 if not res:
                     continue
                 if res["excluded"]:
@@ -626,9 +647,12 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                 else:
                     safe_leaders.append(res)
 
+            safe_leaders.sort(key=lambda x: (x["leader_score"], x["rerating_score"]), reverse=True)
+            leader_60d_ref = safe_leaders[0]["ret_60d_pct"] if safe_leaders else None
+
             safe_derivs = []
             for d_entry in derivs_cfg:
-                res = _eval_member(d_entry)
+                res = _eval_member(d_entry, "DERIVATIVE", leader_60d_ref)
                 if not res:
                     continue
                 if res["excluded"]:
@@ -636,8 +660,18 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                 else:
                     safe_derivs.append(res)
 
-            safe_leaders.sort(key=lambda x: (x["leader_score"], x["rerating_score"]), reverse=True)
-            safe_derivs.sort(key=lambda x: x["rerating_score"], reverse=True)
+            safe_derivs.sort(key=lambda x: (x["explosive_rerating_score"], x["rerating_score"]), reverse=True)
+            overheated_ld = next((l for l in safe_leaders if l["overheat_penalty"] >= 6), None)
+            if overheated_ld and safe_leaders:
+                if safe_leaders[0]["ticker"] != overheated_ld["ticker"]:
+                    safe_leaders[0]["leader_shift_flag"] = True
+                    safe_leaders[0]["leader_shift_reason"] = f"{overheated_ld['name']} 20/60일 이격 과열(-{overheated_ld['overheat_penalty']}점) → 2위 대장주 승격"
+                promotable = [d for d in safe_derivs if d["overheat_penalty"] == 0 and (d["rerating_score"] >= 65 or d["explosive_rerating_flag"])]
+                if promotable:
+                    for p in promotable:
+                        p["promoted_candidate"] = True
+                    safe_leaders[0]["derivative_promotion_flag"] = True
+                    safe_leaders[0]["promotion_reason"] = f"{overheated_ld['name']} 이격 과열(-{overheated_ld['overheat_penalty']}점) → 파생주 {promotable[0]['name']} 승격 후보"
 
             catalyst = prev_sig.get("catalyst") or drv.get("summary") or ""
             evidence = (
@@ -652,6 +686,8 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                     "strength": strength,
                     "driver_confidence": driver_confidence,
                     "derivative_match_status": deriv_match_status,
+                    "spec_upgrade_active": spec_active,
+                    "bottleneck_tags": b_tags,
                     "regime": regime,
                     "momentum_5d": avg_ret_5d,
                     "foreign_flow_dir": foreign_dir,

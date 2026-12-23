@@ -72,6 +72,40 @@ SECTOR_BENCHMARKS = {
 }
 DRIVER_CONFIDENCE_THRESHOLD = 65
 
+# (1) 레짐·역할별 가중치 튜닝 상수 테이블 (ALLOW / REDUCE / BLOCK)
+REGIME_WEIGHT_PROFILES = {
+    "ALLOW": {
+        "signal": "ALLOW",
+        "label": "공격·추세 확장",
+        "leader": {"driver": 0.42, "rerating": 0.32, "smart": 0.26, "overheat_mult": 1.0},
+        "rerating": {"roe": 0.32, "upside": 0.30, "driver": 0.25, "trust": 0.13},
+        "undervalued": {"upside": 0.44, "discount": 0.22, "rerating": 0.34},
+    },
+    "REDUCE": {
+        "signal": "REDUCE",
+        "label": "균형·방어 전환",
+        "leader": {"driver": 0.34, "rerating": 0.36, "smart": 0.30, "overheat_mult": 1.25},
+        "rerating": {"roe": 0.36, "upside": 0.26, "driver": 0.18, "trust": 0.20},
+        "undervalued": {"upside": 0.36, "discount": 0.28, "rerating": 0.36},
+    },
+    "BLOCK": {
+        "signal": "BLOCK",
+        "label": "고방어·안전마진 우선",
+        "leader": {"driver": 0.26, "rerating": 0.38, "smart": 0.36, "overheat_mult": 1.50},
+        "rerating": {"roe": 0.40, "upside": 0.22, "driver": 0.12, "trust": 0.26},
+        "undervalued": {"upside": 0.30, "discount": 0.32, "rerating": 0.38},
+    },
+}
+
+
+def get_regime_weight_profile(macro_signal="ALLOW"):
+    up = str(macro_signal or "ALLOW").strip().upper()
+    if up == "REDUCE":
+        return REGIME_WEIGHT_PROFILES["REDUCE"]
+    if up in ("BLOCK", "HOLD_OFF"):
+        return REGIME_WEIGHT_PROFILES["BLOCK"]
+    return REGIME_WEIGHT_PROFILES["ALLOW"]
+
 
 def _to_float(val, default=np.nan):
     if val is None:
@@ -647,6 +681,8 @@ def _fetch_naver_stock_data(session, ticker):
 
     high_52w = None
     ma20_price = None
+    ma60_price = None
+    ret_60d_pct = None
     if hist_df is not None and not hist_df.empty and "종가" in hist_df.columns:
         try:
             recent_250 = hist_df["종가"].tail(250).dropna()
@@ -655,6 +691,13 @@ def _fetch_naver_stock_data(session, ticker):
             recent_20 = hist_df["종가"].tail(20).dropna()
             if len(recent_20) >= 5:
                 ma20_price = int(round(float(recent_20.mean())))
+            recent_60 = hist_df["종가"].tail(60).dropna()
+            if len(recent_60) >= 15:
+                ma60_price = int(round(float(recent_60.mean())))
+                p0 = float(recent_60.iloc[0])
+                p1 = float(recent_60.iloc[-1])
+                if p0 > 0:
+                    ret_60d_pct = round(((p1 / p0) - 1.0) * 100.0, 2)
         except Exception:
             pass
 
@@ -663,6 +706,8 @@ def _fetch_naver_stock_data(session, ticker):
         "chg_pct": chg_pct,
         "high_52w": high_52w,
         "ma20_price": ma20_price,
+        "ma60_price": ma60_price,
+        "ret_60d_pct": ret_60d_pct,
         "per": per if not np.isnan(per) else (round(price / eps, 2) if (eps and eps > 0 and not np.isnan(price)) else 0.0),
         "pbr": pbr if not np.isnan(pbr) else (round(price / bps, 2) if (bps and bps > 0 and not np.isnan(price)) else 0.0),
         "eps": eps if not np.isnan(eps) else 0.0,
@@ -833,24 +878,36 @@ def evaluate_hard_filter(stock):
     }
 
 
-def compute_rerating_score(upside_pct, roe_pct, eps, hit_rate=60.0, div_pct=0.0, hard_filter_passed=True, driver_strength=55.0):
-    """미래체력 (rerating_score, 0~99)"""
-    roe_part = max(0.0, min(35.0, 16.0 + (float(roe_pct) - 8.5) * 0.95))
-    val_part = (
-        max(0.0, min(10.0, 6.0 + float(upside_pct) * 0.08))
+def compute_rerating_score(
+    upside_pct,
+    roe_pct,
+    eps,
+    hit_rate=60.0,
+    div_pct=0.0,
+    hard_filter_passed=True,
+    driver_strength=55.0,
+    macro_signal="ALLOW",
+):
+    """미래체력 (rerating_score, 0~99) — 매크로 레짐(ALLOW/REDUCE/BLOCK) 가중치 튜닝 연동"""
+    rw = get_regime_weight_profile(macro_signal)["rerating"]
+    roe_norm = max(0.0, min(100.0, 46.0 + (float(roe_pct) - 8.5) * 2.7))
+    val_norm = (
+        max(0.0, min(34.0, 20.0 + float(upside_pct) * 0.25))
         if float(eps) <= 0
-        else max(2.0, min(30.0, 14.0 + float(upside_pct) * 0.35))
+        else max(8.0, min(100.0, 46.0 + float(upside_pct) * 1.15))
     )
-    drv_part = max(0.0, min(20.0, (float(driver_strength) / 100.0) * 20.0))
-    trust_part = max(2.0, min(15.0, ((float(hit_rate) - 45.0) / 35.0) * 10.0 + min(float(div_pct), 5.0)))
-    score = int(round(max(0.0, min(99.0, roe_part + val_part + drv_part + trust_part))))
+    drv_norm = max(0.0, min(100.0, float(driver_strength)))
+    trust_norm = max(12.0, min(100.0, ((float(hit_rate) - 45.0) / 35.0) * 65.0 + min(float(div_pct), 5.0) * 7.0))
+    raw = roe_norm * rw["roe"] + val_norm * rw["upside"] + drv_norm * rw["driver"] + trust_norm * rw["trust"]
+    score = int(round(max(0.0, min(99.0, raw))))
     if not hard_filter_passed:
         score = min(score, 15)
     return score
 
 
-def compute_undervalued_metrics(stock, rerating_score=55.0):
-    """(3) 섹터 대비 할인율 + 미래체력 결합 undervalued_score & VALUE_TRAP_WARN"""
+def compute_undervalued_metrics(stock, rerating_score=55.0, macro_signal="ALLOW"):
+    """(3) 섹터 대비 할인율 + 미래체력 결합 undervalued_score (매크로 레짐 가중치 연동) & VALUE_TRAP_WARN"""
+    uw = get_regime_weight_profile(macro_signal)["undervalued"]
     sk = stock.get("sector_key")
     if sk not in SECTOR_BENCHMARKS:
         sk = _classify_sector_bucket(stock.get("name", ""), stock.get("sector", ""))
@@ -874,7 +931,7 @@ def compute_undervalued_metrics(stock, rerating_score=55.0):
 
     up_part = max(5.0, min(99.0, 50.0 + upside * 0.9))
     disc_part = max(10.0, min(95.0, 50.0 + disc * 0.9))
-    raw_score = 0.42 * up_part + 0.25 * disc_part + 0.33 * rr
+    raw_score = uw["upside"] * up_part + uw["discount"] * disc_part + uw["rerating"] * rr
 
     looks_cheap = upside >= 5.0 or disc >= 15.0 or (0 < pbr < 0.85)
     earnings_weak = eps <= 0 or roe < 5.0 or eps_growth <= -15.0 or rr < 45.0 or stock.get("earnings_trend") == "DOWN"
@@ -898,6 +955,82 @@ def compute_undervalued_metrics(stock, rerating_score=55.0):
         "undervalued_score": u_score,
         "value_trap_warn": trap,
         "value_trap_reason": trap_reason,
+    }
+
+
+def compute_explosive_rerating(stock, driver_ctx=None, leader_60d_ret=None, macro_signal="ALLOW"):
+    """(2) 병목 리레이팅(EXPLOSIVE_RERATING) 선별 & DILUTION_RISK 경고/점수 캡"""
+    s = stock or {}
+    hf = s.get("hard_filter") or evaluate_hard_filter(s)
+    ctx = driver_ctx or {}
+
+    tags = list(ctx.get("bottleneck_tags") or [])
+    spec_active = bool(ctx.get("spec_upgrade_active"))
+    bottleneck_matched = spec_active and len(tags) > 0
+    drv_str = float(ctx.get("strength", 55.0) or 55.0)
+    bottleneck_pts = (30.0 if drv_str >= 70.0 else 20.0) if bottleneck_matched else 0.0
+
+    roe = float(s.get("roe", 8.0) or 8.0)
+    rev_accel = float(s["rev_accel_pct"]) if s.get("rev_accel_pct") is not None else round(max(-10.0, min(22.0, (roe - 10.0) * 0.9)), 1)
+    opm_improve = float(s["opm_improve_pp"]) if s.get("opm_improve_pp") is not None else round(max(-3.0, min(5.0, (roe - 12.0) * 0.2)), 1)
+    rev_pts = max(0.0, min(14.0, rev_accel * 0.65)) if rev_accel > 0 else 0.0
+    opm_pts = max(0.0, min(14.0, opm_improve * 3.5)) if opm_improve > 0 else 0.0
+
+    stock_60d = float(s.get("ret_60d_pct") if s.get("ret_60d_pct") is not None else float(s.get("chg_pct", 0.0) or 0.0) * 3.0)
+    ref_leader = float(leader_60d_ret) if leader_60d_ret is not None else (stock_60d + 10.0 if ctx.get("role_type") == "DERIVATIVE" else stock_60d)
+    gap_60d = round(ref_leader - stock_60d, 1)
+    if gap_60d >= 8.0:
+        catchup_pts = max(8.0, min(15.0, 8.0 + (gap_60d - 8.0) * 0.6))
+    elif stock_60d >= 10.0 and ctx.get("role_type") == "LEADER":
+        catchup_pts = 10.0
+    else:
+        catchup_pts = max(0.0, min(7.0, gap_60d * 0.6))
+
+    vol_ratio = float(s.get("volume_ratio_20d", 1.0) or 1.0)
+    turnover_surge = bool(s.get("turnover_surge_flag")) or vol_ratio >= 1.8
+    surge_pts = 12.0 if turnover_surge else 0.0
+
+    rr = float(s.get("rerating_score", 55.0) or 55.0)
+    health_pts = max(0.0, min(15.0, (rr - 45.0) * 0.35 + (4.0 if float(s.get("upside_pct", 0.0) or 0.0) > 0 else 0.0)))
+
+    dilution_pct = float(s.get("share_dilution_pct", 0.0) or 0.0)
+    name_memo = f"{s.get('name', '')} {s.get('memo', '')}"
+    dilution_risk = bool(
+        s.get("dilution_risk")
+        or s.get("cb_bw_overhang")
+        or s.get("paid_in_capital_increase")
+        or dilution_pct >= 10.0
+        or any(k in name_memo for k in ("유상증자", "전환사채", "신주인수권", "희석"))
+    )
+    dilution_reason = ""
+    if dilution_risk:
+        if s.get("paid_in_capital_increase"):
+            dilution_reason = "유상증자 진행/예고"
+        elif s.get("cb_bw_overhang"):
+            dilution_reason = "CB/BW 대규모 오버행"
+        elif dilution_pct >= 10.0:
+            dilution_reason = f"주식수 희석률 {dilution_pct:.1f}%"
+        else:
+            dilution_reason = "유증·희석 리스크 경고"
+
+    score = int(round(max(0.0, min(99.0, bottleneck_pts + rev_pts + opm_pts + catchup_pts + surge_pts + health_pts))))
+    if not hf.get("safety_pass", hf.get("passed", True)):
+        score = min(score, 15)
+    elif dilution_risk:
+        score = min(score, 48)
+
+    qualified = bool(hf.get("safety_pass", hf.get("passed", True)) and not dilution_risk and bottleneck_matched and score >= 70)
+    return {
+        "explosive_rerating_score": score,
+        "explosive_rerating_flag": qualified,
+        "bottleneck_matched": bottleneck_matched,
+        "rev_accel_pct": rev_accel,
+        "opm_improve_pp": opm_improve,
+        "ret_60d_pct": round(stock_60d, 2),
+        "ret_60d_gap_vs_leader": gap_60d,
+        "turnover_surge_flag": turnover_surge,
+        "dilution_risk": dilution_risk,
+        "dilution_reason": dilution_reason,
     }
 
 

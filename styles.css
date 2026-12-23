@@ -2089,6 +2089,23 @@ nav.bottom-nav {
   line-height: 1.4;
 }
 
+.promo-banner {
+  font-size: 11px;
+  font-weight: 800;
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.44);
+  border-radius: 8px;
+  padding: 6px 9px;
+  line-height: 1.4;
+}
+
+.pill-explosive {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.30), rgba(14, 165, 233, 0.28));
+  color: #e0f2fe;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+}
+
 .fair-range-line {
   font-size: 11px;
   color: var(--text-soft);

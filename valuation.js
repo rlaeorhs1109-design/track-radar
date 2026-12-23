@@ -58,81 +58,94 @@
 
   // 드라이버 대장주·파생주 오프라인/초기 스냅샷 보조 프로파일 (valuation_data.json에 있으면 우선 반영)
   const BUILTIN_DRIVER_PROFILES = {
-    '267260': { ticker: '267260', name: 'HD현대일렉트릭', sector: '전력기기', price: 382000, chg_pct: 1.86, eps: 16800, bps: 51200, per: 22.7, pbr: 7.46, div: 0.7, roe: 32.8, target_per: 25.0, best_model: '목표 PER', model_backtest_hit: 71.2 },
-    '298040': { ticker: '298040', name: '효성중공업', sector: '전력기기', price: 448000, chg_pct: 1.35, eps: 24500, bps: 168000, per: 18.3, pbr: 2.67, div: 0.9, roe: 14.6, target_per: 21.0, best_model: 'S-RIM', model_backtest_hit: 66.5 },
-    '010120': { ticker: '010120', name: 'LS ELECTRIC', sector: '전력기기', price: 174500, chg_pct: 0.92, eps: 10200, bps: 66500, per: 17.1, pbr: 2.62, div: 1.5, roe: 15.3, target_per: 18.5, best_model: 'S-RIM', model_backtest_hit: 64.0 },
-    '034020': { ticker: '034020', name: '두산에너빌리티', sector: '원전/에너지', price: 21800, chg_pct: 1.16, eps: 780, bps: 12100, per: 27.9, pbr: 1.80, div: 0.0, roe: 6.4, target_per: 22.0, best_model: 'PBR-ROE', model_backtest_hit: 58.0 },
-    '012450': { ticker: '012450', name: '한화에어로스페이스', sector: '방산/우주', price: 368000, chg_pct: 2.08, eps: 19200, bps: 96500, per: 19.2, pbr: 3.81, div: 0.6, roe: 19.9, target_per: 22.5, best_model: '목표 PER', model_backtest_hit: 72.4 },
-    '064350': { ticker: '064350', name: '현대로템', sector: '방산/철도', price: 61500, chg_pct: 1.65, eps: 3550, bps: 18900, per: 17.3, pbr: 3.25, div: 0.5, roe: 18.8, target_per: 20.0, best_model: '목표 PER', model_backtest_hit: 68.8 },
-    '079550': { ticker: '079550', name: 'LIG넥스원', sector: '방산/유도무기', price: 234000, chg_pct: 1.12, eps: 12400, bps: 58500, per: 18.9, pbr: 4.00, div: 0.9, roe: 21.2, target_per: 21.5, best_model: '목표 PER', model_backtest_hit: 67.5 },
-    '047810': { ticker: '047810', name: '한국항공우주', sector: '방산/항공우주', price: 58900, chg_pct: 0.68, eps: 3150, bps: 21400, per: 18.7, pbr: 2.75, div: 1.0, roe: 14.7, target_per: 20.5, best_model: 'S-RIM', model_backtest_hit: 63.2 },
-    '042700': { ticker: '042700', name: '한미반도체', sector: 'HBM장비', price: 112500, chg_pct: 2.45, eps: 4250, bps: 11200, per: 26.5, pbr: 10.04, div: 0.6, roe: 32.0, target_per: 30.0, best_model: '목표 PER', model_backtest_hit: 69.0 },
-    '007660': { ticker: '007660', name: '이수페타시스', sector: 'AI기판', price: 42800, chg_pct: 1.90, eps: 1920, bps: 6950, per: 22.3, pbr: 6.16, div: 0.5, roe: 27.6, target_per: 25.0, best_model: '목표 PER', model_backtest_hit: 67.2 },
-    '058470': { ticker: '058470', name: '리노공업', sector: '반도체소부장', price: 214000, chg_pct: 1.18, eps: 9600, bps: 44800, per: 22.3, pbr: 4.78, div: 1.5, roe: 21.4, target_per: 24.5, best_model: 'S-RIM', model_backtest_hit: 68.4 },
-    '105560': { ticker: '105560', name: 'KB금융', sector: '금융/밸류업', price: 91200, chg_pct: 0.88, eps: 13100, bps: 148500, per: 6.96, pbr: 0.61, div: 3.8, roe: 8.8, target_per: 8.2, best_model: 'PBR-ROE', model_backtest_hit: 66.0 },
-    '000270': { ticker: '000270', name: '기아', sector: '자동차', price: 102500, chg_pct: 0.49, eps: 24100, bps: 138000, per: 4.25, pbr: 0.74, div: 5.4, roe: 17.5, target_per: 6.0, best_model: 'S-RIM', model_backtest_hit: 65.2 },
-    '055550': { ticker: '055550', name: '신한지주', sector: '금융/밸류업', price: 54800, chg_pct: 0.55, eps: 9100, bps: 108500, per: 6.02, pbr: 0.51, div: 4.1, roe: 8.4, target_per: 7.4, best_model: 'PBR-ROE', model_backtest_hit: 64.5 },
-    '086790': { ticker: '086790', name: '하나금융지주', sector: '금융/밸류업', price: 62300, chg_pct: 0.64, eps: 12200, bps: 142000, per: 5.11, pbr: 0.44, div: 5.2, roe: 8.6, target_per: 6.8, best_model: 'PBR-ROE', model_backtest_hit: 64.8 },
-    '207940': { ticker: '207940', name: '삼성바이오로직스', sector: '바이오/CDMO', price: 985000, chg_pct: 0.72, eps: 18900, bps: 162000, per: 52.1, pbr: 6.08, div: 0.0, roe: 11.7, target_per: 56.0, best_model: '목표 PER', model_backtest_hit: 62.5 },
-    '196170': { ticker: '196170', name: '알테오젠', sector: '바이오', price: 336000, chg_pct: 1.20, eps: 4200, bps: 11800, per: 80.0, pbr: 28.4, div: 0.0, roe: 26.0, target_per: 75.0, best_model: '목표 PER', model_backtest_hit: 60.0 },
-    '068270': { ticker: '068270', name: '셀트리온', sector: '바이오', price: 186500, chg_pct: 0.54, eps: 4850, bps: 78200, per: 38.5, pbr: 2.38, div: 0.5, roe: 6.2, target_per: 36.0, best_model: 'PBR-ROE', model_backtest_hit: 61.0 },
-    '035420': { ticker: '035420', name: 'NAVER', sector: '플랫폼/AI', price: 204500, chg_pct: 0.98, eps: 11400, bps: 164000, per: 17.9, pbr: 1.25, div: 0.7, roe: 7.0, target_per: 20.5, best_model: 'S-RIM', model_backtest_hit: 62.0 },
-    '373220': { ticker: '373220', name: 'LG에너지솔루션', sector: '2차전지', price: 378000, chg_pct: -0.66, eps: 4100, bps: 94500, per: 92.2, pbr: 4.00, div: 0.0, roe: 4.3, target_per: 35.0, best_model: 'PBR-ROE', model_backtest_hit: 56.5 },
-    '005490': { ticker: '005490', name: 'POSCO홀딩스', sector: '철강/2차전지', price: 298000, chg_pct: -0.50, eps: 22800, bps: 695000, per: 13.1, pbr: 0.43, div: 3.3, roe: 3.3, target_per: 11.5, best_model: 'PBR-ROE', model_backtest_hit: 58.2 }
+    '267260': { ticker: '267260', name: 'HD현대일렉트릭', sector: '전력기기', price: 382000, chg_pct: 1.86, eps: 16800, bps: 51200, per: 22.7, pbr: 7.46, div: 0.7, roe: 32.8, target_per: 25.0, best_model: '목표 PER', model_backtest_hit: 71.2, high_52w: 396000, ma20_price: 332000, ma60_price: 306000, ret_60d_pct: 24.8, rev_accel_pct: 26.5, opm_improve_pp: 4.8, turnover_surge_flag: true },
+    '298040': { ticker: '298040', name: '효성중공업', sector: '전력기기', price: 448000, chg_pct: 1.35, eps: 24500, bps: 168000, per: 18.3, pbr: 2.67, div: 0.9, roe: 14.6, target_per: 21.0, best_model: 'S-RIM', model_backtest_hit: 66.5, high_52w: 472000, ma20_price: 425000, ma60_price: 405000, ret_60d_pct: 12.6, rev_accel_pct: 14.2, opm_improve_pp: 2.3, turnover_surge_flag: false },
+    '010120': { ticker: '010120', name: 'LS ELECTRIC', sector: '전력기기', price: 174500, chg_pct: 0.92, eps: 10200, bps: 66500, per: 17.1, pbr: 2.62, div: 1.5, roe: 15.3, target_per: 18.5, best_model: 'S-RIM', model_backtest_hit: 64.0, high_52w: 192000, ma20_price: 168000, ma60_price: 162000, ret_60d_pct: 8.5, rev_accel_pct: 18.4, opm_improve_pp: 2.6, turnover_surge_flag: true },
+    '034020': { ticker: '034020', name: '두산에너빌리티', sector: '원전/에너지', price: 21800, chg_pct: 1.16, eps: 780, bps: 12100, per: 27.9, pbr: 1.80, div: 0.0, roe: 6.4, target_per: 22.0, best_model: 'PBR-ROE', model_backtest_hit: 58.0, high_52w: 24500, ma20_price: 20900, ma60_price: 20100, ret_60d_pct: 9.0, rev_accel_pct: 6.2, opm_improve_pp: 0.9, turnover_surge_flag: false },
+    '012450': { ticker: '012450', name: '한화에어로스페이스', sector: '방산/우주', price: 368000, chg_pct: 2.08, eps: 19200, bps: 96500, per: 19.2, pbr: 3.81, div: 0.6, roe: 19.9, target_per: 22.5, best_model: '목표 PER', model_backtest_hit: 72.4, high_52w: 382000, ma20_price: 342000, ma60_price: 318000, ret_60d_pct: 19.5, rev_accel_pct: 28.0, opm_improve_pp: 3.9, turnover_surge_flag: true },
+    '064350': { ticker: '064350', name: '현대로템', sector: '방산/철도', price: 61500, chg_pct: 1.65, eps: 3550, bps: 18900, per: 17.3, pbr: 3.25, div: 0.5, roe: 18.8, target_per: 20.0, best_model: '목표 PER', model_backtest_hit: 68.8, high_52w: 65000, ma20_price: 58200, ma60_price: 54500, ret_60d_pct: 14.2, rev_accel_pct: 21.5, opm_improve_pp: 3.4, turnover_surge_flag: false },
+    '079550': { ticker: '079550', name: 'LIG넥스원', sector: '방산/유도무기', price: 234000, chg_pct: 1.12, eps: 12400, bps: 58500, per: 18.9, pbr: 4.00, div: 0.9, roe: 21.2, target_per: 21.5, best_model: '목표 PER', model_backtest_hit: 67.5, high_52w: 256000, ma20_price: 224000, ma60_price: 216000, ret_60d_pct: 7.8, rev_accel_pct: 19.2, opm_improve_pp: 2.8, turnover_surge_flag: true },
+    '047810': { ticker: '047810', name: '한국항공우주', sector: '방산/항공우주', price: 58900, chg_pct: 0.68, eps: 3150, bps: 21400, per: 18.7, pbr: 2.75, div: 1.0, roe: 14.7, target_per: 20.5, best_model: 'S-RIM', model_backtest_hit: 63.2, high_52w: 64200, ma20_price: 57200, ma60_price: 56000, ret_60d_pct: 4.5, rev_accel_pct: 11.4, opm_improve_pp: 1.5, turnover_surge_flag: false },
+    '042700': { ticker: '042700', name: '한미반도체', sector: 'HBM장비', price: 112500, chg_pct: 2.45, eps: 4250, bps: 11200, per: 26.5, pbr: 10.04, div: 0.6, roe: 32.0, target_per: 30.0, best_model: '목표 PER', model_backtest_hit: 69.0, high_52w: 132000, ma20_price: 105500, ma60_price: 101000, ret_60d_pct: 10.2, rev_accel_pct: 34.5, opm_improve_pp: 6.2, turnover_surge_flag: true },
+    '007660': { ticker: '007660', name: '이수페타시스', sector: 'AI기판', price: 42800, chg_pct: 1.90, eps: 1920, bps: 6950, per: 22.3, pbr: 6.16, div: 0.5, roe: 27.6, target_per: 25.0, best_model: '목표 PER', model_backtest_hit: 67.2, high_52w: 49500, ma20_price: 40600, ma60_price: 39200, ret_60d_pct: 8.8, rev_accel_pct: 27.0, opm_improve_pp: 4.1, turnover_surge_flag: true },
+    '058470': { ticker: '058470', name: '리노공업', sector: '반도체소부장', price: 214000, chg_pct: 1.18, eps: 9600, bps: 44800, per: 22.3, pbr: 4.78, div: 1.5, roe: 21.4, target_per: 24.5, best_model: 'S-RIM', model_backtest_hit: 68.4, high_52w: 242000, ma20_price: 206000, ma60_price: 202000, ret_60d_pct: 6.4, rev_accel_pct: 15.6, opm_improve_pp: 2.2, turnover_surge_flag: false },
+    '105560': { ticker: '105560', name: 'KB금융', sector: '금융/밸류업', price: 91200, chg_pct: 0.88, eps: 13100, bps: 148500, per: 6.96, pbr: 0.61, div: 3.8, roe: 8.8, target_per: 8.2, best_model: 'PBR-ROE', model_backtest_hit: 66.0, high_52w: 96500, ma20_price: 89200, ma60_price: 86500, ret_60d_pct: 7.4, rev_accel_pct: 6.5, opm_improve_pp: 0.8, turnover_surge_flag: false },
+    '000270': { ticker: '000270', name: '기아', sector: '자동차', price: 102500, chg_pct: 0.49, eps: 24100, bps: 138000, per: 4.25, pbr: 0.74, div: 5.4, roe: 17.5, target_per: 6.0, best_model: 'S-RIM', model_backtest_hit: 65.2, high_52w: 118000, ma20_price: 100800, ma60_price: 99500, ret_60d_pct: 3.2, rev_accel_pct: 5.2, opm_improve_pp: 0.6, turnover_surge_flag: false },
+    '055550': { ticker: '055550', name: '신한지주', sector: '금융/밸류업', price: 54800, chg_pct: 0.55, eps: 9100, bps: 108500, per: 6.02, pbr: 0.51, div: 4.1, roe: 8.4, target_per: 7.4, best_model: 'PBR-ROE', model_backtest_hit: 64.5, high_52w: 58900, ma20_price: 54000, ma60_price: 53200, ret_60d_pct: 4.1, rev_accel_pct: 4.8, opm_improve_pp: 0.4, turnover_surge_flag: false },
+    '086790': { ticker: '086790', name: '하나금융지주', sector: '금융/밸류업', price: 62300, chg_pct: 0.64, eps: 12200, bps: 142000, per: 5.11, pbr: 0.44, div: 5.2, roe: 8.6, target_per: 6.8, best_model: 'PBR-ROE', model_backtest_hit: 64.8, high_52w: 66800, ma20_price: 61500, ma60_price: 60400, ret_60d_pct: 3.6, rev_accel_pct: 4.1, opm_improve_pp: 0.5, turnover_surge_flag: false },
+    '207940': { ticker: '207940', name: '삼성바이오로직스', sector: '바이오/CDMO', price: 985000, chg_pct: 0.72, eps: 18900, bps: 162000, per: 52.1, pbr: 6.08, div: 0.0, roe: 11.7, target_per: 56.0, best_model: '목표 PER', model_backtest_hit: 62.5, high_52w: 1060000, ma20_price: 968000, ma60_price: 952000, ret_60d_pct: 5.1, rev_accel_pct: 14.0, opm_improve_pp: 1.9, turnover_surge_flag: false },
+    '196170': { ticker: '196170', name: '알테오젠', sector: '바이오', price: 336000, chg_pct: 1.20, eps: 4200, bps: 11800, per: 80.0, pbr: 28.4, div: 0.0, roe: 26.0, target_per: 75.0, best_model: '목표 PER', model_backtest_hit: 60.0, high_52w: 398000, ma20_price: 324000, ma60_price: 315000, ret_60d_pct: 8.2, rev_accel_pct: 22.0, opm_improve_pp: 3.5, turnover_surge_flag: false },
+    '068270': { ticker: '068270', name: '셀트리온', sector: '바이오', price: 186500, chg_pct: 0.54, eps: 4850, bps: 78200, per: 38.5, pbr: 2.38, div: 0.5, roe: 6.2, target_per: 36.0, best_model: 'PBR-ROE', model_backtest_hit: 61.0, high_52w: 208000, ma20_price: 184000, ma60_price: 182000, ret_60d_pct: 2.2, rev_accel_pct: 8.5, opm_improve_pp: 1.0, turnover_surge_flag: false },
+    '035420': { ticker: '035420', name: 'NAVER', sector: '플랫폼/AI', price: 204500, chg_pct: 0.98, eps: 11400, bps: 164000, per: 17.9, pbr: 1.25, div: 0.7, roe: 7.0, target_per: 20.5, best_model: 'S-RIM', model_backtest_hit: 62.0, high_52w: 224000, ma20_price: 199000, ma60_price: 194000, ret_60d_pct: 6.0, rev_accel_pct: 9.2, opm_improve_pp: 1.4, turnover_surge_flag: false },
+    '373220': { ticker: '373220', name: 'LG에너지솔루션', sector: '2차전지', price: 378000, chg_pct: -0.66, eps: 4100, bps: 94500, per: 92.2, pbr: 4.00, div: 0.0, roe: 4.3, target_per: 35.0, best_model: 'PBR-ROE', model_backtest_hit: 56.5, high_52w: 445000, ma20_price: 386000, ma60_price: 392000, ret_60d_pct: -5.4, rev_accel_pct: -8.0, opm_improve_pp: -2.1, turnover_surge_flag: false },
+    '005490': { ticker: '005490', name: 'POSCO홀딩스', sector: '철강/2차전지', price: 298000, chg_pct: -0.50, eps: 22800, bps: 695000, per: 13.1, pbr: 0.43, div: 3.3, roe: 3.3, target_per: 11.5, best_model: 'PBR-ROE', model_backtest_hit: 58.2, high_52w: 412000, ma20_price: 306000, ma60_price: 318000, ret_60d_pct: -7.8, rev_accel_pct: -6.5, opm_improve_pp: -1.4, turnover_surge_flag: false }
   };
 
   const BUILTIN_DRIVER_MAP = {
-    schema_version: 'track-radar-driver-map/1.0',
+    schema_version: 'track-radar-driver-map/1.2',
     updated_at: '내장 기준 맵',
+    confidence_threshold: 65,
     drivers: [
       {
         driver_id: 'ai_memory_hbm',
         name: 'AI 메모리 · HBM 슈퍼사이클',
         sector_key: 'semi',
-        summary: '글로벌 하이퍼스케일러 AI 서버 투자 확대에 따른 HBM·패키징·AI 기판 연쇄 수혜',
+        base_confidence: 88,
+        spec_upgrade_active: true,
+        bottleneck_tags: ['HBM4_규격상향', 'FC-BGA_병목', 'TC본더_공급부족'],
+        summary: '글로벌 하이퍼스케일러 AI 서버 투자 확대에 따른 HBM4 규격 상향·패키징·TC본더 공급 병목 수혜',
         leaders: [
           { ticker: '000660', name: 'SK하이닉스', role: 'HBM 글로벌 1위 대장주' },
           { ticker: '005930', name: '삼성전자', role: '메모리·파운드리 종합 대장주' }
         ],
         derivatives: [
-          { ticker: '353200', name: '대덕전자', role: 'FC-BGA · AI 패키지기판', beta_tag: '핵심 소부장', lag_days: '1~3일' },
-          { ticker: '042700', name: '한미반도체', role: 'HBM TC본더 핵심장비', beta_tag: '핵심 소부장', lag_days: '0~2일' },
-          { ticker: '007660', name: '이수페타시스', role: 'AI 가속기 초다층 MLB', beta_tag: '밸류체인', lag_days: '1~3일' },
-          { ticker: '058470', name: '리노공업', role: 'AI 칩 테스트 소켓', beta_tag: '밸류체인', lag_days: '2~5일' }
+          { ticker: '353200', name: '대덕전자', role: 'FC-BGA · AI 패키지기판', beta_tag: '핵심 소부장', lag_days: '1~3일', bottleneck_tag: 'FC-BGA_병목' },
+          { ticker: '042700', name: '한미반도체', role: 'HBM TC본더 핵심장비', beta_tag: '핵심 소부장', lag_days: '0~2일', bottleneck_tag: 'TC본더_공급부족' },
+          { ticker: '007660', name: '이수페타시스', role: 'AI 가속기 초다층 MLB', beta_tag: '밸류체인', lag_days: '1~3일', bottleneck_tag: 'HBM4_규격상향' },
+          { ticker: '058470', name: '리노공업', role: 'AI 칩 테스트 소켓', beta_tag: '밸류체인', lag_days: '2~5일', bottleneck_tag: 'HBM4_규격상향' }
         ]
       },
       {
         driver_id: 'power_grid_ai',
         name: 'AI 데이터센터 전력망 · 변압기',
         sector_key: 'ind',
+        base_confidence: 82,
+        spec_upgrade_active: true,
+        bottleneck_tags: ['초고압변압기_병목', 'HVDC_규격상향', '데이터센터_전력부족'],
         summary: '북미 노후 전력망 교체 + AI 데이터센터 전력 수요 급증에 따른 초고압 변압기·전선·원전 수주',
         leaders: [
           { ticker: '267260', name: 'HD현대일렉트릭', role: '초고압 변압기 대장주' },
           { ticker: '298040', name: '효성중공업', role: '전력기기·차단기 선도주' }
         ],
         derivatives: [
-          { ticker: '010120', name: 'LS ELECTRIC', role: '배전반 · 데이터센터 전력', beta_tag: '핵심 동조', lag_days: '1~2일' },
-          { ticker: '034020', name: '두산에너빌리티', role: 'SMR · 가스터빈 발전', beta_tag: '밸류체인', lag_days: '2~5일' }
+          { ticker: '010120', name: 'LS ELECTRIC', role: '배전반 · 데이터센터 전력', beta_tag: '핵심 동조', lag_days: '1~2일', bottleneck_tag: '데이터센터_전력부족' },
+          { ticker: '034020', name: '두산에너빌리티', role: 'SMR · 가스터빈 발전', beta_tag: '밸류체인', lag_days: '2~5일', bottleneck_tag: 'HVDC_규격상향' }
         ]
       },
       {
         driver_id: 'defense_export',
         name: 'K-방산 · 지상/항공 수출 랠리',
         sector_key: 'ind',
+        base_confidence: 79,
+        spec_upgrade_active: true,
+        bottleneck_tags: ['유도무기_증설병목', '지상화력_공급부족'],
         summary: '유럽·중동 방위비 증액과 대규모 무기체계 수출 잔고 기반 이익 가시성 확대',
         leaders: [
           { ticker: '012450', name: '한화에어로스페이스', role: '방산·엔진 대표 대장주' },
           { ticker: '064350', name: '현대로템', role: 'K2 전차 수출 주도주' }
         ],
         derivatives: [
-          { ticker: '079550', name: 'LIG넥스원', role: '유도무기 · 방공체계', beta_tag: '핵심 동조', lag_days: '1~3일' },
-          { ticker: '047810', name: '한국항공우주', role: '전투기 · 항공우주 기체', beta_tag: '후발 동조', lag_days: '2~5일' }
+          { ticker: '079550', name: 'LIG넥스원', role: '유도무기 · 방공체계', beta_tag: '핵심 동조', lag_days: '1~3일', bottleneck_tag: '유도무기_증설병목' },
+          { ticker: '047810', name: '한국항공우주', role: '전투기 · 항공우주 기체', beta_tag: '후발 동조', lag_days: '2~5일', bottleneck_tag: '지상화력_공급부족' }
         ]
       },
       {
         driver_id: 'valueup_auto_fin',
         name: '밸류업 · 주주환원 (자동차·금융)',
         sector_key: 'fin',
+        base_confidence: 70,
+        spec_upgrade_active: false,
+        bottleneck_tags: [],
         summary: '저PBR 해소, 자사주 매입·소각 및 고배당 기조에 따른 멀티플 리레이팅',
         leaders: [
           { ticker: '105560', name: 'KB금융', role: '금융 밸류업 대표 대장주' },
@@ -148,6 +161,9 @@
         driver_id: 'bio_cdmo_platform',
         name: '바이오 CDMO · 플랫폼 기술수출',
         sector_key: 'bio',
+        base_confidence: 62,
+        spec_upgrade_active: true,
+        bottleneck_tags: ['SC제형_규격전환'],
         summary: '금리 안정 구간에서 글로벌 빅파마 위탁생산(CDMO) 수주 및 플랫폼 라이선스 아웃 모멘텀',
         leaders: [
           { ticker: '207940', name: '삼성바이오로직스', role: '글로벌 CDMO 대장주' },
@@ -162,6 +178,9 @@
         driver_id: 'battery_rebound',
         name: '2차전지 · 양극재/소재 바닥 탈출',
         sector_key: 'battery',
+        base_confidence: 46,
+        spec_upgrade_active: false,
+        bottleneck_tags: [],
         summary: '메탈가 안정 및 ESS 수요 확대에 따른 배터리 셀·소재 실적 턴어라운드 점검',
         leaders: [
           { ticker: '373220', name: 'LG에너지솔루션', role: '글로벌 배터리 셀 대장주' },
@@ -175,19 +194,54 @@
   };
 
   const BUILTIN_DRIVER_SIGNALS = {
-    schema_version: 'track-radar-driver-signals/1.2',
+    schema_version: 'track-radar-driver-signals/1.3',
     updated_at: '내장 기준 신호',
     source: 'builtin-fallback',
     confidence_threshold: 65,
     signals: [
-      { driver_id: 'ai_memory_hbm', strength: 91, driver_confidence: 88, derivative_match_status: 'AUTO_MATCHED', regime: 'STRONG', momentum_5d: 4.6, foreign_flow_dir: 'INFLOW', inst_flow_dir: 'INFLOW', flow_summary: '외인 순매수 · 기관 순매수 (5일 평균 +4.6%)', catalyst: 'AI 서버 CAPEX 상향 및 HBM 공급 타이트 지속' },
-      { driver_id: 'power_grid_ai', strength: 84, driver_confidence: 82, derivative_match_status: 'AUTO_MATCHED', regime: 'STRONG', momentum_5d: 3.1, foreign_flow_dir: 'INFLOW', inst_flow_dir: 'INFLOW', flow_summary: '외인 순매수 · 기관 순매수 (5일 평균 +3.1%)', catalyst: '북미 초고압 변압기 장기 수주 잔고 확대' },
-      { driver_id: 'defense_export', strength: 80, driver_confidence: 79, derivative_match_status: 'AUTO_MATCHED', regime: 'STRONG', momentum_5d: 2.4, foreign_flow_dir: 'INFLOW', inst_flow_dir: 'MIXED', flow_summary: '외인 순매수 · 기관 혼조 (5일 평균 +2.4%)', catalyst: '유럽·중동 지상/유도무기 후속 수출 가시성' },
-      { driver_id: 'valueup_auto_fin', strength: 72, driver_confidence: 70, derivative_match_status: 'AUTO_MATCHED', regime: 'NEUTRAL', momentum_5d: 1.1, foreign_flow_dir: 'MIXED', inst_flow_dir: 'INFLOW', flow_summary: '외인 혼조 · 기관 순매수 (5일 평균 +1.1%)', catalyst: '자사주·배당 주주환원 기조 속 선별 접근' },
-      { driver_id: 'bio_cdmo_platform', strength: 66, driver_confidence: 60, derivative_match_status: 'NEEDS_CHECK', regime: 'NEUTRAL', momentum_5d: 0.8, foreign_flow_dir: 'MIXED', inst_flow_dir: 'MIXED', flow_summary: '외인 혼조 · 기관 혼조 (5일 평균 +0.8%)', catalyst: '대형 CDMO 수주 안정 — 신뢰도 65 미만(파생주 확인필요)' },
-      { driver_id: 'battery_rebound', strength: 42, driver_confidence: 44, derivative_match_status: 'NEEDS_CHECK', regime: 'WEAK', momentum_5d: -1.9, foreign_flow_dir: 'OUTFLOW', inst_flow_dir: 'OUTFLOW', flow_summary: '외인 순매도 · 기관 순매도 (5일 평균 -1.9%)', catalyst: '단기 전기차 수요·실적 추정치 회복 지연(파생주 확인필요)' }
+      { driver_id: 'ai_memory_hbm', strength: 91, driver_confidence: 88, derivative_match_status: 'AUTO_MATCHED', spec_upgrade_active: true, bottleneck_tags: ['HBM4_규격상향', 'FC-BGA_병목', 'TC본더_공급부족'], regime: 'STRONG', momentum_5d: 4.6, foreign_flow_dir: 'INFLOW', inst_flow_dir: 'INFLOW', flow_summary: '외인 순매수 · 기관 순매수 (5일 평균 +4.6%)', catalyst: 'AI 서버 CAPEX 상향 및 HBM4 규격 상향·FC-BGA/TC본더 공급 병목 지속' },
+      { driver_id: 'power_grid_ai', strength: 84, driver_confidence: 82, derivative_match_status: 'AUTO_MATCHED', spec_upgrade_active: true, bottleneck_tags: ['초고압변압기_병목', 'HVDC_규격상향', '데이터센터_전력부족'], regime: 'STRONG', momentum_5d: 3.1, foreign_flow_dir: 'INFLOW', inst_flow_dir: 'INFLOW', flow_summary: '외인 순매수 · 기관 순매수 (5일 평균 +3.1%)', catalyst: '북미 초고압 변압기 장기 공급 병목 및 데이터센터 전력 인프라 증설' },
+      { driver_id: 'defense_export', strength: 80, driver_confidence: 79, derivative_match_status: 'AUTO_MATCHED', spec_upgrade_active: true, bottleneck_tags: ['유도무기_증설병목', '지상화력_공급부족'], regime: 'STRONG', momentum_5d: 2.4, foreign_flow_dir: 'INFLOW', inst_flow_dir: 'MIXED', flow_summary: '외인 순매수 · 기관 혼조 (5일 평균 +2.4%)', catalyst: '유럽·중동 유도무기·지상화력 공급 병목 속 후속 수출 계약 가시화' },
+      { driver_id: 'valueup_auto_fin', strength: 72, driver_confidence: 70, derivative_match_status: 'AUTO_MATCHED', spec_upgrade_active: false, bottleneck_tags: [], regime: 'NEUTRAL', momentum_5d: 1.1, foreign_flow_dir: 'MIXED', inst_flow_dir: 'INFLOW', flow_summary: '외인 혼조 · 기관 순매수 (5일 평균 +1.1%)', catalyst: '자사주·배당 주주환원 기조 속 선별 접근' },
+      { driver_id: 'bio_cdmo_platform', strength: 66, driver_confidence: 60, derivative_match_status: 'NEEDS_CHECK', spec_upgrade_active: true, bottleneck_tags: ['SC제형_규격전환'], regime: 'NEUTRAL', momentum_5d: 0.8, foreign_flow_dir: 'MIXED', inst_flow_dir: 'MIXED', flow_summary: '외인 혼조 · 기관 혼조 (5일 평균 +0.8%)', catalyst: 'SC제형 규격 전환 — 신뢰도 65 미만(파생주 확인필요)' },
+      { driver_id: 'battery_rebound', strength: 42, driver_confidence: 44, derivative_match_status: 'NEEDS_CHECK', spec_upgrade_active: false, bottleneck_tags: [], regime: 'WEAK', momentum_5d: -1.9, foreign_flow_dir: 'OUTFLOW', inst_flow_dir: 'OUTFLOW', flow_summary: '외인 순매도 · 기관 순매도 (5일 평균 -1.9%)', catalyst: '단기 전기차 수요·실적 추정치 회복 지연(파생주 확인필요)' }
     ]
   };
+
+  // (1) 레짐·역할별 가중치 튜닝 상수 테이블 (매크로 신호등 ALLOW / REDUCE / BLOCK 연동)
+  const REGIME_WEIGHT_PROFILES = {
+    ALLOW: {
+      signal: 'ALLOW',
+      label: '공격·추세 확장',
+      shortLabel: 'ALLOW 공격추세',
+      leader: { driver: 0.42, rerating: 0.32, smart: 0.26, overheat_mult: 1.0 },
+      rerating: { roe: 0.32, upside: 0.30, driver: 0.25, trust: 0.13 },
+      undervalued: { upside: 0.44, discount: 0.22, rerating: 0.34 }
+    },
+    REDUCE: {
+      signal: 'REDUCE',
+      label: '균형·방어 전환',
+      shortLabel: 'REDUCE 균형방어',
+      leader: { driver: 0.34, rerating: 0.36, smart: 0.30, overheat_mult: 1.25 },
+      rerating: { roe: 0.36, upside: 0.26, driver: 0.18, trust: 0.20 },
+      undervalued: { upside: 0.36, discount: 0.28, rerating: 0.36 }
+    },
+    BLOCK: {
+      signal: 'BLOCK',
+      label: '고방어·안전마진 우선',
+      shortLabel: 'BLOCK 고방어',
+      leader: { driver: 0.26, rerating: 0.38, smart: 0.36, overheat_mult: 1.50 },
+      rerating: { roe: 0.40, upside: 0.22, driver: 0.12, trust: 0.26 },
+      undervalued: { upside: 0.30, discount: 0.32, rerating: 0.38 }
+    }
+  };
+
+  function getRegimeWeightProfile(macroSignal = 'ALLOW') {
+    const up = String(macroSignal || 'ALLOW').trim().toUpperCase();
+    if (up === 'REDUCE') return REGIME_WEIGHT_PROFILES.REDUCE;
+    if (up === 'BLOCK' || up === 'HOLD_OFF') return REGIME_WEIGHT_PROFILES.BLOCK;
+    return REGIME_WEIGHT_PROFILES.ALLOW;
+  }
 
   const DRIVER_CONFIDENCE_THRESHOLD = 65;
 
@@ -216,6 +270,7 @@
     {
       ticker: '005930', name: '삼성전자', sector: '반도체', price: 177900, chg_pct: 2.24,
       eps: 31809, bps: 92903, per: 5.6, pbr: 1.92, div: 3.4, roe: 34.2,
+      high_52w: 185000, ma20_price: 168500, ma60_price: 158000, ret_60d_pct: 14.5, rev_accel_pct: 19.2, opm_improve_pp: 3.8, turnover_surge_flag: true,
       target_per: 13.9, target_per_source: 'AI 3년 자동학습',
       weights_pct: { srim: 50, per: 15, pbr: 35 }, best_model: 'S-RIM', model_backtest_hit: 58.7,
       ai_val_reason: "최근 3년 백테스트 기준 'S-RIM' 설명력이 가장 높아 가중치(S-RIM 50% · PER 15% · PBR 35%)를 적용했습니다."
@@ -223,6 +278,7 @@
     {
       ticker: '000660', name: 'SK하이닉스', sector: 'AI메모리', price: 1222000, chg_pct: 3.91,
       eps: 261625, bps: 433826, per: 4.67, pbr: 2.82, div: 1.92, roe: 60.3,
+      high_52w: 1245000, ma20_price: 1052000, ma60_price: 965000, ret_60d_pct: 28.4, rev_accel_pct: 36.0, opm_improve_pp: 7.4, turnover_surge_flag: true,
       target_per: 7.0, target_per_source: 'AI 3년 자동학습',
       weights_pct: { srim: 60, per: 25, pbr: 15 }, best_model: 'S-RIM', model_backtest_hit: 69.4,
       ai_val_reason: "최근 3년 백테스트 기준 'S-RIM' 설명력이 가장 높아 가중치(S-RIM 60% · PER 25% · PBR 15%)를 적용했습니다."
@@ -230,6 +286,7 @@
     {
       ticker: '353200', name: '대덕전자', sector: 'PCB/AI기판', price: 85300, chg_pct: 1.67,
       eps: 3556, bps: 19955, per: 23.96, pbr: 4.27, div: 0.6, roe: 17.8,
+      high_52w: 94000, ma20_price: 81200, ma60_price: 78500, ret_60d_pct: 9.8, rev_accel_pct: 22.8, opm_improve_pp: 3.6, turnover_surge_flag: true,
       target_per: 39.8, target_per_source: 'AI 3년 자동학습',
       weights_pct: { srim: 25, per: 60, pbr: 15 }, best_model: '목표 PER', model_backtest_hit: 70.5,
       ai_val_reason: "최근 3년 백테스트 기준 '목표 PER' 설명력이 가장 높아 가중치(S-RIM 25% · PER 60% · PBR 15%)를 적용했습니다."
@@ -237,6 +294,7 @@
     {
       ticker: '005380', name: '현대차', sector: '자동차', price: 264000, chg_pct: -0.75,
       eps: 28621, bps: 443872, per: 9.22, pbr: 0.59, div: 3.76, roe: 6.5,
+      high_52w: 298000, ma20_price: 261000, ma60_price: 258000, ret_60d_pct: 2.8, rev_accel_pct: 4.2, opm_improve_pp: 0.3, turnover_surge_flag: false,
       target_per: 5.4, target_per_source: 'AI 3년 자동학습',
       weights_pct: { srim: 35, per: 50, pbr: 15 }, best_model: '목표 PER', model_backtest_hit: 58.5,
       ai_val_reason: "최근 3년 백테스트 기준 '목표 PER' 설명력이 가장 높아 가중치(S-RIM 35% · PER 50% · PBR 15%)를 적용했습니다."
@@ -244,6 +302,7 @@
     {
       ticker: '003670', name: '포스코퓨처엠', sector: '배터리소재', price: 183900, chg_pct: -0.92,
       eps: 503, bps: 44777, per: 365.21, pbr: 4.1, div: 0.14, roe: 1.1,
+      high_52w: 282000, ma20_price: 191000, ma60_price: 204000, ret_60d_pct: -9.5, rev_accel_pct: -12.0, opm_improve_pp: -2.8, turnover_surge_flag: false,
       target_per: 12.0, target_per_source: 'AI 3년 자동학습',
       weights_pct: { srim: 45, per: 35, pbr: 20 }, best_model: 'S-RIM', model_backtest_hit: 57.6,
       ai_val_reason: "최근 3년 백테스트 기준 'S-RIM' 설명력이 가장 높아 가중치(S-RIM 45% · PER 35% · PBR 20%)를 적용했습니다."
@@ -567,12 +626,12 @@
   }
 
   /**
-   * (3-B) 미래체력 (rerating_score, 0~100) 산출
-   * 수익성 초과스프레드(35) + 밸류 리레이팅 여력(30) + 업황 드라이버(20) + 모델신뢰/방어력(15)
+   * (3-B) 미래체력 (rerating_score, 0~99) — 매크로 레짐(ALLOW/REDUCE/BLOCK) 가중치 튜닝 연동
    */
-  function computeReratingScore(stock, driverStrength = 55) {
+  function computeReratingScore(stock, driverStrength = 55, macroSignal = 'ALLOW') {
     const s = stock || {};
     const hf = s.hard_filter || evaluateHardFilter(s);
+    const rw = getRegimeWeightProfile(macroSignal).rerating;
     const roe = toNum(s.roe, 8);
     const eps = toNum(s.eps, 1);
     const upside = toNum(s.upside_pct, 0);
@@ -580,16 +639,18 @@
     const div = toNum(s.div, 0);
     const drv = clamp(toNum(driverStrength, 55), 0, 100);
 
-    // 1) 수익성 체력 (ROE vs 요구수익률 8.5%)
-    const roePart = clamp(16 + (roe - DEFAULT_REQ_RETURN_PCT) * 0.95, 0, 35);
-    // 2) 밸류 리레이팅 여력 (적자 시 감점)
-    const valPart = eps <= 0
-      ? clamp(6 + upside * 0.08, 0, 10)
-      : clamp(14 + upside * 0.35, 2, 30);
-    // 3) 드라이버·업황 가속도
-    const drvPart = clamp((drv / 100) * 20, 0, 20);
-    // 4) 모델 신뢰도 + 배당 방어력
-    const trustPart = clamp(((hit - 45) / 35) * 10 + Math.min(div, 5) * 1.0, 2, 15);
+    // 0~100 정규화 4축 점수
+    const roeNorm = clamp(46 + (roe - DEFAULT_REQ_RETURN_PCT) * 2.7, 0, 100);
+    const valNorm = eps <= 0
+      ? clamp(20 + upside * 0.25, 0, 34)
+      : clamp(46 + upside * 1.15, 8, 100);
+    const drvNorm = clamp(drv, 0, 100);
+    const trustNorm = clamp(((hit - 45) / 35) * 65 + Math.min(div, 5) * 7.0, 12, 100);
+
+    const roePart = roeNorm * rw.roe;
+    const valPart = valNorm * rw.upside;
+    const drvPart = drvNorm * rw.driver;
+    const trustPart = trustNorm * rw.trust;
 
     let score = Math.round(clamp(roePart + valPart + drvPart + trustPart, 0, 99));
     if (hf.excluded) {
@@ -622,6 +683,7 @@
       grade,
       label,
       pillClass,
+      regime_signal: getRegimeWeightProfile(macroSignal).signal,
       breakdown: {
         roe: Math.round(roePart),
         valuation: Math.round(valPart),
@@ -674,6 +736,8 @@
 
     for (const drv of (dm.drivers || [])) {
       const sig = sigMap.get(drv.driver_id) || { strength: 55, regime: 'NEUTRAL', momentum_5d: 0, foreign_flow_dir: 'MIXED', catalyst: '' };
+      const bTags = Array.isArray(sig.bottleneck_tags) ? sig.bottleneck_tags : (Array.isArray(drv.bottleneck_tags) ? drv.bottleneck_tags : []);
+      const specActive = sig.spec_upgrade_active !== undefined ? Boolean(sig.spec_upgrade_active) : Boolean(drv.spec_upgrade_active);
       const leaderHit = (drv.leaders || []).find((x) => padTicker(x.ticker) === t);
       if (leaderHit) {
         return {
@@ -683,6 +747,8 @@
           role_label: leaderHit.role || '대장주',
           strength: toNum(sig.strength, 55),
           regime: sig.regime || 'NEUTRAL',
+          spec_upgrade_active: specActive,
+          bottleneck_tags: bTags,
           catalyst: sig.catalyst || drv.summary || '',
           derivatives: drv.derivatives || []
         };
@@ -696,8 +762,11 @@
           role_label: derivHit.role || '파생주',
           beta_tag: derivHit.beta_tag || '밸류체인',
           lag_days: derivHit.lag_days || '',
+          bottleneck_tag: derivHit.bottleneck_tag || bTags[0] || '',
           strength: toNum(sig.strength, 55),
           regime: sig.regime || 'NEUTRAL',
+          spec_upgrade_active: specActive,
+          bottleneck_tags: bTags,
           catalyst: sig.catalyst || drv.summary || '',
           leaders: drv.leaders || []
         };
@@ -707,10 +776,11 @@
   }
 
   /**
-   * (3) 저평가 발굴 고도화: 섹터 대비 할인율 + 미래체력 결합 undervalued_score & VALUE_TRAP_WARN
+   * (3) 저평가 발굴 고도화: 섹터 대비 할인율 + 미래체력 결합 undervalued_score (매크로 레짐 가중치 적용) & VALUE_TRAP_WARN
    */
-  function computeUndervaluedMetrics(stock, reratingScoreOverride = null) {
+  function computeUndervaluedMetrics(stock, reratingScoreOverride = null, macroSignal = 'ALLOW') {
     const s = stock || {};
+    const uw = getRegimeWeightProfile(macroSignal).undervalued;
     const sk = s.sector_key && SECTOR_BENCHMARKS[s.sector_key]
       ? s.sector_key
       : classifySectorKey(s.name || '', s.sector || '');
@@ -724,7 +794,7 @@
     const epsGrowth = s.eps_growth_pct !== undefined ? toNum(s.eps_growth_pct, 0) : 0;
     const reratingScore = reratingScoreOverride !== null
       ? toNum(reratingScoreOverride, 55)
-      : toNum(s.rerating_score, computeReratingScore(s, 55).score);
+      : toNum(s.rerating_score, computeReratingScore(s, 55, macroSignal).score);
 
     let sectorDiscountPct = 0;
     if (per > 0 && bench.per > 0) {
@@ -736,7 +806,7 @@
 
     const upsidePart = clamp(50 + upside * 0.9, 5, 99);
     const discPart = clamp(50 + sectorDiscountPct * 0.9, 10, 95);
-    const rawUndervalued = 0.42 * upsidePart + 0.25 * discPart + 0.33 * reratingScore;
+    const rawUndervalued = uw.upside * upsidePart + uw.discount * discPart + uw.rerating * reratingScore;
 
     // 싸기만 하고 실적이 악화되는 가치함정(VALUE_TRAP_WARN) 판정
     const looksCheap = upside >= 5 || sectorDiscountPct >= 15 || (pbr > 0 && pbr < 0.85);
@@ -767,12 +837,14 @@
   }
 
   /**
-   * (2) 대장주 신고가 근접도 및 과열 이격 패널티 산출
+   * (1) 대장주 신고가 근접도 및 20/60일 이격 과열 패널티 산출 (레짐별 overheat_mult 연동)
    */
-  function computeLeaderMomentumMetrics(stock, sig = {}) {
+  function computeLeaderMomentumMetrics(stock, sig = {}, macroSignal = 'ALLOW') {
+    const profile = getRegimeWeightProfile(macroSignal);
     const price = Math.max(1, toNum(stock.price, 1));
     const high52w = toNum(stock.high_52w, 0);
     const ma20 = toNum(stock.ma20_price, 0);
+    const ma60 = toNum(stock.ma60_price, 0);
     const mom5d = toNum(stock.momentum_5d ?? sig.momentum_5d, toNum(stock.chg_pct, 0));
 
     // 52주 신고가 근접도 (high_52w 미제공 시 5일 모멘텀 기반 안전 추정)
@@ -785,32 +857,130 @@
     else if (high52wRatio >= 0.85) nearHighBonus = 4;
     else if (high52wRatio < 0.70) nearHighBonus = -4;
 
-    // 20일 이동평균 과열 이격도 (%)
+    // 20일·60일 이동평균 이격도 (%)
     const disparity20dPct = ma20 > 0
       ? Number((((price / ma20) - 1) * 100).toFixed(1))
       : Number(clamp(mom5d * 2.1 + toNum(stock.chg_pct, 0) * 0.8, -15, 30).toFixed(1));
+    const disparity60dPct = ma60 > 0
+      ? Number((((price / ma60) - 1) * 100).toFixed(1))
+      : Number(clamp(toNum(stock.ret_60d_pct, disparity20dPct * 1.35), -25, 45).toFixed(1));
 
-    let overheatPenalty = 0;
-    if (disparity20dPct >= 18) overheatPenalty = 12;
-    else if (disparity20dPct >= 12) overheatPenalty = 6;
+    const p20 = disparity20dPct >= 18 ? 10 : disparity20dPct >= 12 ? 5 : 0;
+    const p60 = disparity60dPct >= 28 ? 8 : disparity60dPct >= 18 ? 4 : 0;
+    const overheatPenalty = Math.round(Math.min(20, (p20 + p60) * profile.leader.overheat_mult));
 
     return {
       high_52w_ratio: high52wRatio,
       near_high_bonus: nearHighBonus,
       disparity_20d_pct: disparity20dPct,
+      disparity_60d_pct: disparity60dPct,
       overheat_penalty: overheatPenalty,
       momentum_5d: mom5d
     };
   }
 
   /**
-   * (2) 드라이버 시그널 + 3대 적정주가 + 하드 필터 + 미래체력 + 신고가/과열/신뢰도/교체시그널 → 대장주 TOP 3 및 파생주 매칭
+   * (2) 병목 리레이팅(EXPLOSIVE_RERATING) 선별 & DILUTION_RISK 경고/점수 캡
    */
-  function buildLeaderTop3AndDerivatives(snapshotStocks, driverMap, driverSignals, selectedDriverId = 'ALL') {
+  function computeExplosiveRerating(stock, driverCtx = null, leader60dRet = null, macroSignal = 'ALLOW') {
+    const s = stock || {};
+    const hf = s.hard_filter || evaluateHardFilter(s);
+    const ctx = driverCtx || s.driver_context || null;
+
+    // 1) driver_signals 병목·규격상향 태그 일치 (최대 30점)
+    const tags = Array.isArray(ctx?.bottleneck_tags) ? ctx.bottleneck_tags : [];
+    const specActive = Boolean(ctx?.spec_upgrade_active);
+    const bottleneckMatched = specActive && tags.length > 0;
+    const drvStr = toNum(ctx?.strength, 55);
+    const bottleneckPts = bottleneckMatched ? (drvStr >= 70 ? 30 : 20) : 0;
+
+    // 2) 최근 분기 매출 가속도 + 영업이익률 개선 신호 (최대 28점)
+    const revAccel = s.rev_accel_pct !== undefined && s.rev_accel_pct !== null
+      ? toNum(s.rev_accel_pct, 0)
+      : Number(clamp((toNum(s.roe, 8) - 10) * 0.9, -10, 22).toFixed(1));
+    const opmImprove = s.opm_improve_pp !== undefined && s.opm_improve_pp !== null
+      ? toNum(s.opm_improve_pp, 0)
+      : Number(clamp((toNum(s.roe, 8) - 12) * 0.2, -3, 5).toFixed(1));
+    const revPts = revAccel > 0 ? clamp(revAccel * 0.65, 0, 14) : 0;
+    const opmPts = opmImprove > 0 ? clamp(opmImprove * 3.5, 0, 14) : 0;
+
+    // 3) 대장주 대비 60일 수익률 괴리율 + 거래대금 급증 플래그 (최대 27점)
+    const stock60d = toNum(s.ret_60d_pct, toNum(s.chg_pct, 0) * 3.0);
+    const refLeader60d = leader60dRet !== null && Number.isFinite(Number(leader60dRet))
+      ? Number(leader60dRet)
+      : (ctx?.role_type === 'DERIVATIVE' ? stock60d + 10.0 : stock60d);
+    const gapVsLeader60d = Number((refLeader60d - stock60d).toFixed(1)); // 양수 = 대장주 대비 후발 괴리(따라잡기 여력)
+    const catchupPts = gapVsLeader60d >= 8
+      ? clamp(8 + (gapVsLeader60d - 8) * 0.6, 8, 15)
+      : (stock60d >= 10 && ctx?.role_type === 'LEADER' ? 10 : clamp(gapVsLeader60d * 0.6, 0, 7));
+
+    const volRatio = toNum(s.volume_ratio_20d, 1.0);
+    const turnoverSurgeFlag = Boolean(s.turnover_surge_flag) || volRatio >= 1.8;
+    const surgePts = turnoverSurgeFlag ? 12 : 0;
+
+    // 4) 미래체력·안전마진 보강 (최대 15점)
+    const rrScore = toNum(s.rerating_score, computeReratingScore(s, drvStr, macroSignal).score);
+    const healthPts = clamp((rrScore - 45) * 0.35 + (toNum(s.upside_pct, 0) > 0 ? 4 : 0), 0, 15);
+
+    // 5) 희석/유증 경고 (DILUTION_RISK) 탐지 및 점수 캡
+    const dilutionPct = toNum(s.share_dilution_pct, 0);
+    const nameMemo = `${s.name || ''} ${s.memo || ''}`;
+    const dilutionRisk = Boolean(
+      s.dilution_risk ||
+      s.cb_bw_overhang ||
+      s.paid_in_capital_increase ||
+      dilutionPct >= 10 ||
+      /유상증자|전환사채|신주인수권|희석/.test(nameMemo)
+    );
+    let dilutionReason = '';
+    if (dilutionRisk) {
+      if (s.paid_in_capital_increase) dilutionReason = '유상증자 진행/예고';
+      else if (s.cb_bw_overhang) dilutionReason = 'CB/BW 대규모 오버행';
+      else if (dilutionPct >= 10) dilutionReason = `주식수 희석률 ${dilutionPct.toFixed(1)}%`;
+      else dilutionReason = '유증·희석 리스크 경고';
+    }
+
+    let score = Math.round(clamp(bottleneckPts + revPts + opmPts + catchupPts + surgePts + healthPts, 0, 99));
+    if (hf.excluded) {
+      score = Math.min(score, 15);
+    } else if (dilutionRisk) {
+      score = Math.min(score, 48);
+    }
+
+    const qualified = Boolean(hf.passed && !dilutionRisk && bottleneckMatched && score >= 70);
+    const reasons = [];
+    if (bottleneckMatched) reasons.push(`병목태그(${ctx.bottleneck_tag || tags[0]})`);
+    if (revAccel >= 10 && opmImprove >= 1.5) reasons.push(`매출+${revAccel}%·OPM+${opmImprove}%p`);
+    if (gapVsLeader60d >= 8) reasons.push(`대장주60D괴리 +${gapVsLeader60d}%p`);
+    if (turnoverSurgeFlag) reasons.push('거래대금 급증');
+    if (dilutionRisk) reasons.push(`DILUTION_RISK(${dilutionReason})`);
+
+    return {
+      explosive_rerating_score: score,
+      explosive_rerating_flag: qualified,
+      bottleneck_matched: bottleneckMatched,
+      matched_bottleneck_tags: tags,
+      rev_accel_pct: revAccel,
+      opm_improve_pp: opmImprove,
+      ret_60d_pct: stock60d,
+      ret_60d_gap_vs_leader: gapVsLeader60d,
+      turnover_surge_flag: turnoverSurgeFlag,
+      dilution_risk: dilutionRisk,
+      dilution_reason: dilutionReason,
+      explosive_reasons: reasons
+    };
+  }
+
+  /**
+   * (2) 드라이버 시그널 + 3대 적정주가 + 하드 필터 + 레짐 가중치 + 20/60일 과열 + 파생주 승격 + 병목 리레이팅
+   */
+  function buildLeaderTop3AndDerivatives(snapshotStocks, driverMap, driverSignals, selectedDriverId = 'ALL', macroSignal = 'ALLOW') {
     const dm = driverMap || BUILTIN_DRIVER_MAP;
     const ds = driverSignals || BUILTIN_DRIVER_SIGNALS;
     const sigMap = buildDriverSignalIndex(ds);
     const confThreshold = toNum(ds.confidence_threshold ?? dm.confidence_threshold, DRIVER_CONFIDENCE_THRESHOLD);
+    const regimeProfile = getRegimeWeightProfile(macroSignal);
+    const lw = regimeProfile.leader;
 
     const snapMap = new Map();
     (BUILTIN_SNAPSHOT_STOCKS || []).forEach((s) => {
@@ -822,10 +992,12 @@
     });
     (snapshotStocks || []).forEach((s) => {
       if (!s || !s.ticker) return;
-      snapMap.set(padTicker(s.ticker), { ...s, _snapOrigin: s._snapOrigin || 'local-json' });
+      const key = padTicker(s.ticker);
+      const prev = snapMap.get(key) || {};
+      snapMap.set(key, { ...prev, ...s, _snapOrigin: s._snapOrigin || 'local-json' });
     });
 
-    const evalCandidate = (entry, drv, sig, driverConfidence, derivMatchStatus) => {
+    const evalCandidate = (entry, drv, sig, driverConfidence, derivMatchStatus, roleType, leader60dRef = null) => {
       const t = padTicker(entry.ticker);
       const hit = snapMap.get(t) || null;
       const tier = hit
@@ -833,18 +1005,38 @@
         : 3;
       const evaluated = evaluateStockRecord(
         { ticker: t, name: entry.name, target_per: 'auto', kr_fallback_tier: tier },
-        hit
+        hit,
+        DEFAULT_REQ_RETURN_PCT,
+        macroSignal
       );
       const hardFilter = evaluateHardFilter({ ...hit, ...evaluated });
-      const rerating = computeReratingScore({ ...evaluated, hard_filter: hardFilter }, sig.strength);
+      const rerating = computeReratingScore({ ...evaluated, hard_filter: hardFilter }, sig.strength, macroSignal);
       const smartScore = computeSmartScore(evaluated.upside_pct, evaluated.roe, evaluated.model_backtest_hit || 60);
-      const momMeta = computeLeaderMomentumMetrics({ ...hit, ...evaluated }, sig);
+      const momMeta = computeLeaderMomentumMetrics({ ...hit, ...evaluated }, sig, macroSignal);
+      const bTags = Array.isArray(sig.bottleneck_tags) ? sig.bottleneck_tags : (Array.isArray(drv.bottleneck_tags) ? drv.bottleneck_tags : []);
+      const specActive = sig.spec_upgrade_active !== undefined ? Boolean(sig.spec_upgrade_active) : Boolean(drv.spec_upgrade_active);
+      const drvCtx = {
+        driver_id: drv.driver_id,
+        driver_name: drv.name,
+        role_type: roleType,
+        strength: toNum(sig.strength, 55),
+        spec_upgrade_active: specActive,
+        bottleneck_tags: bTags,
+        bottleneck_tag: entry.bottleneck_tag || bTags[0] || ''
+      };
+      const explosive = computeExplosiveRerating(
+        { ...hit, ...evaluated, hard_filter: hardFilter, rerating_score: rerating.score },
+        drvCtx,
+        leader60dRef,
+        macroSignal
+      );
+
       const leaderScore = hardFilter.excluded
         ? 0
         : Math.round(clamp(
-          sig.strength * 0.38
-          + rerating.score * 0.32
-          + smartScore * 0.22
+          sig.strength * lw.driver
+          + rerating.score * lw.rerating
+          + smartScore * lw.smart
           + momMeta.near_high_bonus
           - momMeta.overheat_penalty,
           0,
@@ -869,24 +1061,32 @@
         driver_flow_summary: sig.flow_summary || '',
         driver_evidence: sig.evidence || '',
         driver_catalyst: sig.catalyst || drv.summary || '',
+        spec_upgrade_active: specActive,
+        bottleneck_tags: bTags,
         high_52w_ratio: momMeta.high_52w_ratio,
         near_high_bonus: momMeta.near_high_bonus,
         disparity_20d_pct: momMeta.disparity_20d_pct,
+        disparity_60d_pct: momMeta.disparity_60d_pct,
         overheat_penalty: momMeta.overheat_penalty,
         leader_shift_flag: false,
         leader_shift_reason: '',
+        derivative_promotion_flag: false,
+        promotion_reason: '',
+        promoted_candidate: false,
         hard_filter: hardFilter,
         kr_fallback: resolveKrFallbackTier(hit?.fallback_tier || tier),
         kr_fallback_tier: tier,
         rerating_score: rerating.score,
         rerating,
         smart_score: smartScore,
-        leader_score: leaderScore
+        leader_score: leaderScore,
+        ...explosive
       };
     };
 
     const driversRanked = [];
     const leaderPool = [];
+    const explosivePool = [];
     let hardFilterExcludedCount = 0;
 
     (dm.drivers || []).forEach((drv) => {
@@ -894,6 +1094,8 @@
         driver_id: drv.driver_id,
         strength: 55,
         driver_confidence: toNum(drv.base_confidence, 60),
+        spec_upgrade_active: Boolean(drv.spec_upgrade_active),
+        bottleneck_tags: drv.bottleneck_tags || [],
         regime: 'NEUTRAL',
         momentum_5d: 0,
         foreign_flow_dir: 'MIXED',
@@ -907,29 +1109,54 @@
       ));
       const derivMatchStatus = driverConfidence < confThreshold ? 'NEEDS_CHECK' : 'AUTO_MATCHED';
 
-      const leadersEval = (drv.leaders || []).map((l) => evalCandidate(l, drv, sig, driverConfidence, derivMatchStatus));
-      const derivsEval = (drv.derivatives || []).map((d) => evalCandidate(d, drv, sig, driverConfidence, derivMatchStatus));
+      const leadersEval = (drv.leaders || []).map((l) => evalCandidate(l, drv, sig, driverConfidence, derivMatchStatus, 'LEADER', null));
+      const safeLeaders = leadersEval.filter((x) => x.hard_filter.passed).sort((a, b) => b.leader_score - a.leader_score);
+      const leader60dRef = safeLeaders[0] ? safeLeaders[0].ret_60d_pct : null;
+
+      const derivsEval = (drv.derivatives || []).map((d) => evalCandidate(d, drv, sig, driverConfidence, derivMatchStatus, 'DERIVATIVE', leader60dRef));
+      const safeDerivs = derivsEval.filter((x) => x.hard_filter.passed).sort((a, b) => (b.explosive_rerating_score - a.explosive_rerating_score) || (b.rerating_score - a.rerating_score));
 
       hardFilterExcludedCount += leadersEval.filter((x) => x.hard_filter.excluded).length;
       hardFilterExcludedCount += derivsEval.filter((x) => x.hard_filter.excluded).length;
 
-      const safeLeaders = leadersEval.filter((x) => x.hard_filter.passed).sort((a, b) => b.leader_score - a.leader_score);
-      const safeDerivs = derivsEval.filter((x) => x.hard_filter.passed).sort((a, b) => b.rerating_score - a.rerating_score);
-
-      // 동일 드라이버 내 2위 대장주가 추세·체력·수급 우위로 1위를 위협하는 경우 leader_shift_flag 기록
+      // 1위 과열 패널티 또는 2위 추세/체력 역전 시 leader_shift_flag & 파생주 승격 신호
       if (safeLeaders.length >= 2) {
         const l1 = safeLeaders[0];
         const l2 = safeLeaders[1];
         const gap = l1.leader_score - l2.leader_score;
-        const trendOvertake = (l2.high_52w_ratio > l1.high_52w_ratio && l2.overheat_penalty <= l1.overheat_penalty)
+        const trendOvertake = (l1.overheat_penalty >= 6 && l2.overheat_penalty < l1.overheat_penalty)
+          || (l2.high_52w_ratio > l1.high_52w_ratio && l2.overheat_penalty <= l1.overheat_penalty)
           || (l2.chg_pct > l1.chg_pct + 0.8 && l2.rerating_score >= l1.rerating_score);
-        if (gap <= 8 && trendOvertake) {
+        if (gap <= 10 && trendOvertake) {
           l2.leader_shift_flag = true;
-          l2.leader_shift_reason = `${l1.name} 대비 격차 ${gap}점 · 추세/체력 역전 임박`;
+          l2.leader_shift_reason = l1.overheat_penalty >= 6
+            ? `1위 ${l1.name} 이격 과열(-${l1.overheat_penalty}점) → 2위 승격 시그널`
+            : `${l1.name} 대비 격차 ${gap}점 · 추세/체력 역전 임박`;
           l1.leader_shift_flag = true;
-          l1.leader_shift_reason = `2위 ${l2.name} 추격(격차 ${gap}점 · 추세/체력 우위)`;
+          l1.leader_shift_reason = l1.overheat_penalty >= 6
+            ? `20/60일 이격 과열(-${l1.overheat_penalty}점) · 2위 ${l2.name} 승격 경계`
+            : `2위 ${l2.name} 추격(격차 ${gap}점 · 추세/체력 우위)`;
         }
       }
+
+      // 드라이버 내 대장주 20/60일 이격 과열 발생 시 → 2위 승격(leader_shift_flag) 및 파생주 승격(derivative_promotion_flag) 노출
+      const overheatedLeader = safeLeaders.find((l) => l.overheat_penalty >= 6);
+      if (overheatedLeader && safeLeaders[0]) {
+        if (safeLeaders[0].ticker !== overheatedLeader.ticker) {
+          safeLeaders[0].leader_shift_flag = true;
+          safeLeaders[0].leader_shift_reason = `${overheatedLeader.name} 20/60일 이격 과열(-${overheatedLeader.overheat_penalty}점) → 2위 대장주 승격`;
+        }
+        const promotable = safeDerivs.filter((d) => d.overheat_penalty === 0 && (d.rerating_score >= 65 || d.explosive_rerating_flag));
+        if (promotable.length) {
+          promotable.forEach((d) => { d.promoted_candidate = true; });
+          safeLeaders[0].derivative_promotion_flag = true;
+          safeLeaders[0].promotion_reason = `${overheatedLeader.name} 이격 과열(-${overheatedLeader.overheat_penalty}점) → 파생주 ${promotable[0].name} 승격 후보`;
+        }
+      }
+
+      [...safeLeaders, ...safeDerivs].forEach((cand) => {
+        if (cand.explosive_rerating_flag) explosivePool.push(cand);
+      });
 
       driversRanked.push({
         driver_id: drv.driver_id,
@@ -938,6 +1165,8 @@
         strength: toNum(sig.strength, 55),
         driver_confidence: driverConfidence,
         derivative_match_status: derivMatchStatus,
+        spec_upgrade_active: Boolean(sig.spec_upgrade_active ?? drv.spec_upgrade_active),
+        bottleneck_tags: Array.isArray(sig.bottleneck_tags) ? sig.bottleneck_tags : (drv.bottleneck_tags || []),
         regime: sig.regime || 'NEUTRAL',
         momentum_5d: toNum(sig.momentum_5d, 0),
         foreign_flow_dir: sig.foreign_flow_dir || 'MIXED',
@@ -971,7 +1200,7 @@
     leaderPool.sort((a, b) => (b.leader_score - a.leader_score) || (b.rerating_score - a.rerating_score));
 
     const top3 = leaderPool.slice(0, 3);
-    // TOP 3 내 2·3위의 추세/수급 역전 감지 → leader_shift_flag 노출
+    // TOP 3 내 2·3위의 추세/수급 역전 또는 1위 이격 과열 시 leader_shift_flag 노출
     if (top3.length >= 2) {
       const rank1 = top3[0];
       const flowRank = { INFLOW: 2, MIXED: 1, OUTFLOW: 0 };
@@ -981,19 +1210,34 @@
         const chFlow = flowRank[ch.driver_foreign_flow] ?? 1;
         const r1Flow = flowRank[rank1.driver_foreign_flow] ?? 1;
         const momBetter = ch.driver_momentum_5d > rank1.driver_momentum_5d || ch.high_52w_ratio > rank1.high_52w_ratio + 0.02;
-        const flowOrHealthBetter = chFlow > r1Flow || (chFlow === r1Flow && ch.rerating_score > rank1.rerating_score) || (rank1.overheat_penalty > ch.overheat_penalty);
-        if (gap <= 8 && (momBetter || flowOrHealthBetter)) {
+        const flowOrOverheatBetter = chFlow > r1Flow || (rank1.overheat_penalty >= 6 && ch.overheat_penalty < rank1.overheat_penalty) || (chFlow === r1Flow && ch.rerating_score > rank1.rerating_score);
+        if (gap <= 10 && (momBetter || flowOrOverheatBetter)) {
           ch.leader_shift_flag = true;
-          ch.leader_shift_reason = `TOP ${i + 1} ${ch.name} 추세·수급 역전 조짐 (1위와 ${gap}점차)`;
+          ch.leader_shift_reason = rank1.overheat_penalty >= 6 && ch.overheat_penalty < rank1.overheat_penalty
+            ? `1위 ${rank1.name} 이격 과열(-${rank1.overheat_penalty}점) → TOP ${i + 1} 승격 후보`
+            : `TOP ${i + 1} ${ch.name} 추세·수급 역전 조짐 (1위와 ${gap}점차)`;
         }
       }
     }
 
+    const dedupExplosive = [];
+    const seenT = new Set();
+    explosivePool
+      .sort((a, b) => (b.explosive_rerating_score - a.explosive_rerating_score) || (b.rerating_score - a.rerating_score))
+      .forEach((c) => {
+        if (!seenT.has(c.ticker)) {
+          seenT.add(c.ticker);
+          dedupExplosive.push(c);
+        }
+      });
+
     return {
       updated_at: ds.updated_at || dm.updated_at || '',
       confidence_threshold: confThreshold,
+      regime_profile: regimeProfile,
       drivers: driversRanked,
       top3,
+      explosive_candidates: dedupExplosive,
       any_leader_shift: top3.some((x) => x.leader_shift_flag),
       hard_filter_excluded_count: hardFilterExcludedCount
     };
@@ -1139,7 +1383,7 @@
   /**
    * 관심종목 1건에 대해 스냅샷/사용자 목표 PER을 합쳐 3대 모델 적정주가 산출
    */
-  function evaluateStockRecord(item, snapshotHit = null, reqPct = DEFAULT_REQ_RETURN_PCT) {
+  function evaluateStockRecord(item, snapshotHit = null, reqPct = DEFAULT_REQ_RETURN_PCT, macroSignal = 'ALLOW') {
     const ticker = padTicker(item.ticker || snapshotHit?.ticker || '005930');
     const name = item.name || snapshotHit?.name || ticker;
     const known = KNOWN_STOCKS[name] || Object.values(KNOWN_STOCKS).find((x) => x.ticker === ticker);
@@ -1202,6 +1446,16 @@
       chg_pct: chgPct,
       high_52w: item.high_52w ?? snapshotHit?.high_52w ?? null,
       ma20_price: item.ma20_price ?? snapshotHit?.ma20_price ?? null,
+      ma60_price: item.ma60_price ?? snapshotHit?.ma60_price ?? null,
+      ret_60d_pct: item.ret_60d_pct ?? snapshotHit?.ret_60d_pct,
+      rev_accel_pct: item.rev_accel_pct ?? snapshotHit?.rev_accel_pct,
+      opm_improve_pp: item.opm_improve_pp ?? snapshotHit?.opm_improve_pp,
+      turnover_surge_flag: Boolean(item.turnover_surge_flag || snapshotHit?.turnover_surge_flag),
+      volume_ratio_20d: item.volume_ratio_20d ?? snapshotHit?.volume_ratio_20d,
+      dilution_risk: Boolean(item.dilution_risk || snapshotHit?.dilution_risk),
+      cb_bw_overhang: Boolean(item.cb_bw_overhang || snapshotHit?.cb_bw_overhang),
+      paid_in_capital_increase: Boolean(item.paid_in_capital_increase || snapshotHit?.paid_in_capital_increase),
+      share_dilution_pct: item.share_dilution_pct ?? snapshotHit?.share_dilution_pct ?? 0,
       eps,
       bps,
       per,
@@ -1246,8 +1500,9 @@
 
     const hardFilter = evaluateHardFilter(baseRecord);
     const drvCtx = findDriverContextByTicker(ticker);
-    const rerating = computeReratingScore({ ...baseRecord, hard_filter: hardFilter }, drvCtx ? drvCtx.strength : 55);
-    const underv = computeUndervaluedMetrics({ ...baseRecord, rerating_score: rerating.score }, rerating.score);
+    const rerating = computeReratingScore({ ...baseRecord, hard_filter: hardFilter }, drvCtx ? drvCtx.strength : 55, macroSignal);
+    const underv = computeUndervaluedMetrics({ ...baseRecord, rerating_score: rerating.score }, rerating.score, macroSignal);
+    const explosive = computeExplosiveRerating({ ...baseRecord, hard_filter: hardFilter, rerating_score: rerating.score }, drvCtx, null, macroSignal);
 
     return {
       ...baseRecord,
@@ -1255,6 +1510,7 @@
       rerating_score: rerating.score,
       rerating,
       ...underv,
+      ...explosive,
       driver_context: drvCtx
     };
   }
@@ -1368,15 +1624,18 @@
     BUILTIN_DRIVER_MAP,
     BUILTIN_DRIVER_SIGNALS,
     DRIVER_CONFIDENCE_THRESHOLD,
+    REGIME_WEIGHT_PROFILES,
     SECTOR_BENCHMARKS,
     KR_FALLBACK_META,
     padTicker,
     classifySectorKey,
+    getRegimeWeightProfile,
     resolveAdaptiveWeights,
     computeFairPriceClient,
     computeSmartScore,
     computeUndervaluedMetrics,
     computeLeaderMomentumMetrics,
+    computeExplosiveRerating,
     evaluateHardFilter,
     resolveKrFallbackTier,
     computeReratingScore,

@@ -558,6 +558,7 @@
       };
 
       syncTargetMarketFilters(signal);
+      recomputeRegimeScores();
       saveMacro();
       renderAll();
       if (isManualRefresh) {
@@ -570,6 +571,7 @@
       }
       state.macro.source = 'fallback';
       syncTargetMarketFilters(state.macro.signal);
+      recomputeRegimeScores();
       saveMacro();
       renderAll();
       if (isManualRefresh) {
@@ -584,22 +586,56 @@
     state.macro.signal = sig;
     state.macro.source = 'manual';
     syncTargetMarketFilters(sig);
+    recomputeRegimeScores();
     saveMacro();
     renderAll();
-    showToast(`시장 신호등 수동 전환: ${SIGNAL_META[sig].label} (${sig})`);
+    const prof = ValEngine.getRegimeWeightProfile(sig);
+    showToast(`시장 신호등 전환: ${SIGNAL_META[sig].label} · 레짐 튜닝(${prof.shortLabel})`);
   }
 
   // --- Valuation Engine Integration ---
+  function recomputeRegimeScores() {
+    const macroSig = normalizeMacroSignal(state.macro.signal);
+    rebuildValuationCardsFromSnapshot();
+    rebuildLeaderTop3();
+    const keys = ['all', 'semi', 'battery', 'ind', 'fin', 'bio'];
+    keys.forEach((k) => {
+      const arr = state.valuation.bySector[k];
+      if (!Array.isArray(arr) || !arr.length) return;
+      state.valuation.bySector[k] = arr
+        .map((r) => {
+          const drvCtx = ValEngine.findDriverContextByTicker(r.ticker, state.valuation.driverMap, state.valuation.driverSignals);
+          const rr = ValEngine.computeReratingScore(r, drvCtx ? drvCtx.strength : 55, macroSig);
+          const underv = ValEngine.computeUndervaluedMetrics({ ...r, rerating_score: rr.score }, rr.score, macroSig);
+          const exp = ValEngine.computeExplosiveRerating({ ...r, rerating_score: rr.score }, drvCtx, null, macroSig);
+          return {
+            ...r,
+            rerating_score: rr.score,
+            rerating: rr,
+            sector_discount_pct: underv.sector_discount_pct,
+            undervalued_score: underv.undervalued_score,
+            value_trap_warn: underv.value_trap_warn,
+            value_trap_reason: underv.value_trap_reason,
+            ...exp
+          };
+        })
+        .sort((a, b) => (Number(a.value_trap_warn) - Number(b.value_trap_warn)) || (b.undervalued_score - a.undervalued_score) || (b.upside_pct - a.upside_pct));
+    });
+  }
+
   function rebuildLeaderTop3() {
+    const macroSig = normalizeMacroSignal(state.macro.signal);
     state.valuation.leaderTop3 = ValEngine.buildLeaderTop3AndDerivatives(
       state.valuation.snapshotStocks,
       state.valuation.driverMap,
       state.valuation.driverSignals,
-      state.valuation.driverFilter
+      state.valuation.driverFilter,
+      macroSig
     );
   }
 
   function rebuildValuationCardsFromSnapshot() {
+    const macroSig = normalizeMacroSignal(state.macro.signal);
     const wl = state.valuation.watchlist;
     const snapMap = new Map(
       state.valuation.snapshotStocks.map((s) => [ValEngine.padTicker(s.ticker), s])
@@ -607,15 +643,17 @@
 
     state.valuation.cards = wl.map((item) => {
       const hit = snapMap.get(ValEngine.padTicker(item.ticker)) || null;
-      const evaluated = ValEngine.evaluateStockRecord(item, hit);
+      const evaluated = ValEngine.evaluateStockRecord(item, hit, ValEngine.DEFAULT_REQ_RETURN_PCT, macroSig);
       const drvCtx = ValEngine.findDriverContextByTicker(
         evaluated.ticker,
         state.valuation.driverMap,
         state.valuation.driverSignals
       );
       if (drvCtx) {
-        const rr = ValEngine.computeReratingScore(evaluated, drvCtx.strength);
-        return { ...evaluated, driver_context: drvCtx, rerating_score: rr.score, rerating: rr };
+        const rr = ValEngine.computeReratingScore(evaluated, drvCtx.strength, macroSig);
+        const underv = ValEngine.computeUndervaluedMetrics({ ...evaluated, rerating_score: rr.score }, rr.score, macroSig);
+        const exp = ValEngine.computeExplosiveRerating({ ...evaluated, rerating_score: rr.score }, drvCtx, null, macroSig);
+        return { ...evaluated, driver_context: drvCtx, rerating_score: rr.score, rerating: rr, ...underv, ...exp };
       }
       return evaluated;
     });
@@ -1229,6 +1267,13 @@
         : '🛡️ 하드필터 가동 · 통과 종목만 선별';
     }
 
+    const regimeBadge = $('regimeTuningBadge');
+    if (regimeBadge) {
+      const prof = data.regime_profile || ValEngine.getRegimeWeightProfile(state.macro.signal);
+      regimeBadge.textContent = `🎚️ 레짐: ${prof.shortLabel}`;
+      regimeBadge.title = `매크로 신호(${prof.signal}) 연동 가중치: 대장주(드라이버 ${Math.round(prof.leader.driver * 100)}%/체력 ${Math.round(prof.leader.rerating * 100)}%) · 과열패널티 ${prof.leader.overheat_mult}x`;
+    }
+
     const sigBadge = $('driverSignalsBadge');
     if (sigBadge) {
       const srcTag = state.valuation.driverSource === 'local-json' ? 'data/driver_signals.json' : '내장 폴백';
@@ -1287,16 +1332,28 @@
       const confThresh = num(ld.confidence_threshold, ValEngine.DRIVER_CONFIDENCE_THRESHOLD || 65);
       const highPct = Math.round(num(ld.high_52w_ratio, 0.9) * 100);
       const overheatBadge = ld.overheat_penalty > 0
-        ? `<span class="pill pill-red">🔥 과열이격 -${ld.overheat_penalty}점 (${fmtPct(ld.disparity_20d_pct, 1)})</span>`
+        ? `<span class="pill pill-red" title="20일 이격 ${fmtPct(ld.disparity_20d_pct, 1)} · 60일 이격 ${fmtPct(ld.disparity_60d_pct, 1)}">🔥 20/60D 과열 -${ld.overheat_penalty}점</span>`
         : `<span class="pill pill-neutral">신고가 ${highPct}%</span>`;
       const shiftHtml = ld.leader_shift_flag
         ? `<div class="shift-banner">🔄 대장주 교체 시그널 (leader_shift_flag): ${escapeHtml(ld.leader_shift_reason || '2·3위 추세·수급 역전 감지')}</div>`
         : '';
+      const promoHtml = ld.derivative_promotion_flag
+        ? `<div class="promo-banner">🚀 파생주 승격 시그널: ${escapeHtml(ld.promotion_reason)}</div>`
+        : '';
 
       const derivRows = (ld.derivatives || []).slice(0, 3).map((d) => {
-        const dRr = d.rerating || ValEngine.computeReratingScore(d, ld.driver_strength);
+        const dRr = d.rerating || ValEngine.computeReratingScore(d, ld.driver_strength, state.macro.signal);
         const dFb = d.kr_fallback || ValEngine.resolveKrFallbackTier(d.kr_fallback_tier || 3);
         const dTracked = state.targets.some((t) => ValEngine.padTicker(t.ticker) === ValEngine.padTicker(d.ticker));
+        const promoPill = d.promoted_candidate
+          ? '<span class="pill pill-green" style="padding:1px 6px; font-size:9.5px;">🚀 승격후보</span>'
+          : '';
+        const expPill = d.explosive_rerating_flag
+          ? `<span class="pill pill-explosive" style="padding:1px 6px; font-size:9.5px;">⚡ EXPLOSIVE ${d.explosive_rerating_score}</span>`
+          : '';
+        const dilPill = d.dilution_risk
+          ? `<span class="pill pill-red" style="padding:1px 6px; font-size:9.5px;" title="${escapeHtml(d.dilution_reason || '')}">DILUTION_RISK</span>`
+          : '';
         return `
           <div class="deriv-item">
             <div class="deriv-info">
@@ -1304,9 +1361,12 @@
                 <span>${escapeHtml(d.name)}</span>
                 <span style="font-size:10.5px; color:var(--muted); font-weight:700;">${escapeHtml(d.ticker)}</span>
                 <span class="pill ${needsCheck ? 'pill-amber' : 'pill-neutral'}" style="padding:1px 6px; font-size:9.5px;">${needsCheck ? '확인필요' : escapeHtml(d.beta_tag || '파생주')}</span>
+                ${promoPill}
+                ${expPill}
+                ${dilPill}
               </div>
               <div class="deriv-sub">
-                ${escapeHtml(d.role)}${d.lag_days ? ` · 시차 ${escapeHtml(d.lag_days)}` : ''} · 미래체력 <strong class="ok">${dRr.score}점</strong> · ${escapeHtml(dFb.shortLabel)}
+                ${escapeHtml(d.role)}${d.lag_days ? ` · 시차 ${escapeHtml(d.lag_days)}` : ''} · 미래체력 <strong class="ok">${dRr.score}점</strong> · 60D괴리 ${fmtPct(d.ret_60d_gap_vs_leader || 0, 1)}p · ${escapeHtml(dFb.shortLabel)}
               </div>
             </div>
             <div class="deriv-actions">
@@ -1338,6 +1398,7 @@
           </div>
 
           ${shiftHtml}
+          ${promoHtml}
 
           <div class="driver-catalyst">
             ${escapeHtml(ld.driver_catalyst)}
@@ -1413,6 +1474,15 @@
       let list = state.valuation.cards.slice();
       if (state.valuation.valFilter === 'under') {
         list = list.filter((s) => num(s.upside_pct) >= 10);
+      } else if (state.valuation.valFilter === 'explosive') {
+        const mergedMap = new Map();
+        (state.valuation.leaderTop3?.explosive_candidates || []).forEach((c) => mergedMap.set(ValEngine.padTicker(c.ticker), c));
+        list.forEach((c) => {
+          if (c.explosive_rerating_flag && (!c.hard_filter || c.hard_filter.passed)) {
+            mergedMap.set(ValEngine.padTicker(c.ticker), c);
+          }
+        });
+        list = Array.from(mergedMap.values()).sort((a, b) => num(b.explosive_rerating_score) - num(a.explosive_rerating_score));
       }
 
       if (!list.length) {
@@ -1455,6 +1525,12 @@
           const trapBadgeHtml = s.value_trap_warn
             ? `<span class="pill pill-red" title="${escapeHtml(s.value_trap_reason || '저평가 외형 대비 실적 둔화')}">⚠️ VALUE_TRAP_WARN</span>`
             : '';
+          const explosiveBadgeHtml = s.explosive_rerating_flag
+            ? `<span class="pill pill-explosive" title="${escapeHtml((s.explosive_reasons || []).join(' · '))}">🚀 EXPLOSIVE_RERATING ${num(s.explosive_rerating_score)}점</span>`
+            : '';
+          const dilutionBadgeHtml = s.dilution_risk
+            ? `<span class="pill pill-red" title="${escapeHtml(s.dilution_reason || '유증/희석 리스크')}">⚠️ DILUTION_RISK</span>`
+            : '';
           const fairRangeHtml = s.fair_range
             ? `<div class="fair-range-line">
                 <span>적정 레인지 <strong>${fmtKRW(s.fair_range.low)}</strong> ~ <strong class="ok">${fmtKRW(s.fair_range.mid)}</strong> ~ <strong>${fmtKRW(s.fair_range.high)}</strong></span>
@@ -1486,6 +1562,8 @@
                 <span class="pill ${rr.pillClass}">⚡ 미래체력 ${rr.score}점(${rr.grade})</span>
                 <span class="pill ${krFb.pillClass}" title="${escapeHtml(krFb.desc)}">${escapeHtml(krFb.shortLabel)}</span>
                 ${drvBadgeHtml}
+                ${explosiveBadgeHtml}
+                ${dilutionBadgeHtml}
                 ${oneOffBadgeHtml}
                 ${trapBadgeHtml}
               </div>
@@ -1561,13 +1639,16 @@
     if (!container) return;
 
     const mode = state.valuation.sectorFilter;
-    const rawList = (state.valuation.bySector[mode] || [])
+    const sourceArr = mode === 'explosive'
+      ? (state.valuation.leaderTop3?.explosive_candidates || [])
+      : (state.valuation.bySector[mode] || []);
+    const rawList = sourceArr
       .map((r, origIdx) => ({ r, origIdx }))
       .filter(({ r }) => !r.hard_filter || r.hard_filter.passed);
     if (!rawList.length) {
       container.innerHTML = `
         <div class="empty-box" style="padding:20px 14px;">
-          <p style="margin:0;">해당 섹터의 스캔 데이터가 아직 없습니다. <code>python scripts/update_daily_radar.py</code> 실행 후 갱신됩니다.</p>
+          <p style="margin:0;">${mode === 'explosive' ? '현재 병목·규격상향 폭발형 리레이팅 조건을 충족한 후보가 없습니다.' : '해당 섹터의 스캔 데이터가 아직 없습니다. <code>python scripts/update_daily_radar.py</code> 실행 후 갱신됩니다.'}</p>
         </div>
       `;
       return;
@@ -1579,11 +1660,17 @@
     const renderRow = ({ r, origIdx }, rankLabel, isTrap) => {
       const upStr = fmtPct(r.upside_pct, 1);
       const upColor = r.upside_pct >= 15 ? '#34d399' : r.upside_pct >= -10 ? '#fbbf24' : '#f87171';
-      const uScore = num(r.undervalued_score, r.smart_score);
+      const uScore = mode === 'explosive' ? num(r.explosive_rerating_score, r.rerating_score) : num(r.undervalued_score, r.smart_score);
       const scoreCls = isTrap ? 'pill-red' : uScore >= 72 ? 'pill-green' : uScore >= 55 ? 'pill-violet' : 'pill-neutral';
-      const rr = r.rerating || ValEngine.computeReratingScore(r, 55);
+      const rr = r.rerating || ValEngine.computeReratingScore(r, 55, state.macro.signal);
       const krFb = r.kr_fallback || ValEngine.resolveKrFallbackTier(r.kr_fallback_tier || 2);
       const discTxt = r.sector_discount_pct !== undefined ? `섹터할인 ${fmtPct(r.sector_discount_pct, 0)}` : '';
+      const expPill = r.explosive_rerating_flag
+        ? `<span class="pill pill-explosive">🚀 EXPLOSIVE ${num(r.explosive_rerating_score)}</span>`
+        : '';
+      const dilPill = r.dilution_risk
+        ? `<span class="pill pill-red">⚠️ DILUTION_RISK</span>`
+        : '';
       return `
         <div class="saved-item ${isTrap ? 'trap-item' : ''}">
           <div>
@@ -1591,7 +1678,9 @@
               <strong style="color:${isTrap ? '#f87171' : 'var(--accent)'};">${rankLabel}</strong>
               <strong>${escapeHtml(r.name)}</strong>
               <span style="font-size:11px; color:var(--muted);">(${escapeHtml(r.ticker)})</span>
-              <span class="pill ${scoreCls}">저평가 ${uScore}점</span>
+              <span class="pill ${scoreCls}">${mode === 'explosive' ? `병목리레이팅 ${uScore}점` : `저평가 ${uScore}점`}</span>
+              ${expPill}
+              ${dilPill}
               <span class="pill ${rr.pillClass}">⚡ 체력 ${rr.score}</span>
               ${isTrap ? `<span class="pill pill-red" title="${escapeHtml(r.value_trap_reason || '')}">⚠️ VALUE_TRAP_WARN</span>` : ''}
               <span class="pill ${krFb.pillClass}">${escapeHtml(krFb.shortLabel)}</span>
@@ -1599,6 +1688,7 @@
             <div style="font-size:11.5px; color:var(--text-soft); margin-top:4px;">
               현재 ${fmtKRW(r.price)} → 적정 <strong class="ok">${fmtKRW(r.fair_price)}</strong>
               (<span style="color:${upColor}; font-weight:800;">여력 ${upStr}</span>${discTxt ? ` · ${discTxt}` : ''} · ROE ${r.roe}% · ${escapeHtml(r.best_model)})
+              ${mode === 'explosive' && Array.isArray(r.explosive_reasons) && r.explosive_reasons.length ? `<div style="color:#7dd3fc; font-size:10.5px; margin-top:2px;">근거: ${escapeHtml(r.explosive_reasons.join(' · '))}</div>` : ''}
               ${isTrap && r.value_trap_reason ? `<div style="color:#fca5a5; font-size:10.5px; margin-top:2px;">사유: ${escapeHtml(r.value_trap_reason)}</div>` : ''}
             </div>
           </div>
@@ -3000,7 +3090,10 @@
       const action = btn.dataset.scrAction;
       const sec = btn.dataset.sec;
       const idx = Number(btn.dataset.idx);
-      const cand = (state.valuation.bySector[sec] || [])[idx];
+      const pool = sec === 'explosive'
+        ? (state.valuation.leaderTop3?.explosive_candidates || [])
+        : (state.valuation.bySector[sec] || []);
+      const cand = pool[idx];
       if (!cand) return;
 
       if (action === 'add-wl') {
