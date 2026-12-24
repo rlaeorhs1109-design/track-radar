@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1120" />
+  <meta name="theme-color" content="#0c1017" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>추적 레이더 (Track Radar) v1.0</title>
+  <title>추적 레이더 (Track Radar) v2.0</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=1.6.0" />
+  <link rel="stylesheet" href="./styles.css?v=2.0.0" />
 </head>
 <body>
   <header class="app-header">
@@ -20,15 +20,15 @@
         <img src="./icon.svg" alt="Track Radar" class="brand-logo" />
         <div class="brand-text">
           <span>추적 레이더</span>
-          <span class="brand-ver">v1.0</span>
+          <span class="brand-ver">v2.0</span>
         </div>
       </div>
 
       <nav class="desktop-nav" aria-label="주요 탭">
-        <button class="desktop-nav-btn active" data-tab="board">추적 보드</button>
-        <button class="desktop-nav-btn" data-tab="val">적정주가</button>
-        <button class="desktop-nav-btn" data-tab="logs">완료/복기 로그</button>
-        <button class="desktop-nav-btn" data-tab="sync">JSON·자동매매</button>
+        <button class="desktop-nav-btn active" data-tab="val">대장주·적정주가</button>
+        <button class="desktop-nav-btn" data-tab="board">추적 보드</button>
+        <button class="desktop-nav-btn" data-tab="logs">완료/복기</button>
+        <button class="desktop-nav-btn" data-tab="sync">JSON·연동</button>
       </nav>
 
       <div class="header-actions">
@@ -40,7 +40,7 @@
   </header>
 
   <main class="wrap">
-    <!-- Macro Brake Banner (수급 레이더 PRO 유동성 점수·기준일 전용 연동) -->
+    <!-- Macro Brake Banner (슬림 매크로 신호등 바) -->
     <section class="macro-banner signal-BLOCK" id="macroBanner" aria-label="시장 신호등 매크로 브레이크">
       <div class="macro-top">
         <div class="macro-left">
@@ -51,7 +51,7 @@
           </div>
           <div class="macro-info">
             <div class="macro-title-row">
-              <span class="macro-label">수급 레이더 매크로 브레이크</span>
+              <span class="macro-label">매크로 브레이크</span>
               <span class="macro-verdict" id="macroVerdictText">연동 확인 중...</span>
               <span class="pill pill-neutral" id="macroSourceBadge">동기화 중</span>
             </div>
@@ -67,39 +67,198 @@
             <button type="button" class="sig-btn" data-signal="REDUCE">비중 축소</button>
             <button type="button" class="sig-btn" data-signal="BLOCK">매수 보류</button>
           </div>
-          <button type="button" class="btn-chip" id="btnRefreshMacro" title="수급 레이더 다시 불러오기">↻ 연동</button>
+          <button type="button" class="btn-chip" id="btnRefreshMacro" title="수급 레이더 다시 불러오기">↻</button>
         </div>
       </div>
     </section>
 
-    <!-- Paper Trading Toggle Strip -->
-    <section class="paper-strip" id="paperStrip">
-      <div class="paper-toggle-wrap">
-        <label class="switch" aria-label="모의투자 모드 전환">
-          <input type="checkbox" id="paperModeToggle" />
-          <span class="slider"></span>
-        </label>
-        <div>
-          <div class="paper-title">
-            <span>모의투자 (페이퍼 트레이딩)</span>
-            <span class="pill pill-neutral" id="paperStateBadge">OFF · 관측 모드</span>
-          </div>
-          <div class="paper-sub" id="paperSubText">
-            켜면 각 종목 카드에서 가상 진입·청산을 실행하고 완료/복기 로그에 자동 누적합니다.
+    <!-- TAB 1 (DEFAULT): VALUATION & LEADERS FIRST SCREEN -->
+    <section class="tab-pane active" id="tab-val">
+      <div class="card card-compact" id="leaderTop3Card">
+        <div class="card-title">
+          <span>대장주 TOP 3 · 파생주 매칭</span>
+          <div class="meta-chip-row">
+            <span class="pill pill-up" id="hardFilterStatusBadge">하드필터 가동</span>
+            <span class="pill pill-neutral" id="regimeTuningBadge">레짐 튜닝</span>
+            <span class="pill pill-neutral" id="driverSignalsBadge">드라이버 로딩</span>
+            <span class="pill pill-amber" id="driverStaleBadge" style="display:none;">stale_fallback</span>
           </div>
         </div>
+        <div class="filter-scroll seg-bar" id="driverFilterRow" style="margin-bottom:10px;"></div>
+        <div class="leader-top3-grid" id="leaderTop3Container"></div>
       </div>
 
-      <div class="paper-stats" id="paperStats">
-        <div class="mini-stat">시드<strong>1,000만</strong></div>
-        <div class="mini-stat">보유<strong id="psHoldingCount">0건</strong></div>
-        <div class="mini-stat">실현손익<strong id="psRealizedPnl">0%</strong></div>
-        <div class="mini-stat">승률<strong id="psWinRate">-</strong></div>
+      <div class="card card-compact">
+        <div class="card-title">
+          <span>선행 3대 적정주가 · 관심종목</span>
+          <div class="meta-chip-row">
+            <span class="pill pill-neutral" id="wlCountBadge">0종목</span>
+            <span class="pill pill-neutral" id="valSnapshotBadge">로컬 스냅샷</span>
+            <span class="pill pill-amber" id="valStaleBadge" style="display:none;">stale_fallback</span>
+            <button type="button" class="btn-sm primary" id="btnRefreshValLive">↻ 시세</button>
+          </div>
+        </div>
+
+        <div class="seg-toolbar">
+          <div class="seg-tabs" id="valFilterRow" role="tablist" aria-label="정렬 및 필터">
+            <button type="button" class="seg-tab active" data-val-filter="all" data-val-sort="upside">선행 괴리율 순</button>
+            <button type="button" class="seg-tab" data-val-filter="all" data-val-sort="rerating">미래체력 순</button>
+            <button type="button" class="seg-tab" data-val-filter="under" data-val-sort="upside">저평가 ≥10%</button>
+            <button type="button" class="seg-tab" data-val-filter="explosive" data-val-sort="explosive">폭발형 리레이팅</button>
+          </div>
+        </div>
+
+        <div class="chip-wrap" id="watchlistChips" style="margin-top:0; margin-bottom:10px;"></div>
+
+        <div class="val-cards-grid" id="watchlistContainer"></div>
+
+        <details class="mgr-fold">
+          <summary>+ 관심종목 추가 · 목표 PER / watchlist.json 관리</summary>
+          <div class="mgr-box" style="margin-top:8px; margin-bottom:0;">
+            <div class="mgr-grid">
+              <div class="field">
+                <label for="mName">종목명 또는 6자리 코드</label>
+                <input id="mName" type="text" placeholder="예: 삼성전자, 포스코퓨처엠, 353200" />
+              </div>
+              <div class="field">
+                <label for="mTargetPer">목표 PER (비우면 AI 자동)</label>
+                <input id="mTargetPer" type="number" step="0.5" min="0.5" max="150" placeholder="AI 자동" />
+              </div>
+            </div>
+            <div class="auto-hint" id="mAutoPreview">
+              종목명을 입력하면 6자리 코드와 AI 추천 목표 PER이 자동 매칭됩니다.
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-primary" id="btnAddValStock">+ 관심종목 추가 &amp; 선행 적정주가 계산</button>
+              <button type="button" class="btn-secondary" id="btnToggleWlJson">watchlist.json 보기</button>
+            </div>
+            <div id="wlJsonExportBox" style="display:none; margin-top:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                <span style="font-size:11px; color:var(--text-soft); font-weight:700;">data/watchlist.json 복사용</span>
+                <button type="button" class="btn-sm primary" id="btnCopyWlJson">클립보드 복사</button>
+              </div>
+              <pre class="code-box" id="wlJsonExportCode" style="max-height:170px;"></pre>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card card-compact">
+        <div class="card-title">
+          <span>섹터별 AI 선행 저평가 TOP 10</span>
+          <button type="button" class="btn-sm primary" id="btnRefreshScreener">↻ 실시간 반영</button>
+        </div>
+        <div id="screenerSummaryNote" class="sub-caption"></div>
+        <div class="filter-scroll seg-bar" id="sectorFilterRow" style="margin-bottom:10px;">
+          <button type="button" class="filter-btn active" data-sector-filter="all">전체 TOP10</button>
+          <button type="button" class="filter-btn" data-sector-filter="explosive">폭발형 리레이팅</button>
+          <button type="button" class="filter-btn" data-sector-filter="semi">반도체·IT</button>
+          <button type="button" class="filter-btn" data-sector-filter="battery">2차전지</button>
+          <button type="button" class="filter-btn" data-sector-filter="ind">방산·전력·차</button>
+          <button type="button" class="filter-btn" data-sector-filter="fin">금융·배당</button>
+          <button type="button" class="filter-btn" data-sector-filter="bio">바이오·플랫폼</button>
+        </div>
+        <div id="undervaluedScanList"></div>
+      </div>
+
+      <div class="card card-compact">
+        <div class="card-title">
+          <span>즉석 3대 모델 선행 적정주가 계산기</span>
+          <span class="pill pill-neutral">선행(Forward) 단일 기준</span>
+        </div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field full">
+            <label for="cName">종목명 (선택: 코드 함께 입력 가능)</label>
+            <input id="cName" type="text" placeholder="예: 대덕전자" />
+          </div>
+          <div class="field">
+            <label for="cPrice">현재가 (원) *</label>
+            <input id="cPrice" type="number" min="1" step="any" placeholder="85300" />
+          </div>
+          <div class="field">
+            <label for="cBps">주당순자산 BPS (원)</label>
+            <input id="cBps" type="number" min="0" step="any" placeholder="19955" />
+          </div>
+          <div class="field">
+            <label for="cEps">주당순이익 EPS (원)</label>
+            <input id="cEps" type="number" step="any" placeholder="3556" />
+          </div>
+          <div class="field">
+            <label for="cRoe">예상 ROE (%) — 비우면 EPS/BPS 자동</label>
+            <input id="cRoe" type="number" step="0.1" placeholder="자동 산출" />
+          </div>
+          <div class="field">
+            <label for="cTargetPer">적정 목표 PER (배)</label>
+            <input id="cTargetPer" type="number" step="0.5" min="0.5" value="14.5" />
+          </div>
+          <div class="field">
+            <label for="cReq">요구수익률 할인율 (%, 최소 4.0)</label>
+            <input id="cReq" type="number" step="0.5" min="4.0" value="8.5" />
+          </div>
+          <div class="field">
+            <label for="cBiasFactor">괴리율 보정계수 (bias_factor)</label>
+            <input id="cBiasFactor" type="number" step="0.05" min="0.75" max="1.25" value="1.0" />
+          </div>
+          <div class="field">
+            <label for="cSector">업종 가중치 프리셋</label>
+            <select id="cSector">
+              <option value="반도체">반도체·AI·바이오 (PER 중심)</option>
+              <option value="금융">금융·지주·배당 (PBR 중심)</option>
+              <option value="자동차">방산·전력·자동차·2차전지 (균형)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cRevisionTrend">추정치 리비전 (revision_trend)</label>
+            <select id="cRevisionTrend">
+              <option value="보합">보합 (기본 1.00x)</option>
+              <option value="상향">상향 (+8% 선행 반영)</option>
+              <option value="하향">하향 (-10% 보수 반영)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cBacklogMcap">수주잔고/시총 배수 (backlog_to_mcap)</label>
+            <input id="cBacklogMcap" type="number" step="0.1" min="0" max="20" placeholder="선택 (예: 2.0)" />
+          </div>
+          <div class="field full">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text-soft);">
+              <input type="checkbox" id="cOneOffDefense" checked style="width:auto;" />
+              <span>일회성 손익 방어 플래그 자동 탐지·적용 (PER 과다 왜곡 완화)</span>
+            </label>
+          </div>
+        </div>
+        <button type="button" class="btn-primary" id="btnRunQuickCalc">적정주가 즉시 계산 & 메모 저장</button>
+        <div id="calcResult" class="calc-result"></div>
+        <div id="savedCalcs"></div>
       </div>
     </section>
 
-    <!-- TAB 1: TRACK BOARD -->
-    <section class="tab-pane active" id="tab-board">
+    <!-- TAB 2: TRACK BOARD (with Paper Trading Strip integrated) -->
+    <section class="tab-pane" id="tab-board">
+      <section class="paper-strip" id="paperStrip">
+        <div class="paper-toggle-wrap">
+          <label class="switch" aria-label="모의투자 모드 전환">
+            <input type="checkbox" id="paperModeToggle" />
+            <span class="slider"></span>
+          </label>
+          <div>
+            <div class="paper-title">
+              <span>모의투자 (페이퍼 트레이딩)</span>
+              <span class="pill pill-neutral" id="paperStateBadge">OFF · 관측 모드</span>
+            </div>
+            <div class="paper-sub" id="paperSubText">
+              켜면 각 종목 카드에서 가상 진입·청산을 실행하고 완료/복기 로그에 자동 누적합니다.
+            </div>
+          </div>
+        </div>
+
+        <div class="paper-stats" id="paperStats">
+          <div class="mini-stat">시드<strong>1,000만</strong></div>
+          <div class="mini-stat">보유<strong id="psHoldingCount">0건</strong></div>
+          <div class="mini-stat">실현손익<strong id="psRealizedPnl">0%</strong></div>
+          <div class="mini-stat">승률<strong id="psWinRate">-</strong></div>
+        </div>
+      </section>
+
       <div class="kpi-grid" id="boardKpiGrid">
         <div class="kpi-box">
           <div class="kpi-label">활성 추적 타깃</div>
@@ -146,154 +305,6 @@
       </div>
 
       <div class="cards-grid" id="targetCardsGrid"></div>
-    </section>
-
-    <!-- TAB 2: VALUATION ENGINE (드라이버 대장주 TOP 3 · 3대 적정주가 모델 · 섹터 TOP10 · 즉석 계산기) -->
-    <section class="tab-pane" id="tab-val">
-      <div class="card" id="leaderTop3Card">
-        <div class="card-title">
-          <span>🏆 드라이버 기반 대장주 TOP 3 · 파생주 매칭</span>
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span class="pill pill-green" id="hardFilterStatusBadge">🛡️ 하드필터 가동</span>
-            <span class="pill pill-violet" id="regimeTuningBadge">🎚️ 레짐 튜닝</span>
-            <span class="pill pill-blue" id="driverSignalsBadge">드라이버 로딩</span>
-            <span class="pill pill-amber" id="driverStaleBadge" style="display:none;">⚠️ stale_fallback</span>
-          </div>
-        </div>
-        <div class="hf-rule-strip">
-          <span>🛡️ <strong>하드 필터 상시 적용:</strong> 감사거절·한정/관리종목 · 자본잠식(BPS≤0 / 50%↑) · 상폐기준(시총·동전주·4년적자) 자동 배제</span>
-        </div>
-        <div class="filter-scroll" id="driverFilterRow" style="margin-bottom:12px;"></div>
-        <div class="leader-top3-grid" id="leaderTop3Container"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>⚙️ 관심종목 등록 · 6자리 코드 & AI 목표 PER 자동 매칭</span>
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span class="pill pill-violet" id="wlCountBadge">0종목</span>
-            <span class="pill pill-neutral" id="valSnapshotBadge">로컬 스냅샷</span>
-            <span class="pill pill-amber" id="valStaleBadge" style="display:none;">⚠️ stale_fallback</span>
-          </div>
-        </div>
-
-        <div class="mgr-box">
-          <div class="mgr-grid">
-            <div class="field">
-              <label for="mName">종목명 또는 6자리 코드</label>
-              <input id="mName" type="text" placeholder="예: 삼성전자, 포스코퓨처엠, 353200" />
-            </div>
-            <div class="field">
-              <label for="mTargetPer">목표 PER (비우면 AI 자동)</label>
-              <input id="mTargetPer" type="number" step="0.5" min="0.5" max="150" placeholder="AI 자동" />
-            </div>
-          </div>
-          <div class="auto-hint" id="mAutoPreview">
-            종목명을 입력하면 6자리 코드와 AI 추천 목표 PER이 자동 매칭됩니다. (비워두면 AI 자동, 숫자를 적으면 직접 기준 적용)
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn-primary" id="btnAddValStock">+ 관심종목 추가 & 3대 적정주가 계산</button>
-            <button type="button" class="btn-secondary" id="btnToggleWlJson">watchlist.json 보기</button>
-          </div>
-          <div class="chip-wrap" id="watchlistChips"></div>
-          <div id="wlJsonExportBox" style="display:none; margin-top:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-              <span style="font-size:11px; color:var(--text-soft); font-weight:700;">data/watchlist.json 복사용</span>
-              <button type="button" class="btn-sm primary" id="btnCopyWlJson">클립보드 복사</button>
-            </div>
-            <pre class="code-box" id="wlJsonExportCode" style="max-height:170px;"></pre>
-          </div>
-        </div>
-
-        <div class="card-title" style="margin-top:4px;">
-          <span>💎 관심종목 3대 적정주가 (S-RIM · 목표 PER · PBR-ROE)</span>
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <div class="filter-scroll" id="valFilterRow">
-              <button type="button" class="filter-btn active" data-val-filter="all">전체</button>
-              <button type="button" class="filter-btn" data-val-filter="under">저평가만 (≥+10%)</button>
-              <button type="button" class="filter-btn" data-val-filter="explosive">🚀 폭발형 리레이팅 후보</button>
-            </div>
-            <button type="button" class="btn-sm primary" id="btnRefreshValLive">↻ 실시간 시세</button>
-          </div>
-        </div>
-        <div class="val-cards-grid" id="watchlistContainer"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>🧠 섹터별 AI 저평가 TOP 10</span>
-          <button type="button" class="btn-sm primary" id="btnRefreshScreener">⚡ 실시간 시세반영</button>
-        </div>
-        <div id="screenerSummaryNote" style="font-size:12px; color:var(--muted); margin-bottom:10px; line-height:1.5;"></div>
-        <div class="filter-scroll" id="sectorFilterRow" style="margin-bottom:10px;">
-          <button type="button" class="filter-btn active" data-sector-filter="all">전체 TOP10</button>
-          <button type="button" class="filter-btn" data-sector-filter="explosive">🚀 폭발형 리레이팅</button>
-          <button type="button" class="filter-btn" data-sector-filter="semi">반도체·IT</button>
-          <button type="button" class="filter-btn" data-sector-filter="battery">2차전지</button>
-          <button type="button" class="filter-btn" data-sector-filter="ind">방산·전력·차</button>
-          <button type="button" class="filter-btn" data-sector-filter="fin">금융·배당</button>
-          <button type="button" class="filter-btn" data-sector-filter="bio">바이오·플랫폼</button>
-        </div>
-        <div id="undervaluedScanList"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>🧮 즉석 3대 모델 적정주가 계산기</span>
-          <span class="pill pill-blue">S-RIM 45% · PER 35% · PBR 20%</span>
-        </div>
-        <div class="form-grid" style="margin-bottom:10px;">
-          <div class="field full">
-            <label for="cName">종목명 (선택: 코드 함께 입력 가능)</label>
-            <input id="cName" type="text" placeholder="예: 대덕전자" />
-          </div>
-          <div class="field">
-            <label for="cPrice">현재가 (원) *</label>
-            <input id="cPrice" type="number" min="1" step="any" placeholder="85300" />
-          </div>
-          <div class="field">
-            <label for="cBps">주당순자산 BPS (원)</label>
-            <input id="cBps" type="number" min="0" step="any" placeholder="19955" />
-          </div>
-          <div class="field">
-            <label for="cEps">주당순이익 EPS (원)</label>
-            <input id="cEps" type="number" step="any" placeholder="3556" />
-          </div>
-          <div class="field">
-            <label for="cRoe">예상 ROE (%) — 비우면 EPS/BPS 자동</label>
-            <input id="cRoe" type="number" step="0.1" placeholder="자동 산출" />
-          </div>
-          <div class="field">
-            <label for="cTargetPer">적정 목표 PER (배)</label>
-            <input id="cTargetPer" type="number" step="0.5" min="0.5" value="14.5" />
-          </div>
-          <div class="field">
-            <label for="cReq">요구수익률 할인율 (%, 최소 4.0)</label>
-            <input id="cReq" type="number" step="0.5" min="4.0" value="8.5" />
-          </div>
-          <div class="field">
-            <label for="cBiasFactor">괴리율 보정계수 (bias_factor)</label>
-            <input id="cBiasFactor" type="number" step="0.05" min="0.75" max="1.25" value="1.0" />
-          </div>
-          <div class="field">
-            <label for="cSector">업종 가중치 프리셋</label>
-            <select id="cSector">
-              <option value="반도체">반도체·AI·바이오 (PER 중심)</option>
-              <option value="금융">금융·지주·배당 (PBR 중심)</option>
-              <option value="자동차">방산·전력·자동차·2차전지 (균형)</option>
-            </select>
-          </div>
-          <div class="field full">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text-soft);">
-              <input type="checkbox" id="cOneOffDefense" checked style="width:auto;" />
-              <span>일회성 손익 방어 플래그 자동 탐지·적용 (PER 과다 왜곡 완화)</span>
-            </label>
-          </div>
-        </div>
-        <button type="button" class="btn-primary" id="btnRunQuickCalc">적정주가 즉시 계산 & 메모 저장</button>
-        <div id="calcResult" class="calc-result"></div>
-        <div id="savedCalcs"></div>
-      </div>
     </section>
 
     <!-- TAB 3: REVIEW LOGS -->
@@ -416,13 +427,13 @@
 
   <!-- Mobile Bottom Navigation -->
   <nav class="bottom-nav" aria-label="모바일 하단 메뉴">
-    <button type="button" class="nav-btn active" data-tab="board">
+    <button type="button" class="nav-btn active" data-tab="val">
+      <span class="ico">💎</span>
+      <span>대장주·적정</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="board">
       <span class="ico">🎯</span>
       <span>추적 보드</span>
-    </button>
-    <button type="button" class="nav-btn" data-tab="val">
-      <span class="ico">💎</span>
-      <span>적정주가</span>
     </button>
     <button type="button" class="nav-btn" data-tab="logs">
       <span class="ico">📒</span>
@@ -456,7 +467,7 @@
         <div class="modal-val-panel" id="modalValPanel">
           <div class="modal-val-head">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <strong style="font-size:12px;">💎 3대 모델 적정주가 · 안전마진 참고</strong>
+              <strong style="font-size:12px;">💎 3대 모델 선행 적정주가 · 상승여력 참고</strong>
               <span class="pill pill-neutral" id="mvGradeBadge">미연동</span>
             </div>
             <button type="button" class="btn-sm" id="btnToggleInlineValCalc" style="padding:3px 8px; font-size:10.5px;">재무 수치 직접 입력</button>
@@ -475,13 +486,13 @@
               <div class="mv-val" id="mvPbr">-</div>
             </div>
             <div class="mv-tile">
-              <div class="mv-lbl">적정가 · 마진</div>
+              <div class="mv-lbl">선행 적정 · 여력</div>
               <div class="mv-val ok" id="mvFairMargin">-</div>
             </div>
           </div>
           <div class="modal-val-actions">
-            <button type="button" class="btn-sm primary" id="btnApplyFairTo20d" style="padding:4px 8px; font-size:10.5px;">적정가 → 20D예상가</button>
-            <button type="button" class="btn-sm success" id="btnApplyFairToTp" style="padding:4px 8px; font-size:10.5px;">적정가 → 익절가</button>
+            <button type="button" class="btn-sm primary" id="btnApplyFairTo20d" style="padding:4px 8px; font-size:10.5px;">선행가 → 20D예상가</button>
+            <button type="button" class="btn-sm success" id="btnApplyFairToTp" style="padding:4px 8px; font-size:10.5px;">선행가 → 익절가</button>
             <button type="button" class="btn-sm" id="btnApplyFairAutoPlan" style="padding:4px 8px; font-size:10.5px;">진입·손절·익절 자동제안</button>
           </div>
           <div class="modal-inline-calc" id="modalInlineCalcBox" style="display:none;">
@@ -736,7 +747,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=1.6.0"></script>
-  <script src="./app.js?v=1.6.0"></script>
+  <script src="./valuation.js?v=2.0.0"></script>
+  <script src="./app.js?v=2.0.0"></script>
 </body>
 </html>

@@ -58,14 +58,14 @@
 
   // 드라이버 대장주·파생주 오프라인/초기 스냅샷 보조 프로파일 (valuation_data.json에 있으면 우선 반영)
   const BUILTIN_DRIVER_PROFILES = {
-    '267260': { ticker: '267260', name: 'HD현대일렉트릭', sector: '전력기기', price: 382000, chg_pct: 1.86, eps: 16800, bps: 51200, per: 22.7, pbr: 7.46, div: 0.7, roe: 32.8, target_per: 25.0, best_model: '목표 PER', model_backtest_hit: 71.2, high_52w: 396000, ma20_price: 332000, ma60_price: 306000, ret_60d_pct: 24.8, rev_accel_pct: 26.5, opm_improve_pp: 4.8, turnover_surge_flag: true },
-    '298040': { ticker: '298040', name: '효성중공업', sector: '전력기기', price: 448000, chg_pct: 1.35, eps: 24500, bps: 168000, per: 18.3, pbr: 2.67, div: 0.9, roe: 14.6, target_per: 21.0, best_model: 'S-RIM', model_backtest_hit: 66.5, high_52w: 472000, ma20_price: 425000, ma60_price: 405000, ret_60d_pct: 12.6, rev_accel_pct: 14.2, opm_improve_pp: 2.3, turnover_surge_flag: false },
-    '010120': { ticker: '010120', name: 'LS ELECTRIC', sector: '전력기기', price: 174500, chg_pct: 0.92, eps: 10200, bps: 66500, per: 17.1, pbr: 2.62, div: 1.5, roe: 15.3, target_per: 18.5, best_model: 'S-RIM', model_backtest_hit: 64.0, high_52w: 192000, ma20_price: 168000, ma60_price: 162000, ret_60d_pct: 8.5, rev_accel_pct: 18.4, opm_improve_pp: 2.6, turnover_surge_flag: true },
-    '034020': { ticker: '034020', name: '두산에너빌리티', sector: '원전/에너지', price: 21800, chg_pct: 1.16, eps: 780, bps: 12100, per: 27.9, pbr: 1.80, div: 0.0, roe: 6.4, target_per: 22.0, best_model: 'PBR-ROE', model_backtest_hit: 58.0, high_52w: 24500, ma20_price: 20900, ma60_price: 20100, ret_60d_pct: 9.0, rev_accel_pct: 6.2, opm_improve_pp: 0.9, turnover_surge_flag: false },
-    '012450': { ticker: '012450', name: '한화에어로스페이스', sector: '방산/우주', price: 368000, chg_pct: 2.08, eps: 19200, bps: 96500, per: 19.2, pbr: 3.81, div: 0.6, roe: 19.9, target_per: 22.5, best_model: '목표 PER', model_backtest_hit: 72.4, high_52w: 382000, ma20_price: 342000, ma60_price: 318000, ret_60d_pct: 19.5, rev_accel_pct: 28.0, opm_improve_pp: 3.9, turnover_surge_flag: true },
-    '064350': { ticker: '064350', name: '현대로템', sector: '방산/철도', price: 61500, chg_pct: 1.65, eps: 3550, bps: 18900, per: 17.3, pbr: 3.25, div: 0.5, roe: 18.8, target_per: 20.0, best_model: '목표 PER', model_backtest_hit: 68.8, high_52w: 65000, ma20_price: 58200, ma60_price: 54500, ret_60d_pct: 14.2, rev_accel_pct: 21.5, opm_improve_pp: 3.4, turnover_surge_flag: false },
-    '079550': { ticker: '079550', name: 'LIG넥스원', sector: '방산/유도무기', price: 234000, chg_pct: 1.12, eps: 12400, bps: 58500, per: 18.9, pbr: 4.00, div: 0.9, roe: 21.2, target_per: 21.5, best_model: '목표 PER', model_backtest_hit: 67.5, high_52w: 256000, ma20_price: 224000, ma60_price: 216000, ret_60d_pct: 7.8, rev_accel_pct: 19.2, opm_improve_pp: 2.8, turnover_surge_flag: true },
-    '047810': { ticker: '047810', name: '한국항공우주', sector: '방산/항공우주', price: 58900, chg_pct: 0.68, eps: 3150, bps: 21400, per: 18.7, pbr: 2.75, div: 1.0, roe: 14.7, target_per: 20.5, best_model: 'S-RIM', model_backtest_hit: 63.2, high_52w: 64200, ma20_price: 57200, ma60_price: 56000, ret_60d_pct: 4.5, rev_accel_pct: 11.4, opm_improve_pp: 1.5, turnover_surge_flag: false },
+    '267260': { ticker: '267260', name: 'HD현대일렉트릭', sector: '전력기기', price: 382000, chg_pct: 1.86, eps: 16800, bps: 51200, per: 22.7, pbr: 7.46, div: 0.7, roe: 32.8, target_per: 25.0, best_model: '목표 PER', model_backtest_hit: 71.2, high_52w: 396000, ma20_price: 332000, ma60_price: 306000, ret_60d_pct: 24.8, rev_accel_pct: 26.5, opm_improve_pp: 4.8, turnover_surge_flag: true, backlog_to_mcap: 1.85 },
+    '298040': { ticker: '298040', name: '효성중공업', sector: '전력기기', price: 448000, chg_pct: 1.35, eps: 24500, bps: 168000, per: 18.3, pbr: 2.67, div: 0.9, roe: 14.6, target_per: 21.0, best_model: 'S-RIM', model_backtest_hit: 66.5, high_52w: 472000, ma20_price: 425000, ma60_price: 405000, ret_60d_pct: 12.6, rev_accel_pct: 14.2, opm_improve_pp: 2.3, turnover_surge_flag: false, backlog_to_mcap: 1.45 },
+    '010120': { ticker: '010120', name: 'LS ELECTRIC', sector: '전력기기', price: 174500, chg_pct: 0.92, eps: 10200, bps: 66500, per: 17.1, pbr: 2.62, div: 1.5, roe: 15.3, target_per: 18.5, best_model: 'S-RIM', model_backtest_hit: 64.0, high_52w: 192000, ma20_price: 168000, ma60_price: 162000, ret_60d_pct: 8.5, rev_accel_pct: 18.4, opm_improve_pp: 2.6, turnover_surge_flag: true, backlog_to_mcap: 1.25 },
+    '034020': { ticker: '034020', name: '두산에너빌리티', sector: '원전/에너지', price: 21800, chg_pct: 1.16, eps: 780, bps: 12100, per: 27.9, pbr: 1.80, div: 0.0, roe: 6.4, target_per: 22.0, best_model: 'PBR-ROE', model_backtest_hit: 58.0, high_52w: 24500, ma20_price: 20900, ma60_price: 20100, ret_60d_pct: 9.0, rev_accel_pct: 6.2, opm_improve_pp: 0.9, turnover_surge_flag: false, backlog_to_mcap: 1.35 },
+    '012450': { ticker: '012450', name: '한화에어로스페이스', sector: '방산/우주', price: 368000, chg_pct: 2.08, eps: 19200, bps: 96500, per: 19.2, pbr: 3.81, div: 0.6, roe: 19.9, target_per: 22.5, best_model: '목표 PER', model_backtest_hit: 72.4, high_52w: 382000, ma20_price: 342000, ma60_price: 318000, ret_60d_pct: 19.5, rev_accel_pct: 28.0, opm_improve_pp: 3.9, turnover_surge_flag: true, backlog_to_mcap: 2.10 },
+    '064350': { ticker: '064350', name: '현대로템', sector: '방산/철도', price: 61500, chg_pct: 1.65, eps: 3550, bps: 18900, per: 17.3, pbr: 3.25, div: 0.5, roe: 18.8, target_per: 20.0, best_model: '목표 PER', model_backtest_hit: 68.8, high_52w: 65000, ma20_price: 58200, ma60_price: 54500, ret_60d_pct: 14.2, rev_accel_pct: 21.5, opm_improve_pp: 3.4, turnover_surge_flag: false, backlog_to_mcap: 2.40 },
+    '079550': { ticker: '079550', name: 'LIG넥스원', sector: '방산/유도무기', price: 234000, chg_pct: 1.12, eps: 12400, bps: 58500, per: 18.9, pbr: 4.00, div: 0.9, roe: 21.2, target_per: 21.5, best_model: '목표 PER', model_backtest_hit: 67.5, high_52w: 256000, ma20_price: 224000, ma60_price: 216000, ret_60d_pct: 7.8, rev_accel_pct: 19.2, opm_improve_pp: 2.8, turnover_surge_flag: true, backlog_to_mcap: 2.65 },
+    '047810': { ticker: '047810', name: '한국항공우주', sector: '방산/항공우주', price: 58900, chg_pct: 0.68, eps: 3150, bps: 21400, per: 18.7, pbr: 2.75, div: 1.0, roe: 14.7, target_per: 20.5, best_model: 'S-RIM', model_backtest_hit: 63.2, high_52w: 64200, ma20_price: 57200, ma60_price: 56000, ret_60d_pct: 4.5, rev_accel_pct: 11.4, opm_improve_pp: 1.5, turnover_surge_flag: false, backlog_to_mcap: 3.10 },
     '042700': { ticker: '042700', name: '한미반도체', sector: 'HBM장비', price: 112500, chg_pct: 2.45, eps: 4250, bps: 11200, per: 26.5, pbr: 10.04, div: 0.6, roe: 32.0, target_per: 30.0, best_model: '목표 PER', model_backtest_hit: 69.0, high_52w: 132000, ma20_price: 105500, ma60_price: 101000, ret_60d_pct: 10.2, rev_accel_pct: 34.5, opm_improve_pp: 6.2, turnover_surge_flag: true },
     '007660': { ticker: '007660', name: '이수페타시스', sector: 'AI기판', price: 42800, chg_pct: 1.90, eps: 1920, bps: 6950, per: 22.3, pbr: 6.16, div: 0.5, roe: 27.6, target_per: 25.0, best_model: '목표 PER', model_backtest_hit: 67.2, high_52w: 49500, ma20_price: 40600, ma60_price: 39200, ret_60d_pct: 8.8, rev_accel_pct: 27.0, opm_improve_pp: 4.1, turnover_surge_flag: true },
     '058470': { ticker: '058470', name: '리노공업', sector: '반도체소부장', price: 214000, chg_pct: 1.18, eps: 9600, bps: 44800, per: 22.3, pbr: 4.78, div: 1.5, roe: 21.4, target_per: 24.5, best_model: 'S-RIM', model_backtest_hit: 68.4, high_52w: 242000, ma20_price: 206000, ma60_price: 202000, ret_60d_pct: 6.4, rev_accel_pct: 15.6, opm_improve_pp: 2.2, turnover_surge_flag: false },
@@ -216,7 +216,8 @@
       shortLabel: 'ALLOW 공격추세',
       leader: { driver: 0.42, rerating: 0.32, smart: 0.26, overheat_mult: 1.0 },
       rerating: { roe: 0.32, upside: 0.30, driver: 0.25, trust: 0.13 },
-      undervalued: { upside: 0.44, discount: 0.22, rerating: 0.34 }
+      undervalued: { upside: 0.44, discount: 0.22, rerating: 0.34 },
+      explosive: { min_score: 70, dilution_cap: 48 }
     },
     REDUCE: {
       signal: 'REDUCE',
@@ -224,7 +225,8 @@
       shortLabel: 'REDUCE 균형방어',
       leader: { driver: 0.34, rerating: 0.36, smart: 0.30, overheat_mult: 1.25 },
       rerating: { roe: 0.36, upside: 0.26, driver: 0.18, trust: 0.20 },
-      undervalued: { upside: 0.36, discount: 0.28, rerating: 0.36 }
+      undervalued: { upside: 0.36, discount: 0.28, rerating: 0.36 },
+      explosive: { min_score: 73, dilution_cap: 44 }
     },
     BLOCK: {
       signal: 'BLOCK',
@@ -232,7 +234,8 @@
       shortLabel: 'BLOCK 고방어',
       leader: { driver: 0.26, rerating: 0.38, smart: 0.36, overheat_mult: 1.50 },
       rerating: { roe: 0.40, upside: 0.22, driver: 0.12, trust: 0.26 },
-      undervalued: { upside: 0.30, discount: 0.32, rerating: 0.38 }
+      undervalued: { upside: 0.30, discount: 0.32, rerating: 0.38 },
+      explosive: { min_score: 76, dilution_cap: 40 }
     }
   };
 
@@ -263,6 +266,19 @@
     KR_1_CONSENSUS: 1,
     KR_2_SNAPSHOT: 2,
     KR_3_FALLBACK: 3
+  };
+
+  const FORWARD_BASIS_META = {
+    CONSENSUS: { code: 'CONSENSUS', shortLabel: 'CONSENSUS · 컨센서스', pillClass: 'pill-green' },
+    BACKLOG_BOOST: { code: 'BACKLOG_BOOST', shortLabel: 'BACKLOG_BOOST · 수주잔고', pillClass: 'pill-violet' },
+    TREND_PROXY: { code: 'TREND_PROXY', shortLabel: 'TREND_PROXY · 추세60%', pillClass: 'pill-blue' },
+    FALLBACK: { code: 'FALLBACK', shortLabel: 'FALLBACK · 보수폴백', pillClass: 'pill-neutral' }
+  };
+
+  const REVISION_TREND_META = {
+    UP: { code: 'UP', label: '추정치 상향 ▲', shortLabel: '상향 ▲', mult: 1.07, pillClass: 'pill-green' },
+    FLAT: { code: 'FLAT', label: '추정치 보합 ─', shortLabel: '보합 ─', mult: 1.00, pillClass: 'pill-neutral' },
+    DOWN: { code: 'DOWN', label: '추정치 하향 ▼', shortLabel: '하향 ▼', mult: 0.92, pillClass: 'pill-red' }
   };
 
   // 오프라인/CORS 환경에서도 기본 5종목이 즉시 계산되도록 보장하는 내장 기준 스냅샷
@@ -310,6 +326,7 @@
   ];
 
   function toNum(v, fallback = 0) {
+    if (v === undefined || v === null || (typeof v === 'string' && v.trim() === '')) return fallback;
     const n = Number(v);
     return Number.isFinite(n) ? n : fallback;
   }
@@ -326,10 +343,10 @@
 
   function classifySectorKey(name = '', sectorText = '') {
     const txt = `${name} ${sectorText}`.toLowerCase();
-    if (/반도체|하이닉스|삼성전자|기판|pcb|소부장|한미반도체|리노공업|이수페타시스|파두|대덕전자|hbm|메모리/.test(txt)) return 'semi';
-    if (/배터리|2차전지|양극재|음극재|전해액|에코프로|포스코퓨처엠|lg에너지솔루션|엘앤에프|리튬|소재/.test(txt)) return 'battery';
-    if (/방산|전력|변압기|전선|원전|자동차|기아|현대차|한화에어로|현대로템|electric|일렉트릭|중공업|에너빌리티|조선|항공우주|넥스원/.test(txt)) return 'ind';
-    if (/금융|은행|증권|보험|지주|kb금융|신한|하나금융|밸류업/.test(txt)) return 'fin';
+    if (['반도체','하이닉스','삼성전자','기판','pcb','소부장','한미반도체','리노공업','이수페타시스','파두','대덕전자','hbm','메모리','db하이텍','테크윙','주성'].some((k) => txt.includes(k))) return 'semi';
+    if (['배터리','2차전지','양극재','음극재','전해액','에코프로','포스코퓨처엠','lg에너지솔루션','엘앤에프','리튬','소재','코스모신소재','화학'].some((k) => txt.includes(k))) return 'battery';
+    if (['방산','전력','변압기','전선','원전','자동차','기아','현대차','한화에어로','현대로템','electric','일렉트릭','중공업','에너빌리티','조선','항공우주','넥스원','한화에어로스페이스','ls electric','hd현대일렉트릭','효성중공업','두산에너빌리티','hd한국조선해양','한화오션','해운'].some((k) => txt.includes(k))) return 'ind';
+    if (['금융','은행','증권','보험','지주','kb금융','신한','하나금융','밸류업','신한지주','하나금융지주','우리금융지주','메리츠금융지주','기업은행','삼성생명','삼성화재'].some((k) => txt.includes(k))) return 'fin';
     return 'bio';
   }
 
@@ -511,6 +528,178 @@
   }
 
   /**
+   * (4) 선행성(Forward) 적정주가 산출:
+   * - forward_roe_1y / forward_eps_growth_2y (컨센서스 우선, 없으면 최근 분기 추세 보수적 60% 할인 폴백)
+   * - revision_trend ("UP" | "FLAT" | "DOWN") 최근 추정치 방향 가중치
+   * - backlog_to_mcap (수주잔고/시총 비율, 없으면 null 폴백)
+   * - forward_basis ("CONSENSUS" | "TREND_PROXY" | "BACKLOG_BOOST" | "FALLBACK")
+   */
+  function computeForwardValuation(stock, trailingCalc = null, reqPct = DEFAULT_REQ_RETURN_PCT) {
+    const s = stock || {};
+    const price = Math.max(1, toNum(s.price, 1));
+    const eps = toNum(s.eps, 0);
+    const bps = Math.max(0, toNum(s.bps, 0));
+    const rawTrailingRoe = s.roe;
+    const trailingRoeInput = rawTrailingRoe !== undefined && rawTrailingRoe !== null
+      && Number.isFinite(Number(rawTrailingRoe)) && Number(rawTrailingRoe) > 0
+      ? Number(rawTrailingRoe)
+      : null;
+    const trailingRoe = trailingRoeInput !== null
+      ? trailingRoeInput
+      : (bps > 0 ? clamp((eps / bps) * 100, -20, 35) : 8.0);
+    const targetPer = Math.max(1, toNum(s.target_per, 12));
+    const trailingFair = Math.max(
+      1,
+      toNum(trailingCalc?.fair_price ?? s.fair_price, price)
+    );
+    const wtObj = s.weights_pct || trailingCalc?.weights_used_pct || { srim: 45, per: 35, pbr: 20 };
+    const weights = [
+      toNum(wtObj.srim, 45) / 100,
+      toNum(wtObj.per, 35) / 100,
+      toNum(wtObj.pbr, 20) / 100
+    ];
+    const biasFactor = Number(clamp(toNum(s.bias_factor ?? trailingCalc?.bias_factor, 1.0), 0.75, 1.25).toFixed(3));
+
+    // 1) 컨센서스 vs 최근 추세(보수적 60% 할인) vs 폴백
+    const rawConsRoe = s.consensus_roe_1y ?? s.forward_roe_1y_consensus;
+    const rawConsEpsG = s.consensus_eps_growth_2y ?? s.forward_eps_growth_2y_consensus;
+    const hasConsensusRoe = rawConsRoe !== undefined && rawConsRoe !== null && Number.isFinite(Number(rawConsRoe));
+    const hasConsensusEpsG = rawConsEpsG !== undefined && rawConsEpsG !== null && Number.isFinite(Number(rawConsEpsG));
+    const hasConsensus = hasConsensusRoe || hasConsensusEpsG;
+
+    const hasRevAccel = s.rev_accel_pct !== undefined && s.rev_accel_pct !== null && Number.isFinite(Number(s.rev_accel_pct));
+    const hasOpmImp = s.opm_improve_pp !== undefined && s.opm_improve_pp !== null && Number.isFinite(Number(s.opm_improve_pp));
+    const hasEpsG = s.eps_growth_pct !== undefined && s.eps_growth_pct !== null && Number.isFinite(Number(s.eps_growth_pct));
+    const hasTrendProxy = hasRevAccel || hasOpmImp || hasEpsG;
+
+    const revAccel = hasRevAccel ? Number(s.rev_accel_pct) : 0;
+    const opmImp = hasOpmImp ? Number(s.opm_improve_pp) : 0;
+    const epsG = hasEpsG ? Number(s.eps_growth_pct) : null;
+
+    let forwardRoe1y;
+    if (hasConsensusRoe) {
+      forwardRoe1y = clamp(Number(rawConsRoe), -20, 45);
+    } else if (hasTrendProxy) {
+      const trendRoeDelta = (opmImp * 0.6 + revAccel * 0.08) * 0.60;
+      const baseRoe = Math.min(trailingRoe, 38);
+      forwardRoe1y = clamp(baseRoe + trendRoeDelta, -20, 42);
+    } else {
+      forwardRoe1y = clamp(trailingRoe, -20, 35);
+    }
+    forwardRoe1y = Number(forwardRoe1y.toFixed(1));
+
+    let forwardEpsGrowth2y;
+    if (hasConsensusEpsG) {
+      forwardEpsGrowth2y = clamp(Number(rawConsEpsG), -40, 80);
+    } else if (hasTrendProxy) {
+      const rawTrendGrowth = epsG !== null ? epsG : (revAccel * 0.85 + opmImp * 2.5);
+      forwardEpsGrowth2y = clamp(rawTrendGrowth * 0.60, -35, 55);
+    } else {
+      forwardEpsGrowth2y = trailingRoe > DEFAULT_REQ_RETURN_PCT
+        ? clamp((trailingRoe - DEFAULT_REQ_RETURN_PCT) * 0.35, -15, 18)
+        : 0.0;
+    }
+    forwardEpsGrowth2y = Number(forwardEpsGrowth2y.toFixed(1));
+
+    // 2) revision_trend ("UP" | "FLAT" | "DOWN") 및 방향 가중치
+    const explicitRev = String(s.revision_trend || '').trim().toUpperCase();
+    let revisionTrend = 'FLAT';
+    if (explicitRev === 'UP' || explicitRev === 'FLAT' || explicitRev === 'DOWN') {
+      revisionTrend = explicitRev;
+    } else if (
+      forwardEpsGrowth2y >= 8.0
+      || (hasRevAccel && revAccel >= 10.0 && opmImp >= 1.5)
+      || (forwardRoe1y > trailingRoe + 1.5)
+    ) {
+      revisionTrend = 'UP';
+    } else if (
+      forwardEpsGrowth2y <= -6.0
+      || (hasRevAccel && revAccel <= -5.0)
+      || (hasOpmImp && opmImp <= -1.0)
+      || (forwardRoe1y < trailingRoe - 1.5)
+    ) {
+      revisionTrend = 'DOWN';
+    }
+    const revMeta = REVISION_TREND_META[revisionTrend] || REVISION_TREND_META.FLAT;
+
+    // 3) backlog_to_mcap (수주잔고/시총 비율, 없으면 null 폴백)
+    const rawBacklog = s.backlog_to_mcap;
+    const backlogToMcap = (rawBacklog !== undefined && rawBacklog !== null && Number.isFinite(Number(rawBacklog)) && Number(rawBacklog) >= 0)
+      ? Number(Number(rawBacklog).toFixed(2))
+      : null;
+    const backlogBoostActive = backlogToMcap !== null && backlogToMcap >= 1.2;
+    const backlogMult = backlogBoostActive
+      ? Number((1 + clamp((backlogToMcap - 1.0) * 0.06, 0.03, 0.14)).toFixed(4))
+      : 1.0;
+
+    // 4) forward_basis 배지 결정
+    let forwardBasis = 'FALLBACK';
+    if (hasConsensus) {
+      forwardBasis = 'CONSENSUS';
+    } else if (backlogBoostActive) {
+      forwardBasis = 'BACKLOG_BOOST';
+    } else if (hasTrendProxy) {
+      forwardBasis = 'TREND_PROXY';
+    }
+    const basisMeta = FORWARD_BASIS_META[forwardBasis] || FORWARD_BASIS_META.FALLBACK;
+
+    // 5) 선행 3대 모델 적정주가 산출
+    const fwdEps = eps > 0
+      ? eps * (1 + clamp(forwardEpsGrowth2y, -35, 60) / 100 * 0.65)
+      : 0;
+    const fwdBps = bps > 0
+      ? bps * (1 + clamp(forwardRoe1y, -15, 35) / 100 * 0.70)
+      : 0;
+
+    let rawForwardFair = 0;
+    if (fwdEps > 0 || fwdBps > 0) {
+      const fwdCalc = computeFairPriceClient(
+        price,
+        fwdEps,
+        fwdBps,
+        forwardRoe1y,
+        targetPer,
+        reqPct,
+        weights,
+        {
+          biasFactor: 1.0,
+          oneOffDefense: true,
+          oneOffProfitFlag: Boolean(s.one_off_profit_flag),
+          sector: s.sector || '',
+          preserveExactWeights: true
+        }
+      );
+      rawForwardFair = fwdCalc.fair_price;
+    } else {
+      rawForwardFair = trailingFair;
+    }
+
+    const forwardFairValue = Math.max(
+      0,
+      Math.round((rawForwardFair * revMeta.mult * backlogMult * biasFactor) / 10) * 10
+    );
+    const forwardUpsidePct = price > 0
+      ? Number((((forwardFairValue / price) - 1) * 100).toFixed(1))
+      : 0;
+    const forwardVsTrailingGapPct = trailingFair > 0
+      ? Number((((forwardFairValue / trailingFair) - 1) * 100).toFixed(1))
+      : 0;
+
+    return {
+      forward_fair_value: forwardFairValue,
+      forward_upside_pct: forwardUpsidePct,
+      forward_vs_trailing_gap_pct: forwardVsTrailingGapPct,
+      forward_roe_1y: forwardRoe1y,
+      forward_eps_growth_2y: forwardEpsGrowth2y,
+      revision_trend: revisionTrend,
+      revision_trend_meta: revMeta,
+      backlog_to_mcap: backlogToMcap,
+      forward_basis: forwardBasis,
+      forward_basis_meta: basisMeta
+    };
+  }
+
+  /**
    * README 3-6 섹터 TOP 10 smart_score (5~99점)
    */
   function computeSmartScore(upsidePct, roePct, hitRate = 60) {
@@ -544,7 +733,8 @@
     }
 
     const bps = s.bps !== undefined && s.bps !== null && s.bps !== '' ? Number(s.bps) : NaN;
-    const impairPct = Number(s.capital_impairment_pct);
+    const impairRaw = s.capital_impairment_pct;
+    const impairPct = impairRaw !== undefined && impairRaw !== null && impairRaw !== '' ? Number(impairRaw) : NaN;
     if ((Number.isFinite(bps) && bps <= 0) || (Number.isFinite(impairPct) && impairPct >= 50) || s.capital_impaired === true) {
       capitalOk = false;
       reasons.push(
@@ -575,8 +765,10 @@
         reasons.push(`상폐기준(시총 ${Math.round(capEok)}억 < ${capFloor}억)`);
       } else if (Number.isFinite(lossYears) && lossYears >= 4) {
         reasons.push(`상폐기준(${lossYears}년 연속 영업적자)`);
-      } else {
+      } else if (/정리매매|상장폐지|투자주의환기/.test(nameStr)) {
         reasons.push('상폐기준(정리매매/환기종목)');
+      } else {
+        reasons.push('상폐기준(상폐위험 신호)');
       }
     }
 
@@ -832,7 +1024,8 @@
       sector_discount_pct: sectorDiscountPct,
       undervalued_score: undervaluedScore,
       value_trap_warn: valueTrapWarn,
-      value_trap_reason: valueTrapReason
+      value_trap_reason: valueTrapReason,
+      regime_signal: getRegimeWeightProfile(macroSignal).signal
     };
   }
 
@@ -940,14 +1133,16 @@
       else dilutionReason = '유증·희석 리스크 경고';
     }
 
+    const regimeProf = getRegimeWeightProfile(macroSignal);
+    const expCfg = regimeProf.explosive || { min_score: 70, dilution_cap: 48 };
     let score = Math.round(clamp(bottleneckPts + revPts + opmPts + catchupPts + surgePts + healthPts, 0, 99));
     if (hf.excluded) {
       score = Math.min(score, 15);
     } else if (dilutionRisk) {
-      score = Math.min(score, 48);
+      score = Math.min(score, expCfg.dilution_cap);
     }
 
-    const qualified = Boolean(hf.passed && !dilutionRisk && bottleneckMatched && score >= 70);
+    const qualified = Boolean(hf.passed && !dilutionRisk && bottleneckMatched && score >= expCfg.min_score);
     const reasons = [];
     if (bottleneckMatched) reasons.push(`병목태그(${ctx.bottleneck_tag || tags[0]})`);
     if (revAccel >= 10 && opmImprove >= 1.5) reasons.push(`매출+${revAccel}%·OPM+${opmImprove}%p`);
@@ -958,6 +1153,8 @@
     return {
       explosive_rerating_score: score,
       explosive_rerating_flag: qualified,
+      explosive_min_score: expCfg.min_score,
+      regime_signal: regimeProf.signal,
       bottleneck_matched: bottleneckMatched,
       matched_bottleneck_tags: tags,
       rev_accel_pct: revAccel,
@@ -1311,7 +1508,7 @@
   /**
    * 로컬 정적 스냅샷(./data/valuation_data.json) 로드 -> 실패 시 내장 기준 스냅샷 폴백
    */
-  async function loadLocalValuationSnapshot() {
+  async function loadLocalValuationSnapshot(macroSignal = 'ALLOW') {
     const fetched = await fetchJsonSafe(`./data/valuation_data.json?t=${Date.now()}`, 3500);
     if (fetched && fetched.valuation && Array.isArray(fetched.valuation.stocks)) {
       const taggedStocks = fetched.valuation.stocks.map((s) => {
@@ -1342,7 +1539,7 @@
       stale_fallback: true,
       stale_reason: '로컬 data/valuation_data.json 로드 실패 — 내장 스냅샷 사용',
       required_return_pct: DEFAULT_REQ_RETURN_PCT,
-      stocks: BUILTIN_SNAPSHOT_STOCKS.map((s) => evaluateStockRecord({ ...s, kr_fallback_tier: 3, fallback_tier: 'KR_3_FALLBACK' }, { ...s, _snapOrigin: 'builtin' })),
+      stocks: BUILTIN_SNAPSHOT_STOCKS.map((s) => evaluateStockRecord({ ...s, kr_fallback_tier: 3, fallback_tier: 'KR_3_FALLBACK' }, { ...s, _snapOrigin: 'builtin' }, DEFAULT_REQ_RETURN_PCT, macroSignal)),
       by_sector: {},
       scanned_universe_count: BUILTIN_SNAPSHOT_STOCKS.length,
       hard_filter_excluded_count: 0,
@@ -1452,6 +1649,10 @@
       opm_improve_pp: item.opm_improve_pp ?? snapshotHit?.opm_improve_pp,
       turnover_surge_flag: Boolean(item.turnover_surge_flag || snapshotHit?.turnover_surge_flag),
       volume_ratio_20d: item.volume_ratio_20d ?? snapshotHit?.volume_ratio_20d,
+      consensus_roe_1y: item.consensus_roe_1y ?? snapshotHit?.consensus_roe_1y ?? null,
+      consensus_eps_growth_2y: item.consensus_eps_growth_2y ?? snapshotHit?.consensus_eps_growth_2y ?? null,
+      revision_trend: item.revision_trend ?? snapshotHit?.revision_trend ?? null,
+      backlog_to_mcap: item.backlog_to_mcap ?? snapshotHit?.backlog_to_mcap ?? null,
       dilution_risk: Boolean(item.dilution_risk || snapshotHit?.dilution_risk),
       cb_bw_overhang: Boolean(item.cb_bw_overhang || snapshotHit?.cb_bw_overhang),
       paid_in_capital_increase: Boolean(item.paid_in_capital_increase || snapshotHit?.paid_in_capital_increase),
@@ -1503,6 +1704,7 @@
     const rerating = computeReratingScore({ ...baseRecord, hard_filter: hardFilter }, drvCtx ? drvCtx.strength : 55, macroSignal);
     const underv = computeUndervaluedMetrics({ ...baseRecord, rerating_score: rerating.score }, rerating.score, macroSignal);
     const explosive = computeExplosiveRerating({ ...baseRecord, hard_filter: hardFilter, rerating_score: rerating.score }, drvCtx, null, macroSignal);
+    const forwardVal = computeForwardValuation(baseRecord, { fair_price: resolvedFair, bias_factor: biasFactor, weights_used_pct: baseRecord.weights_pct }, reqPct);
 
     return {
       ...baseRecord,
@@ -1511,6 +1713,7 @@
       rerating,
       ...underv,
       ...explosive,
+      ...forwardVal,
       driver_context: drvCtx
     };
   }
@@ -1518,7 +1721,7 @@
   /**
    * 브라우저 네이버 실시간 조회 (CORS 차단 시 예외 없이 null 반환 -> 폴백 유지)
    */
-  async function fetchLiveNaverStock(item, snapshotHit = null) {
+  async function fetchLiveNaverStock(item, snapshotHit = null, macroSignal = 'ALLOW') {
     const t = padTicker(item.ticker);
     if (!t) return null;
 
@@ -1568,7 +1771,9 @@
         pbr: pbr || snapshotHit?.pbr,
         div: div || snapshotHit?.div
       },
-      snapshotHit
+      snapshotHit,
+      DEFAULT_REQ_RETURN_PCT,
+      macroSignal
     );
   }
 
@@ -1627,11 +1832,14 @@
     REGIME_WEIGHT_PROFILES,
     SECTOR_BENCHMARKS,
     KR_FALLBACK_META,
+    FORWARD_BASIS_META,
+    REVISION_TREND_META,
     padTicker,
     classifySectorKey,
     getRegimeWeightProfile,
     resolveAdaptiveWeights,
     computeFairPriceClient,
+    computeForwardValuation,
     computeSmartScore,
     computeUndervaluedMetrics,
     computeLeaderMomentumMetrics,

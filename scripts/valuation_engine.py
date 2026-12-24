@@ -20,9 +20,11 @@
 
 import argparse
 import json
+import math
 import os
 import re
 import warnings
+from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime, timedelta, timezone
 
 import numpy as np
@@ -80,6 +82,7 @@ REGIME_WEIGHT_PROFILES = {
         "leader": {"driver": 0.42, "rerating": 0.32, "smart": 0.26, "overheat_mult": 1.0},
         "rerating": {"roe": 0.32, "upside": 0.30, "driver": 0.25, "trust": 0.13},
         "undervalued": {"upside": 0.44, "discount": 0.22, "rerating": 0.34},
+        "explosive": {"min_score": 70, "dilution_cap": 48},
     },
     "REDUCE": {
         "signal": "REDUCE",
@@ -87,6 +90,7 @@ REGIME_WEIGHT_PROFILES = {
         "leader": {"driver": 0.34, "rerating": 0.36, "smart": 0.30, "overheat_mult": 1.25},
         "rerating": {"roe": 0.36, "upside": 0.26, "driver": 0.18, "trust": 0.20},
         "undervalued": {"upside": 0.36, "discount": 0.28, "rerating": 0.36},
+        "explosive": {"min_score": 73, "dilution_cap": 44},
     },
     "BLOCK": {
         "signal": "BLOCK",
@@ -94,6 +98,7 @@ REGIME_WEIGHT_PROFILES = {
         "leader": {"driver": 0.26, "rerating": 0.38, "smart": 0.36, "overheat_mult": 1.50},
         "rerating": {"roe": 0.40, "upside": 0.22, "driver": 0.12, "trust": 0.26},
         "undervalued": {"upside": 0.30, "discount": 0.32, "rerating": 0.38},
+        "explosive": {"min_score": 76, "dilution_cap": 40},
     },
 }
 
@@ -484,6 +489,190 @@ def compute_stock_models(
     }
 
 
+REVISION_TREND_MULTIPLIERS = {
+    "UP": 1.07,
+    "FLAT": 1.00,
+    "DOWN": 0.92,
+}
+
+
+def _js_round(value, digits=0):
+    """Match JavaScript toFixed-style half-away-from-zero rounding for decimal output."""
+    quantum = Decimal("1").scaleb(-digits)
+    return float(Decimal(str(float(value))).quantize(quantum, rounding=ROUND_HALF_UP))
+
+
+def compute_forward_valuation(stock, trailing_calc=None, req_return_pct=8.5):
+    """
+    선행성(Forward) 적정주가 산출:
+    - forward_roe_1y / forward_eps_growth_2y (컨센서스 우선, 없으면 최근 분기 추세 보수적 60% 할인 폴백)
+    - revision_trend ("UP" | "FLAT" | "DOWN") 최근 추정치 방향 가중치
+    - backlog_to_mcap (수주잔고/시총 비율, 없으면 None 폴백)
+    - forward_basis ("CONSENSUS" | "TREND_PROXY" | "BACKLOG_BOOST" | "FALLBACK")
+    """
+    s = stock or {}
+    tc = trailing_calc or {}
+
+    def finite_number(value, default):
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return default
+        return number if math.isfinite(number) else default
+
+    price = max(1.0, finite_number(s.get("price"), 1.0))
+    eps = finite_number(s.get("eps"), 0.0)
+    bps = max(0.0, finite_number(s.get("bps"), 0.0))
+    raw_trailing_roe = finite_number(s.get("roe"), float("nan"))
+    if math.isfinite(raw_trailing_roe) and raw_trailing_roe > 0:
+        trailing_roe = raw_trailing_roe
+    else:
+        trailing_roe = max(-20.0, min(35.0, (eps / bps) * 100.0)) if bps > 0 else 8.0
+    target_per = max(1.0, finite_number(s.get("target_per"), 12.0))
+    trailing_fair = max(
+        1.0,
+        finite_number(tc.get("fair_price"), finite_number(s.get("fair_price"), price)),
+    )
+
+    wt_obj = s.get("weights_pct") or tc.get("weights_used_pct") or {"srim": 45, "per": 35, "pbr": 20}
+    weights = (
+        finite_number(wt_obj.get("srim", 45), 45.0) / 100.0,
+        finite_number(wt_obj.get("per", 35), 35.0) / 100.0,
+        finite_number(wt_obj.get("pbr", 20), 20.0) / 100.0,
+    )
+    bias_factor = _js_round(
+        max(
+            0.75,
+            min(
+                1.25,
+                finite_number(s.get("bias_factor"), finite_number(tc.get("bias_factor"), 1.0)),
+            ),
+        ),
+        3,
+    )
+
+    raw_cons_roe = s.get("consensus_roe_1y")
+    if raw_cons_roe is None:
+        raw_cons_roe = s.get("forward_roe_1y_consensus")
+    raw_cons_eps_g = s.get("consensus_eps_growth_2y")
+    if raw_cons_eps_g is None:
+        raw_cons_eps_g = s.get("forward_eps_growth_2y_consensus")
+    cons_roe_number = finite_number(raw_cons_roe, float("nan"))
+    cons_eps_g_number = finite_number(raw_cons_eps_g, float("nan"))
+    has_cons_roe = math.isfinite(cons_roe_number)
+    has_cons_eps_g = math.isfinite(cons_eps_g_number)
+    has_consensus = has_cons_roe or has_cons_eps_g
+
+    rev_accel_number = finite_number(s.get("rev_accel_pct"), float("nan"))
+    opm_imp_number = finite_number(s.get("opm_improve_pp"), float("nan"))
+    eps_g_number = finite_number(s.get("eps_growth_pct"), float("nan"))
+    has_rev_accel = math.isfinite(rev_accel_number)
+    has_opm_imp = math.isfinite(opm_imp_number)
+    has_eps_g = math.isfinite(eps_g_number)
+    has_trend_proxy = has_rev_accel or has_opm_imp or has_eps_g
+
+    rev_accel = rev_accel_number if has_rev_accel else 0.0
+    opm_imp = opm_imp_number if has_opm_imp else 0.0
+    eps_g = eps_g_number if has_eps_g else None
+
+    if has_cons_roe:
+        fwd_roe_1y = max(-20.0, min(45.0, cons_roe_number))
+    elif has_trend_proxy:
+        trend_delta = (opm_imp * 0.6 + rev_accel * 0.08) * 0.60
+        fwd_roe_1y = max(-20.0, min(42.0, min(trailing_roe, 38.0) + trend_delta))
+    else:
+        fwd_roe_1y = max(-20.0, min(35.0, trailing_roe))
+    fwd_roe_1y = _js_round(fwd_roe_1y, 1)
+
+    if has_cons_eps_g:
+        fwd_eps_g_2y = max(-40.0, min(80.0, cons_eps_g_number))
+    elif has_trend_proxy:
+        raw_trend_g = eps_g if eps_g is not None else (rev_accel * 0.85 + opm_imp * 2.5)
+        fwd_eps_g_2y = max(-35.0, min(55.0, raw_trend_g * 0.60))
+    else:
+        fwd_eps_g_2y = max(-15.0, min(18.0, (trailing_roe - 8.5) * 0.35)) if trailing_roe > 8.5 else 0.0
+    fwd_eps_g_2y = _js_round(fwd_eps_g_2y, 1)
+
+    explicit_rev = str(s.get("revision_trend") or "").strip().upper()
+    if explicit_rev in ("UP", "FLAT", "DOWN"):
+        revision_trend = explicit_rev
+    elif (
+        fwd_eps_g_2y >= 8.0
+        or (has_rev_accel and rev_accel >= 10.0 and opm_imp >= 1.5)
+        or (fwd_roe_1y > trailing_roe + 1.5)
+    ):
+        revision_trend = "UP"
+    elif (
+        fwd_eps_g_2y <= -6.0
+        or (has_rev_accel and rev_accel <= -5.0)
+        or (has_opm_imp and opm_imp <= -1.0)
+        or (fwd_roe_1y < trailing_roe - 1.5)
+    ):
+        revision_trend = "DOWN"
+    else:
+        revision_trend = "FLAT"
+    rev_mult = REVISION_TREND_MULTIPLIERS.get(revision_trend, 1.0)
+
+    raw_backlog = finite_number(s.get("backlog_to_mcap"), float("nan"))
+    if math.isfinite(raw_backlog) and raw_backlog >= 0.0:
+        backlog_to_mcap = _js_round(raw_backlog, 2)
+    else:
+        backlog_to_mcap = None
+    backlog_boost_active = backlog_to_mcap is not None and backlog_to_mcap >= 1.2
+    backlog_mult = (
+        round(1.0 + max(0.03, min(0.14, (backlog_to_mcap - 1.0) * 0.06)), 4)
+        if backlog_boost_active
+        else 1.0
+    )
+
+    if has_consensus:
+        forward_basis = "CONSENSUS"
+    elif backlog_boost_active:
+        forward_basis = "BACKLOG_BOOST"
+    elif has_trend_proxy:
+        forward_basis = "TREND_PROXY"
+    else:
+        forward_basis = "FALLBACK"
+
+    fwd_eps = eps * (1.0 + max(-35.0, min(60.0, fwd_eps_g_2y)) / 100.0 * 0.65) if eps > 0 else 0.0
+    fwd_bps = bps * (1.0 + max(-15.0, min(35.0, fwd_roe_1y)) / 100.0 * 0.70) if bps > 0 else 0.0
+
+    if fwd_eps > 0 or fwd_bps > 0:
+        fwd_calc = compute_stock_models(
+            price=price,
+            eps=fwd_eps,
+            bps=fwd_bps,
+            roe_pct=fwd_roe_1y,
+            target_per=target_per,
+            req_return_pct=req_return_pct,
+            weights=weights,
+            bias_factor=1.0,
+            one_off_defense=True,
+            one_off_profit_flag=bool(s.get("one_off_profit_flag")),
+            sector=s.get("sector", ""),
+            adaptive_weights=False,
+        )
+        raw_fwd_fair = float(fwd_calc["fair_price"])
+    else:
+        raw_fwd_fair = trailing_fair
+
+    adj_fwd = raw_fwd_fair * rev_mult * backlog_mult * bias_factor
+    fwd_fair_val = int(max(0.0, math.floor(adj_fwd / 10.0 + 0.5) * 10.0))
+    fwd_upside_pct = _js_round(((fwd_fair_val / price) - 1.0) * 100.0, 1) if price > 0 else 0.0
+    fwd_vs_trailing_gap = _js_round(((fwd_fair_val / trailing_fair) - 1.0) * 100.0, 1) if trailing_fair > 0 else 0.0
+
+    return {
+        "forward_fair_value": fwd_fair_val,
+        "forward_upside_pct": fwd_upside_pct,
+        "forward_vs_trailing_gap_pct": fwd_vs_trailing_gap,
+        "forward_roe_1y": fwd_roe_1y,
+        "forward_eps_growth_2y": fwd_eps_g_2y,
+        "revision_trend": revision_trend,
+        "backlog_to_mcap": backlog_to_mcap,
+        "forward_basis": forward_basis,
+    }
+
+
 def evaluate_single_stock_metrics(
     *,
     ticker,
@@ -521,7 +710,7 @@ def evaluate_single_stock_metrics(
     w_s, w_p, w_b = weights
     names = ["S-RIM", "목표 PER", "PBR-ROE"]
     best_model = names[int(np.argmax([w_s, w_p, w_b]))]
-    return {
+    rec = {
         "ticker": str(ticker).zfill(6),
         "name": name,
         "sector": sector,
@@ -545,6 +734,8 @@ def evaluate_single_stock_metrics(
         "ai_val_reason": f"입력된 지표 및 가중치(S-RIM {int(round(w_s*100))}% · PER {int(round(w_p*100))}% · PBR {int(round(w_b*100))}%) 기준으로 산출했습니다.",
         **calc,
     }
+    rec.update(compute_forward_valuation(rec, trailing_calc=calc, req_return_pct=req_return_pct))
+    return rec
 
 
 def _fetch_naver_stock_data(session, ticker):
@@ -594,6 +785,7 @@ def _fetch_naver_stock_data(session, ticker):
     annual_map = {}
     annual_pers = []
     has_consensus = False
+    consensus_years = []
     try:
         r_fin = session.get(
             f"https://m.stock.naver.com/api/stock/{ticker}/finance/annual",
@@ -609,7 +801,8 @@ def _fetch_naver_stock_data(session, ticker):
                 for t in titles
                 if t.get("key") and len(str(t.get("key"))) >= 4 and str(t.get("key"))[:4].isdigit()
             ]
-            has_consensus = any(is_cns for _, _, is_cns in col_keys)
+            consensus_years = sorted({yr for _, yr, is_cns in col_keys if is_cns})
+            has_consensus = len(consensus_years) > 0
             for row in rows:
                 rtitle = str(row.get("title", "")).strip().upper()
                 cols = row.get("columns", {})
@@ -701,6 +894,22 @@ def _fetch_naver_stock_data(session, ticker):
         except Exception:
             pass
 
+    consensus_roe_1y = None
+    consensus_eps_growth_2y = None
+    if consensus_years:
+        y1 = consensus_years[0]
+        c_roe = annual_map.get(y1, {}).get("roe")
+        if c_roe is not None and not np.isnan(c_roe):
+            consensus_roe_1y = round(float(c_roe), 1)
+        base_eps = eps if (not np.isnan(eps) and eps > 0) else annual_map.get(y1 - 1, {}).get("eps")
+        y2 = consensus_years[1] if len(consensus_years) >= 2 else y1
+        fwd_eps_c = annual_map.get(y2, {}).get("eps")
+        if base_eps and base_eps > 0 and fwd_eps_c is not None and not np.isnan(fwd_eps_c):
+            span = max(1, y2 - (y1 - 1))
+            if fwd_eps_c > 0:
+                cagr = (((fwd_eps_c / base_eps) ** (1.0 / span)) - 1.0) * 100.0
+                consensus_eps_growth_2y = round(float(cagr), 1)
+
     return {
         "price": price,
         "chg_pct": chg_pct,
@@ -714,12 +923,14 @@ def _fetch_naver_stock_data(session, ticker):
         "bps": bps if not np.isnan(bps) else 0.0,
         "div": div if not np.isnan(div) else 0.0,
         "has_consensus": has_consensus,
+        "consensus_roe_1y": consensus_roe_1y,
+        "consensus_eps_growth_2y": consensus_eps_growth_2y,
         "hist_df": hist_df,
         "annual_pers": annual_pers,
     }
 
 
-def analyze_watchlist(watchlist_path="watchlist.json", latest_trade_date=None):
+def analyze_watchlist(watchlist_path="watchlist.json", latest_trade_date=None, macro_signal="ALLOW"):
     """watchlist.json 종목들의 네이버 최신 재무/주가 + 3년 AI 목표PER·가중치 자가학습 실행"""
     if not os.path.exists(watchlist_path):
         return []
@@ -777,6 +988,52 @@ def analyze_watchlist(watchlist_path="watchlist.json", latest_trade_date=None):
                 hit_rate=profile["model_backtest_hit"],
                 div_pct=float(info["div"]),
                 hard_filter_passed=hf["passed"],
+                macro_signal=macro_signal,
+            )
+            underv = compute_undervalued_metrics(
+                {
+                    "name": name,
+                    "sector": sector,
+                    "per": info["per"],
+                    "pbr": info["pbr"],
+                    "upside_pct": calc["upside_pct"],
+                    "roe": roe_pct,
+                    "eps": eps,
+                },
+                rerating_score=rerating_score,
+                macro_signal=macro_signal,
+            )
+            exp = compute_explosive_rerating(
+                {
+                    "name": name,
+                    "roe": roe_pct,
+                    "chg_pct": float(info["chg_pct"]),
+                    "ret_60d_pct": info.get("ret_60d_pct"),
+                    "upside_pct": calc["upside_pct"],
+                    "rerating_score": rerating_score,
+                    "hard_filter": hf,
+                },
+                driver_ctx=None,
+                leader_60d_ret=None,
+                macro_signal=macro_signal,
+            )
+            fwd = compute_forward_valuation(
+                {
+                    "price": price,
+                    "eps": eps,
+                    "bps": bps,
+                    "roe": roe_pct,
+                    "target_per": profile["target_per"],
+                    "weights_pct": profile["weights_pct"],
+                    "sector": sector,
+                    "bias_factor": calc["bias_factor"],
+                    "one_off_profit_flag": calc["one_off_profit_flag"],
+                    "consensus_roe_1y": info.get("consensus_roe_1y"),
+                    "consensus_eps_growth_2y": info.get("consensus_eps_growth_2y"),
+                    "backlog_to_mcap": s.get("backlog_to_mcap"),
+                },
+                trailing_calc=calc,
+                req_return_pct=req_ret,
             )
             fb_tier_num = 1 if info.get("has_consensus") else 2
             fb_tier_code = "KR_1_CONSENSUS" if fb_tier_num == 1 else "KR_2_SNAPSHOT"
@@ -787,6 +1044,10 @@ def analyze_watchlist(watchlist_path="watchlist.json", latest_trade_date=None):
                     "sector": sector,
                     "price": int(round(price)),
                     "chg_pct": round(float(info["chg_pct"]), 2),
+                    "high_52w": info.get("high_52w"),
+                    "ma20_price": info.get("ma20_price"),
+                    "ma60_price": info.get("ma60_price"),
+                    "ret_60d_pct": info.get("ret_60d_pct"),
                     "eps": int(round(eps)),
                     "bps": int(round(bps)),
                     "per": round(float(info["per"]), 2),
@@ -803,6 +1064,13 @@ def analyze_watchlist(watchlist_path="watchlist.json", latest_trade_date=None):
                     "safety_pass": hf["safety_pass"],
                     "exclusion_reasons": hf["exclusion_reasons"],
                     "rerating_score": rerating_score,
+                    "regime_signal": get_regime_weight_profile(macro_signal)["signal"],
+                    "sector_discount_pct": underv["sector_discount_pct"],
+                    "undervalued_score": underv["undervalued_score"],
+                    "value_trap_warn": underv["value_trap_warn"],
+                    "value_trap_reason": underv["value_trap_reason"],
+                    **exp,
+                    **fwd,
                     "kr_fallback_tier": fb_tier_num,
                     "fallback_tier": fb_tier_code,
                     **calc,
@@ -813,6 +1081,16 @@ def analyze_watchlist(watchlist_path="watchlist.json", latest_trade_date=None):
 
     results.sort(key=lambda x: x["upside_pct"], reverse=True)
     return results
+
+
+def _finite_float(value, fallback=None):
+    if value is None or value == "":
+        return fallback
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return fallback
+    return number if math.isfinite(number) else fallback
 
 
 def evaluate_hard_filter(stock):
@@ -835,47 +1113,60 @@ def evaluate_hard_filter(stock):
         audit_ok = False
         reasons.append("관리종목/감사의견 리스크" if stock.get("is_managed") else "감사거절·한정의견 배제")
 
-    bps = stock.get("bps")
-    impair_pct = stock.get("capital_impairment_pct")
+    bps = _finite_float(stock.get("bps"))
+    impair_pct = _finite_float(stock.get("capital_impairment_pct"))
     if (
-        (bps is not None and float(bps) <= 0)
-        or (impair_pct is not None and float(impair_pct) >= 50.0)
+        (bps is not None and bps <= 0)
+        or (impair_pct is not None and impair_pct >= 50.0)
         or stock.get("capital_impaired") is True
     ):
         capital_ok = False
-        reasons.append("자본잠식(BPS ≤ 0)")
+        if impair_pct is not None and impair_pct >= 50.0:
+            reasons.append(f"자본잠식({impair_pct:.0f}%)")
+        else:
+            reasons.append("자본잠식(BPS ≤ 0)")
 
-    price = stock.get("price")
+    price = _finite_float(stock.get("price"))
     market = str(stock.get("market", "") or "").upper()
-    cap_eok = stock.get("market_cap_eok", stock.get("cap_억"))
+    cap_eok = _finite_float(stock.get("market_cap_eok"))
+    if cap_eok is None:
+        cap_eok = _finite_float(stock.get("cap_억"))
+    if cap_eok is None:
+        cap_eok = _finite_float(stock.get("cap_eok"))
     cap_floor = 150.0 if market == "KOSDAQ" else 200.0
-    loss_years = stock.get("consecutive_loss_years", 0) or 0
+    loss_years = _finite_float(stock.get("consecutive_loss_years"), 0.0)
     name = str(stock.get("name", "") or "")
 
     if (
         stock.get("delist_risk") is True
-        or (price is not None and 0 < float(price) < 1000.0)
-        or (cap_eok is not None and 0 < float(cap_eok) < cap_floor)
-        or float(loss_years) >= 4
+        or (price is not None and 0 < price < 1000.0)
+        or (cap_eok is not None and 0 < cap_eok < cap_floor)
+        or (loss_years is not None and loss_years >= 4)
         or any(k in name for k in ("정리매매", "상장폐지", "투자주의환기"))
     ):
         delist_ok = False
-        if price is not None and 0 < float(price) < 1000.0:
+        if price is not None and 0 < price < 1000.0:
             reasons.append("상폐기준(1,000원 미만 동전주)")
-        elif cap_eok is not None and 0 < float(cap_eok) < cap_floor:
+        elif cap_eok is not None and 0 < cap_eok < cap_floor:
             reasons.append(f"상폐기준(시총 {int(round(float(cap_eok)))}억 < {int(cap_floor)}억)")
+        elif loss_years is not None and loss_years >= 4:
+            reasons.append(f"상폐기준({int(loss_years)}년 연속 영업적자)")
+        elif any(k in name for k in ("정리매매", "상장폐지", "투자주의환기")):
+            reasons.append("상폐기준(정리매매/환기종목)")
         else:
-            reasons.append("상폐기준(관리/연속적자)")
+            reasons.append("상폐기준(상폐위험 신호)")
 
     passed = audit_ok and capital_ok and delist_ok
-    return {
+    result = {
         "passed": passed,
         "excluded": not passed,
         "safety_pass": passed,
         "exclusion_reasons": reasons,
         "reasons": reasons,
         "checks": {"audit_ok": audit_ok, "capital_ok": capital_ok, "delist_ok": delist_ok},
+        "badge_label": "하드필터 통과" if passed else f"배제 · {reasons[0]}",
     }
+    return result
 
 
 def compute_rerating_score(
@@ -890,16 +1181,22 @@ def compute_rerating_score(
 ):
     """미래체력 (rerating_score, 0~99) — 매크로 레짐(ALLOW/REDUCE/BLOCK) 가중치 튜닝 연동"""
     rw = get_regime_weight_profile(macro_signal)["rerating"]
-    roe_norm = max(0.0, min(100.0, 46.0 + (float(roe_pct) - 8.5) * 2.7))
+    upside_pct = _finite_float(upside_pct, 0.0)
+    roe_pct = _finite_float(roe_pct, 8.0)
+    eps = _finite_float(eps, 1.0)
+    hit_rate = _finite_float(hit_rate, 60.0)
+    div_pct = _finite_float(div_pct, 0.0)
+    driver_strength = _finite_float(driver_strength, 55.0)
+    roe_norm = max(0.0, min(100.0, 46.0 + (roe_pct - 8.5) * 2.7))
     val_norm = (
-        max(0.0, min(34.0, 20.0 + float(upside_pct) * 0.25))
-        if float(eps) <= 0
-        else max(8.0, min(100.0, 46.0 + float(upside_pct) * 1.15))
+        max(0.0, min(34.0, 20.0 + upside_pct * 0.25))
+        if eps <= 0
+        else max(8.0, min(100.0, 46.0 + upside_pct * 1.15))
     )
-    drv_norm = max(0.0, min(100.0, float(driver_strength)))
-    trust_norm = max(12.0, min(100.0, ((float(hit_rate) - 45.0) / 35.0) * 65.0 + min(float(div_pct), 5.0) * 7.0))
+    drv_norm = max(0.0, min(100.0, driver_strength))
+    trust_norm = max(12.0, min(100.0, ((hit_rate - 45.0) / 35.0) * 65.0 + min(div_pct, 5.0) * 7.0))
     raw = roe_norm * rw["roe"] + val_norm * rw["upside"] + drv_norm * rw["driver"] + trust_norm * rw["trust"]
-    score = int(round(max(0.0, min(99.0, raw))))
+    score = int(math.floor(max(0.0, min(99.0, raw)) + 0.5))
     if not hard_filter_passed:
         score = min(score, 15)
     return score
@@ -955,6 +1252,7 @@ def compute_undervalued_metrics(stock, rerating_score=55.0, macro_signal="ALLOW"
         "undervalued_score": u_score,
         "value_trap_warn": trap,
         "value_trap_reason": trap_reason,
+        "regime_signal": get_regime_weight_profile(macro_signal)["signal"],
     }
 
 
@@ -1013,16 +1311,37 @@ def compute_explosive_rerating(stock, driver_ctx=None, leader_60d_ret=None, macr
         else:
             dilution_reason = "유증·희석 리스크 경고"
 
+    regime_prof = get_regime_weight_profile(macro_signal)
+    exp_cfg = regime_prof.get("explosive", {"min_score": 70, "dilution_cap": 48})
     score = int(round(max(0.0, min(99.0, bottleneck_pts + rev_pts + opm_pts + catchup_pts + surge_pts + health_pts))))
     if not hf.get("safety_pass", hf.get("passed", True)):
         score = min(score, 15)
     elif dilution_risk:
-        score = min(score, 48)
+        score = min(score, int(exp_cfg["dilution_cap"]))
 
-    qualified = bool(hf.get("safety_pass", hf.get("passed", True)) and not dilution_risk and bottleneck_matched and score >= 70)
+    qualified = bool(
+        hf.get("safety_pass", hf.get("passed", True))
+        and not dilution_risk
+        and bottleneck_matched
+        and score >= int(exp_cfg["min_score"])
+    )
+    reasons = []
+    if bottleneck_matched:
+        reasons.append(f"병목태그({ctx.get('bottleneck_tag') or tags[0]})")
+    if rev_accel >= 10.0 and opm_improve >= 1.5:
+        reasons.append(f"매출+{rev_accel:.1f}%·OPM+{opm_improve:.1f}%p")
+    if gap_60d >= 8.0:
+        reasons.append(f"대장주60D괴리 +{gap_60d:.1f}%p")
+    if turnover_surge:
+        reasons.append("거래대금 급증")
+    if dilution_risk:
+        reasons.append(f"DILUTION_RISK({dilution_reason})")
+
     return {
         "explosive_rerating_score": score,
         "explosive_rerating_flag": qualified,
+        "explosive_min_score": int(exp_cfg["min_score"]),
+        "regime_signal": regime_prof["signal"],
         "bottleneck_matched": bottleneck_matched,
         "rev_accel_pct": rev_accel,
         "opm_improve_pp": opm_improve,
@@ -1031,18 +1350,19 @@ def compute_explosive_rerating(stock, driver_ctx=None, leader_60d_ret=None, macr
         "turnover_surge_flag": turnover_surge,
         "dilution_risk": dilution_risk,
         "dilution_reason": dilution_reason,
+        "explosive_reasons": reasons,
     }
 
 
 def _classify_sector_bucket(name, sector_text=""):
     txt = f"{name} {sector_text}".lower()
-    if any(k in txt for k in ["반도체", "하이닉스", "삼성전자", "기판", "pcb", "소부장", "한미반도체", "리노공업", "이수페타시스", "파두", "대덕전자", "db하이텍", "테크윙", "주성"]):
+    if any(k in txt for k in ["반도체", "하이닉스", "삼성전자", "기판", "pcb", "소부장", "한미반도체", "리노공업", "이수페타시스", "파두", "대덕전자", "hbm", "메모리", "db하이텍", "테크윙", "주성"]):
         return "semi"
-    if any(k in txt for k in ["배터리", "2차전지", "양극재", "음극재", "전해액", "에코프로", "포스코퓨처엠", "lg에너지솔루션", "엘앤에프", "코스모신소재", "리튬", "화학", "소재"]):
+    if any(k in txt for k in ["배터리", "2차전지", "양극재", "음극재", "전해액", "에코프로", "포스코퓨처엠", "lg에너지솔루션", "엘앤에프", "리튬", "소재", "코스모신소재", "화학"]):
         return "battery"
-    if any(k in txt for k in ["방산", "전력", "변압기", "전선", "원전", "자동차", "기아", "현대차", "한화에어로스페이스", "현대로템", "ls electric", "hd현대일렉트릭", "효성중공업", "두산에너빌리티", "조선", "hd한국조선해양", "한화오션", "해운"]):
+    if any(k in txt for k in ["방산", "전력", "변압기", "전선", "원전", "자동차", "기아", "현대차", "한화에어로", "현대로템", "electric", "일렉트릭", "중공업", "에너빌리티", "조선", "항공우주", "넥스원", "한화에어로스페이스", "ls electric", "hd현대일렉트릭", "효성중공업", "두산에너빌리티", "hd한국조선해양", "한화오션", "해운"]):
         return "ind"
-    if any(k in txt for k in ["금융", "은행", "증권", "보험", "지주", "kb금융", "신한지주", "하나금융지주", "우리금융지주", "메리츠금융지주", "기업은행", "삼성생명", "삼성화재"]):
+    if any(k in txt for k in ["금융", "은행", "증권", "보험", "지주", "kb금융", "신한", "하나금융", "밸류업", "신한지주", "하나금융지주", "우리금융지주", "메리츠금융지주", "기업은행", "삼성생명", "삼성화재"]):
         return "fin"
     return "bio"
 
@@ -1133,7 +1453,7 @@ def _fetch_all_listed_stage1(session):
     return list(dedup.values())
 
 
-def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pct=8.5, top_n=10):
+def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pct=8.5, top_n=10, macro_signal="ALLOW"):
     """
     [상장 전수 1차 스캔 → 섹터별 2차 3년 AI 정밀 학습 → 섹터별 TOP 10 반환]
     """
@@ -1235,6 +1555,7 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
                 hit_rate=profile["model_backtest_hit"],
                 div_pct=float(info["div"]),
                 hard_filter_passed=True,
+                macro_signal=macro_signal,
             )
 
             if calc["upside_pct"] >= 25.0 and smart_score >= 70:
@@ -1251,6 +1572,38 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
             underv = compute_undervalued_metrics(
                 {"name": name, "sector": sec_ko, "sector_key": sk, "per": info["per"], "pbr": info["pbr"], "upside_pct": calc["upside_pct"], "roe": roe_pct, "eps": eps},
                 rerating_score=rerating_score,
+                macro_signal=macro_signal,
+            )
+            exp = compute_explosive_rerating(
+                {
+                    "name": name,
+                    "roe": roe_pct,
+                    "chg_pct": float(info["chg_pct"]),
+                    "ret_60d_pct": info.get("ret_60d_pct"),
+                    "upside_pct": calc["upside_pct"],
+                    "rerating_score": rerating_score,
+                    "hard_filter": hf,
+                },
+                driver_ctx=None,
+                leader_60d_ret=None,
+                macro_signal=macro_signal,
+            )
+            fwd = compute_forward_valuation(
+                {
+                    "price": price,
+                    "eps": eps,
+                    "bps": bps,
+                    "roe": roe_pct,
+                    "target_per": profile["target_per"],
+                    "weights_pct": profile["weights_pct"],
+                    "sector": sec_ko,
+                    "bias_factor": calc["bias_factor"],
+                    "one_off_profit_flag": calc["one_off_profit_flag"],
+                    "consensus_roe_1y": info.get("consensus_roe_1y"),
+                    "consensus_eps_growth_2y": info.get("consensus_eps_growth_2y"),
+                },
+                trailing_calc=calc,
+                req_return_pct=req_return_pct,
             )
             evaluated.append(
                 {
@@ -1261,6 +1614,8 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
                     "price": int(round(price)),
                     "high_52w": info.get("high_52w"),
                     "ma20_price": info.get("ma20_price"),
+                    "ma60_price": info.get("ma60_price"),
+                    "ret_60d_pct": info.get("ret_60d_pct"),
                     "fair_price": calc["fair_price"],
                     "fair_range": calc["fair_range"],
                     "bias_factor": calc["bias_factor"],
@@ -1275,10 +1630,13 @@ def scan_ai_undervalued_by_sector(watchlist_path="watchlist.json", req_return_pc
                     "model_backtest_hit": profile["model_backtest_hit"],
                     "smart_score": smart_score,
                     "rerating_score": rerating_score,
+                    "regime_signal": get_regime_weight_profile(macro_signal)["signal"],
                     "sector_discount_pct": underv["sector_discount_pct"],
                     "undervalued_score": underv["undervalued_score"],
                     "value_trap_warn": underv["value_trap_warn"],
                     "value_trap_reason": underv["value_trap_reason"],
+                    **exp,
+                    **fwd,
                     "kr_fallback_tier": fb_tier_num,
                     "fallback_tier": fb_tier_code,
                     "hard_filter": hf,
@@ -1315,11 +1673,12 @@ def main():
     parser.add_argument("--out", default="valuation_output.json", help="결과 JSON 출력 경로")
     parser.add_argument("--top-n", type=int, default=10, help="섹터별 선별 종목 수 (기본 10)")
     parser.add_argument("--req-return", type=float, default=8.5, help="요구수익률 할인율(%) 기본값")
+    parser.add_argument("--macro-signal", default="ALLOW", choices=["ALLOW", "REDUCE", "BLOCK"], help="매크로 레짐 가중치 프로파일")
     parser.add_argument("--skip-scan", action="store_true", help="전수 스캔(섹터 TOP 10)을 생략하고 관심종목만 분석")
     args = parser.parse_args()
 
-    print(f"▶ 관심종목 적정주가 분석 시작: {args.watchlist}")
-    stocks = analyze_watchlist(watchlist_path=args.watchlist)
+    print(f"▶ 관심종목 적정주가 분석 시작: {args.watchlist} (레짐: {args.macro_signal})")
+    stocks = analyze_watchlist(watchlist_path=args.watchlist, macro_signal=args.macro_signal)
     print(f"  · 완료: {len(stocks)}종목 분석됨")
 
     if args.skip_scan:
@@ -1335,10 +1694,13 @@ def main():
             watchlist_path=args.watchlist,
             req_return_pct=args.req_return,
             top_n=args.top_n,
+            macro_signal=args.macro_signal,
         )
 
     payload = {
         "updated_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
+        "macro_signal": args.macro_signal,
+        "regime_profile": get_regime_weight_profile(args.macro_signal),
         "valuation": {
             "stocks": stocks,
             "ai_undervalued_by_sector": sector_pack,
