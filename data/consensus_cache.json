@@ -1,13 +1,13 @@
 {
   "schema_version": "track-radar-consensus-cache/1.0",
-  "updated_at": "2026-12-24 22:34 KST",
+  "updated_at": "2026-12-25 00:11 KST",
   "source": "track-radar/update_daily_radar.py",
   "stale_fallback": false,
   "stale_reason": "",
   "stats": {
     "total_tickers": 27,
-    "live_updated": 26,
-    "fallback_preserved": 1
+    "live_updated": 27,
+    "fallback_preserved": 0
   },
   "tickers": {
     "347700": {
@@ -23,9 +23,9 @@
       "estimates": {
         "2026E": {
           "eps": 211.0,
-          "bps": 7200.0,
-          "per": 128.0,
-          "roe": 2.9
+          "bps": 1509.0,
+          "per": 134.2,
+          "roe": 15.4
         },
         "2027E": {
           "eps": 1650.0,
@@ -52,24 +52,24 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "005930": {
       "ticker": "005930",
       "name": "삼성전자",
       "sector": "반도체",
-      "price": 183600,
+      "price": 183900,
       "eps": 37932.2,
       "bps": 110378.1,
       "per": 4.84,
       "roe": 34.4,
-      "target_per": 13.8,
+      "target_per": 4.1,
       "estimates": {
         "2026E": {
-          "eps": 31809.0,
-          "bps": 92903.0,
-          "per": 5.77,
-          "roe": 34.2
+          "eps": 45205.0,
+          "bps": 106923.0,
+          "per": 4.0,
+          "roe": 53.8
         },
         "2027E": {
           "eps": 37932.2,
@@ -89,14 +89,14 @@
       "forward_per": 4.84,
       "forward_roe": 34.4,
       "consensus_eps_growth_2y": 15.8,
-      "forward_fair_value": 467780,
-      "forward_upside_pct": 154.8,
+      "forward_fair_value": 287470,
+      "forward_upside_pct": 56.3,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "000660": {
       "ticker": "000660",
@@ -107,13 +107,13 @@
       "bps": 577704.4,
       "per": 3.77,
       "roe": 45.0,
-      "target_per": 7.0,
+      "target_per": 3.3,
       "estimates": {
         "2026E": {
-          "eps": 261625.0,
-          "bps": 433826.0,
-          "per": 4.49,
-          "roe": 45.0
+          "eps": 354185.0,
+          "bps": 564432.0,
+          "per": 3.32,
+          "roe": 100.0
         },
         "2027E": {
           "eps": 311987.8,
@@ -133,31 +133,31 @@
       "forward_per": 3.77,
       "forward_roe": 45.0,
       "consensus_eps_growth_2y": 15.8,
-      "forward_fair_value": 2278390,
-      "forward_upside_pct": 93.9,
+      "forward_fair_value": 1779730,
+      "forward_upside_pct": 51.5,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "005490": {
       "ticker": "005490",
       "name": "POSCO홀딩스",
       "sector": "리튬·철강 소재 대장주",
-      "price": 278500,
+      "price": 279000,
       "eps": 17395.0,
       "bps": 750798.9,
       "per": 16.01,
       "roe": 2.3,
-      "target_per": 26.7,
+      "target_per": 13.1,
       "estimates": {
         "2026E": {
-          "eps": 14587.0,
-          "bps": 742630.0,
-          "per": 19.09,
-          "roe": 2.0
+          "eps": 21229.0,
+          "bps": 765884.0,
+          "per": 13.14,
+          "roe": 3.0
         },
         "2027E": {
           "eps": 17395.0,
@@ -177,31 +177,31 @@
       "forward_per": 16.01,
       "forward_roe": 2.3,
       "consensus_eps_growth_2y": 15.7,
-      "forward_fair_value": 472840,
-      "forward_upside_pct": 69.8,
+      "forward_fair_value": 426650,
+      "forward_upside_pct": 52.9,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "064350": {
       "ticker": "064350",
       "name": "현대로템",
       "sector": "K2 전차 수출 주도주",
-      "price": 73100,
+      "price": 73000,
       "eps": 7226.7,
       "bps": 36745.3,
       "per": 10.12,
       "roe": 19.7,
-      "target_per": 17.3,
+      "target_per": 10.1,
       "estimates": {
         "2026E": {
-          "eps": 7199.0,
-          "bps": 32779.0,
-          "per": 10.15,
-          "roe": 22.0
+          "eps": 7247.0,
+          "bps": 34845.0,
+          "per": 10.06,
+          "roe": 23.0
         },
         "2027E": {
           "eps": 7226.7,
@@ -221,14 +221,14 @@
       "forward_per": 10.12,
       "forward_roe": 19.7,
       "consensus_eps_growth_2y": 0.3,
-      "forward_fair_value": 110080,
-      "forward_upside_pct": 50.6,
+      "forward_fair_value": 76860,
+      "forward_upside_pct": 5.3,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "055550": {
       "ticker": "055550",
@@ -239,13 +239,13 @@
       "bps": 135075.9,
       "per": 7.17,
       "roe": 8.9,
-      "target_per": 6.0,
+      "target_per": 7.0,
       "estimates": {
         "2026E": {
-          "eps": 11602.0,
-          "bps": 128705.0,
-          "per": 7.4,
-          "roe": 9.0
+          "eps": 12289.0,
+          "bps": 130941.0,
+          "per": 6.97,
+          "roe": 9.8
         },
         "2027E": {
           "eps": 11978.5,
@@ -265,14 +265,14 @@
       "forward_per": 7.17,
       "forward_roe": 8.9,
       "consensus_eps_growth_2y": 2.7,
-      "forward_fair_value": 104790,
-      "forward_upside_pct": 22.0,
+      "forward_fair_value": 129540,
+      "forward_upside_pct": 50.8,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "000270": {
       "ticker": "000270",
@@ -283,13 +283,13 @@
       "bps": 170003.6,
       "per": 6.3,
       "roe": 10.4,
-      "target_per": 4.9,
+      "target_per": 6.3,
       "estimates": {
         "2026E": {
-          "eps": 17708.0,
-          "bps": 160222.0,
-          "per": 6.32,
-          "roe": 11.1
+          "eps": 17804.0,
+          "bps": 169589.0,
+          "per": 6.17,
+          "roe": 10.9
         },
         "2027E": {
           "eps": 17756.7,
@@ -309,31 +309,31 @@
       "forward_per": 6.3,
       "forward_roe": 10.4,
       "consensus_eps_growth_2y": 0.2,
-      "forward_fair_value": 136050,
-      "forward_upside_pct": 21.6,
+      "forward_fair_value": 164850,
+      "forward_upside_pct": 47.3,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "035420": {
       "ticker": "035420",
       "name": "NAVER",
       "sector": "국내 AI 플랫폼 성장주",
-      "price": 158700,
+      "price": 158800,
       "eps": 11233.7,
       "bps": 189858.3,
       "per": 14.13,
       "roe": 5.9,
-      "target_per": 18.3,
+      "target_per": 13.8,
       "estimates": {
         "2026E": {
-          "eps": 10869.0,
-          "bps": 183891.0,
-          "per": 14.6,
-          "roe": 5.9
+          "eps": 11527.0,
+          "bps": 190901.0,
+          "per": 13.6,
+          "roe": 6.3
         },
         "2027E": {
           "eps": 11233.7,
@@ -353,14 +353,14 @@
       "forward_per": 14.13,
       "forward_roe": 5.9,
       "consensus_eps_growth_2y": 2.7,
-      "forward_fair_value": 187800,
-      "forward_upside_pct": 18.3,
+      "forward_fair_value": 156530,
+      "forward_upside_pct": -1.4,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "105560": {
       "ticker": "105560",
@@ -371,13 +371,13 @@
       "bps": 183877.1,
       "per": 8.01,
       "roe": 9.8,
-      "target_per": 6.9,
+      "target_per": 7.8,
       "estimates": {
         "2026E": {
-          "eps": 17248.0,
-          "bps": 174382.0,
-          "per": 8.33,
-          "roe": 9.9
+          "eps": 18485.0,
+          "bps": 181318.0,
+          "per": 7.72,
+          "roe": 11.1
         },
         "2027E": {
           "eps": 17931.0,
@@ -397,14 +397,14 @@
       "forward_per": 8.01,
       "forward_roe": 9.8,
       "consensus_eps_growth_2y": 3.2,
-      "forward_fair_value": 167440,
-      "forward_upside_pct": 16.5,
+      "forward_fair_value": 198180,
+      "forward_upside_pct": 37.9,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "086790": {
       "ticker": "086790",
@@ -415,13 +415,13 @@
       "bps": 180954.9,
       "per": 7.28,
       "roe": 8.6,
-      "target_per": 5.1,
+      "target_per": 7.1,
       "estimates": {
         "2026E": {
-          "eps": 15189.0,
-          "bps": 172601.0,
-          "per": 7.5,
-          "roe": 8.8
+          "eps": 16009.0,
+          "bps": 176782.0,
+          "per": 7.05,
+          "roe": 9.6
         },
         "2027E": {
           "eps": 15640.1,
@@ -441,31 +441,31 @@
       "forward_per": 7.28,
       "forward_roe": 8.6,
       "consensus_eps_growth_2y": 2.4,
-      "forward_fair_value": 129060,
-      "forward_upside_pct": 13.3,
+      "forward_fair_value": 170470,
+      "forward_upside_pct": 49.7,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "005380": {
       "ticker": "005380",
       "name": "현대차",
       "sector": "자동차",
-      "price": 327500,
+      "price": 326000,
       "eps": 30950.7,
       "bps": 459740.4,
       "per": 10.58,
       "roe": 6.7,
-      "target_per": 5.4,
+      "target_per": 9.9,
       "estimates": {
         "2026E": {
-          "eps": 28621.0,
-          "bps": 443872.0,
-          "per": 11.44,
-          "roe": 6.4
+          "eps": 32853.0,
+          "bps": 464301.0,
+          "per": 9.63,
+          "roe": 7.3
         },
         "2027E": {
           "eps": 30950.7,
@@ -485,14 +485,14 @@
       "forward_per": 10.58,
       "forward_roe": 6.7,
       "consensus_eps_growth_2y": 6.7,
-      "forward_fair_value": 318510,
-      "forward_upside_pct": -2.7,
+      "forward_fair_value": 395370,
+      "forward_upside_pct": 21.3,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "353200": {
       "ticker": "353200",
@@ -503,13 +503,13 @@
       "bps": 21908.6,
       "per": 19.35,
       "roe": 18.7,
-      "target_per": 39.7,
+      "target_per": 17.5,
       "estimates": {
         "2026E": {
-          "eps": 3556.0,
-          "bps": 19955.0,
-          "per": 22.24,
-          "roe": 17.8
+          "eps": 4522.0,
+          "bps": 21393.0,
+          "per": 17.51,
+          "roe": 23.3
         },
         "2027E": {
           "eps": 4088.0,
@@ -529,14 +529,14 @@
       "forward_per": 19.35,
       "forward_roe": 18.7,
       "consensus_eps_growth_2y": 12.2,
-      "forward_fair_value": 71090,
-      "forward_upside_pct": -10.1,
+      "forward_fair_value": 60870,
+      "forward_upside_pct": -23.0,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "267260": {
       "ticker": "267260",
@@ -547,13 +547,13 @@
       "bps": 76914.0,
       "per": 23.27,
       "roe": 30.8,
-      "target_per": 25.6,
+      "target_per": 23.0,
       "estimates": {
         "2026E": {
-          "eps": 23385.0,
-          "bps": 64055.0,
-          "per": 23.56,
-          "roe": 36.5
+          "eps": 23921.0,
+          "bps": 73034.0,
+          "per": 22.99,
+          "roe": 37.0
         },
         "2027E": {
           "eps": 23680.8,
@@ -573,14 +573,14 @@
       "forward_per": 23.27,
       "forward_roe": 30.8,
       "consensus_eps_growth_2y": 1.0,
-      "forward_fair_value": 467770,
-      "forward_upside_pct": -15.1,
+      "forward_fair_value": 294600,
+      "forward_upside_pct": -46.5,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "007660": {
       "ticker": "007660",
@@ -591,13 +591,13 @@
       "bps": 14001.7,
       "per": 21.8,
       "roe": 24.2,
-      "target_per": 34.6,
+      "target_per": 19.9,
       "estimates": {
         "2026E": {
-          "eps": 2980.0,
-          "bps": 12363.0,
-          "per": 24.77,
-          "roe": 24.1
+          "eps": 3716.0,
+          "bps": 13771.0,
+          "per": 19.94,
+          "roe": 30.9
         },
         "2027E": {
           "eps": 3384.8,
@@ -617,14 +617,14 @@
       "forward_per": 21.8,
       "forward_roe": 24.2,
       "consensus_eps_growth_2y": 11.1,
-      "forward_fair_value": 58650,
-      "forward_upside_pct": -20.5,
+      "forward_fair_value": 54050,
+      "forward_upside_pct": -26.8,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "196170": {
       "ticker": "196170",
@@ -635,13 +635,13 @@
       "bps": 9411.8,
       "per": 50.08,
       "roe": 37.5,
-      "target_per": 46.6,
+      "target_per": 44.9,
       "estimates": {
         "2026E": {
-          "eps": 3027.0,
-          "bps": 7746.0,
-          "per": 58.34,
-          "roe": 39.1
+          "eps": 3935.0,
+          "bps": 10131.0,
+          "per": 45.82,
+          "roe": 47.5
         },
         "2027E": {
           "eps": 3526.5,
@@ -661,31 +661,31 @@
       "forward_per": 50.08,
       "forward_roe": 37.5,
       "consensus_eps_growth_2y": 13.5,
-      "forward_fair_value": 123070,
-      "forward_upside_pct": -30.3,
+      "forward_fair_value": 78940,
+      "forward_upside_pct": -55.3,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "012450": {
       "ticker": "012450",
       "name": "한화에어로스페이스",
       "sector": "방산·엔진 대표 대장주",
-      "price": 736000,
+      "price": 735000,
       "eps": 29736.8,
       "bps": 232067.7,
       "per": 24.75,
       "roe": 12.8,
-      "target_per": 17.9,
+      "target_per": 23.8,
       "estimates": {
         "2026E": {
-          "eps": 28364.0,
-          "bps": 216471.0,
-          "per": 25.95,
-          "roe": 13.1
+          "eps": 30866.0,
+          "bps": 231284.0,
+          "per": 24.04,
+          "roe": 14.8
         },
         "2027E": {
           "eps": 29736.8,
@@ -705,31 +705,31 @@
       "forward_per": 24.75,
       "forward_roe": 12.8,
       "consensus_eps_growth_2y": 4.0,
-      "forward_fair_value": 504600,
-      "forward_upside_pct": -31.4,
+      "forward_fair_value": 449490,
+      "forward_upside_pct": -38.8,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "058470": {
       "ticker": "058470",
       "name": "리노공업",
       "sector": "AI 칩 테스트 소켓",
-      "price": 52400,
+      "price": 52500,
       "eps": 2254.8,
       "bps": 11749.6,
       "per": 23.24,
       "roe": 19.2,
-      "target_per": 28.3,
+      "target_per": 22.9,
       "estimates": {
         "2026E": {
-          "eps": 2211.0,
-          "bps": 10533.0,
-          "per": 23.7,
-          "roe": 21.0
+          "eps": 2291.0,
+          "bps": 10996.0,
+          "per": 23.05,
+          "roe": 22.3
         },
         "2027E": {
           "eps": 2254.8,
@@ -749,31 +749,31 @@
       "forward_per": 23.24,
       "forward_roe": 19.2,
       "consensus_eps_growth_2y": 1.6,
-      "forward_fair_value": 33450,
-      "forward_upside_pct": -36.2,
+      "forward_fair_value": 32350,
+      "forward_upside_pct": -38.4,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "298040": {
       "ticker": "298040",
       "name": "효성중공업",
       "sector": "전력기기·차단기 선도주",
-      "price": 2192000,
+      "price": 2193000,
       "eps": 76709.8,
       "bps": 328175.2,
       "per": 28.58,
       "roe": 23.4,
-      "target_per": 17.7,
+      "target_per": 26.7,
       "estimates": {
         "2026E": {
-          "eps": 70186.0,
-          "bps": 289626.0,
-          "per": 31.23,
-          "roe": 24.2
+          "eps": 82054.0,
+          "bps": 328274.0,
+          "per": 26.93,
+          "roe": 28.3
         },
         "2027E": {
           "eps": 76709.8,
@@ -793,14 +793,14 @@
       "forward_per": 28.58,
       "forward_roe": 23.4,
       "consensus_eps_growth_2y": 7.6,
-      "forward_fair_value": 1297320,
-      "forward_upside_pct": -40.8,
+      "forward_fair_value": 1206650,
+      "forward_upside_pct": -45.0,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "079550": {
       "ticker": "079550",
@@ -811,13 +811,13 @@
       "bps": 77622.6,
       "per": 38.14,
       "roe": 14.5,
-      "target_per": 24.9,
+      "target_per": 35.2,
       "estimates": {
         "2026E": {
-          "eps": 10114.0,
-          "bps": 72073.0,
-          "per": 42.47,
-          "roe": 14.0
+          "eps": 12197.0,
+          "bps": 78797.0,
+          "per": 35.83,
+          "roe": 17.0
         },
         "2027E": {
           "eps": 11259.9,
@@ -837,14 +837,14 @@
       "forward_per": 38.14,
       "forward_roe": 14.5,
       "consensus_eps_growth_2y": 9.3,
-      "forward_fair_value": 184150,
-      "forward_upside_pct": -57.1,
+      "forward_fair_value": 264140,
+      "forward_upside_pct": -38.5,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "010120": {
       "ticker": "010120",
@@ -855,13 +855,13 @@
       "bps": 18570.2,
       "per": 45.27,
       "roe": 18.5,
-      "target_per": 34.2,
+      "target_per": 41.8,
       "estimates": {
         "2026E": {
-          "eps": 3091.0,
-          "bps": 16872.0,
-          "per": 50.4,
-          "roe": 18.3
+          "eps": 3729.0,
+          "bps": 16683.0,
+          "per": 41.76,
+          "roe": 24.6
         },
         "2027E": {
           "eps": 3441.2,
@@ -881,14 +881,14 @@
       "forward_per": 45.27,
       "forward_roe": 18.5,
       "consensus_eps_growth_2y": 9.3,
-      "forward_fair_value": 63750,
-      "forward_upside_pct": -59.1,
+      "forward_fair_value": 68410,
+      "forward_upside_pct": -56.1,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "068270": {
       "ticker": "068270",
@@ -899,13 +899,13 @@
       "bps": 79165.8,
       "per": 37.53,
       "roe": 7.1,
-      "target_per": 42.9,
+      "target_per": 37.0,
       "estimates": {
         "2026E": {
-          "eps": 5557.0,
-          "bps": 76110.0,
-          "per": 38.15,
-          "roe": 7.3
+          "eps": 5723.0,
+          "bps": 80588.0,
+          "per": 37.74,
+          "roe": 7.6
         },
         "2027E": {
           "eps": 5648.7,
@@ -925,31 +925,31 @@
       "forward_per": 37.53,
       "forward_roe": 7.1,
       "consensus_eps_growth_2y": 1.3,
-      "forward_fair_value": 86440,
-      "forward_upside_pct": -59.2,
+      "forward_fair_value": 80530,
+      "forward_upside_pct": -62.0,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "207940": {
       "ticker": "207940",
       "name": "삼성바이오로직스",
       "sector": "글로벌 CDMO 대장주",
-      "price": 1429000,
+      "price": 1426000,
       "eps": 38107.3,
       "bps": 206541.0,
       "per": 37.5,
       "roe": 18.5,
-      "target_per": 39.9,
+      "target_per": 36.4,
       "estimates": {
         "2026E": {
-          "eps": 36792.0,
-          "bps": 186350.0,
-          "per": 38.84,
-          "roe": 19.7
+          "eps": 39168.0,
+          "bps": 216339.0,
+          "per": 36.76,
+          "roe": 20.5
         },
         "2027E": {
           "eps": 38107.3,
@@ -969,31 +969,31 @@
       "forward_per": 37.5,
       "forward_roe": 18.5,
       "consensus_eps_growth_2y": 2.9,
-      "forward_fair_value": 540960,
-      "forward_upside_pct": -62.1,
+      "forward_fair_value": 483240,
+      "forward_upside_pct": -66.1,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "047810": {
       "ticker": "047810",
       "name": "한국항공우주",
       "sector": "전투기 · 항공우주 기체",
-      "price": 108400,
+      "price": 108300,
       "eps": 1871.2,
       "bps": 20526.1,
       "per": 57.93,
       "roe": 9.1,
-      "target_per": 33.8,
+      "target_per": 52.3,
       "estimates": {
         "2026E": {
-          "eps": 1630.0,
-          "bps": 19630.0,
-          "per": 66.5,
-          "roe": 8.3
+          "eps": 2069.0,
+          "bps": 20578.0,
+          "per": 52.88,
+          "roe": 10.5
         },
         "2027E": {
           "eps": 1871.2,
@@ -1013,31 +1013,31 @@
       "forward_per": 57.93,
       "forward_roe": 9.1,
       "consensus_eps_growth_2y": 12.1,
-      "forward_fair_value": 31170,
-      "forward_upside_pct": -71.2,
+      "forward_fair_value": 44130,
+      "forward_upside_pct": -59.3,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "042700": {
       "ticker": "042700",
       "name": "한미반도체",
       "sector": "HBM TC본더 핵심장비",
-      "price": 164500,
+      "price": 164600,
       "eps": 2393.3,
       "bps": 9345.8,
       "per": 68.73,
       "roe": 25.6,
-      "target_per": 47.7,
+      "target_per": 60.9,
       "estimates": {
         "2026E": {
-          "eps": 2007.0,
-          "bps": 8240.0,
-          "per": 81.96,
-          "roe": 24.4
+          "eps": 2761.0,
+          "bps": 9390.0,
+          "per": 60.91,
+          "roe": 33.3
         },
         "2027E": {
           "eps": 2393.3,
@@ -1057,31 +1057,31 @@
       "forward_per": 68.73,
       "forward_roe": 25.6,
       "consensus_eps_growth_2y": 15.8,
-      "forward_fair_value": 40470,
-      "forward_upside_pct": -75.4,
+      "forward_fair_value": 87800,
+      "forward_upside_pct": -46.7,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "034020": {
       "ticker": "034020",
       "name": "두산에너빌리티",
       "sector": "SMR · 가스터빈 발전",
-      "price": 54900,
+      "price": 55000,
       "eps": 372.6,
       "bps": 11833.8,
       "per": 147.34,
       "roe": 3.1,
-      "target_per": 12.0,
+      "target_per": 137.5,
       "estimates": {
         "2026E": {
-          "eps": 339.0,
-          "bps": 11648.0,
-          "per": 161.95,
-          "roe": 2.9
+          "eps": 400.0,
+          "bps": 12621.0,
+          "per": 139.68,
+          "roe": 3.2
         },
         "2027E": {
           "eps": 372.6,
@@ -1101,74 +1101,74 @@
       "forward_per": 147.34,
       "forward_roe": 3.1,
       "consensus_eps_growth_2y": 8.1,
-      "forward_fair_value": 7530,
-      "forward_upside_pct": -86.3,
+      "forward_fair_value": 29030,
+      "forward_upside_pct": -47.2,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "373220": {
       "ticker": "373220",
       "name": "LG에너지솔루션",
       "sector": "글로벌 배터리 셀 대장주",
       "price": 338000,
-      "eps": 0.0,
+      "eps": 345.0,
       "bps": 80543.0,
-      "per": 12.0,
+      "per": 979.71,
       "roe": -12.8,
       "target_per": 12.0,
       "estimates": {
         "2026E": {
-          "eps": null,
-          "bps": 80543.0,
+          "eps": -4935.0,
+          "bps": 87700.0,
           "per": null,
-          "roe": -12.8
+          "roe": -5.7
         },
         "2027E": {
-          "eps": null,
+          "eps": 345.0,
           "bps": 80543.0,
-          "per": null,
+          "per": 979.71,
           "roe": -12.8
         },
         "2028E": {
-          "eps": null,
+          "eps": 345.0,
           "bps": 80543.0,
-          "per": null,
+          "per": 979.71,
           "roe": -12.8
         }
       },
       "forward_estimate_year": "2027E",
-      "forward_eps": null,
-      "forward_per": 12.0,
+      "forward_eps": 345.0,
+      "forward_per": 979.71,
       "forward_roe": -12.8,
       "consensus_eps_growth_2y": 0.0,
-      "forward_fair_value": 44990,
-      "forward_upside_pct": -86.7,
+      "forward_fair_value": 38010,
+      "forward_upside_pct": -88.8,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     },
     "003670": {
       "ticker": "003670",
       "name": "포스코퓨처엠",
       "sector": "배터리소재",
-      "price": 168800,
+      "price": 168600,
       "eps": 503.6,
       "bps": 45047.9,
       "per": 335.19,
       "roe": 1.1,
-      "target_per": 12.0,
+      "target_per": 334.5,
       "estimates": {
         "2026E": {
-          "eps": 503.0,
-          "bps": 44777.0,
-          "per": 335.59,
+          "eps": 504.0,
+          "bps": 45866.0,
+          "per": 342.62,
           "roe": 1.1
         },
         "2027E": {
@@ -1189,14 +1189,14 @@
       "forward_per": 335.19,
       "forward_roe": 1.1,
       "consensus_eps_growth_2y": 0.1,
-      "forward_fair_value": 18930,
-      "forward_upside_pct": -88.8,
+      "forward_fair_value": 26560,
+      "forward_upside_pct": -84.2,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-24 22:34 KST"
+      "updated_at": "2026-12-25 00:11 KST"
     }
   }
 }
