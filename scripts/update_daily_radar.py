@@ -138,13 +138,34 @@ def _compute_5d_return(hist_df, chg_pct_fallback=0.0):
     return round(float(chg_pct_fallback or 0.0), 2)
 
 
-def _normalize_fallback_record(prev_rec, item, now_str):
+def _ensure_forward_fields(rec, req_return_pct=8.5):
+    """v2.0.0 선행 적정주가 필수 필드(forward_fair_value, forward_upside_pct, forward_basis, revision_trend, backlog_to_mcap) 보정"""
+    required = (
+        "forward_fair_value",
+        "forward_upside_pct",
+        "forward_basis",
+        "revision_trend",
+        "backlog_to_mcap",
+    )
+    if all(k in rec for k in required) and rec.get("forward_fair_value") is not None:
+        return rec
+    fwd = ve.compute_forward_valuation(rec, trailing_calc=rec, req_return_pct=req_return_pct)
+    for k, v in fwd.items():
+        if k not in rec or rec[k] is None:
+            rec[k] = v
+    return rec
+
+
+def _normalize_fallback_record(prev_rec, item, now_str, req_return_pct=8.5):
     """외부 수집 실패 시 직전 종목 레코드를 KR_3_FALLBACK + stale_fallback: true로 안전 보존"""
     rec = dict(prev_rec)
     hf = rec.get("hard_filter") or ve.evaluate_hard_filter(rec)
     rec["ticker"] = str(item.get("ticker", rec.get("ticker", ""))).zfill(6)
     rec["name"] = rec.get("name") or item.get("name") or rec["ticker"]
     rec["sector"] = rec.get("sector") or item.get("sector") or "국내주식"
+    if rec.get("backlog_to_mcap") is None and item.get("backlog_to_mcap") is not None:
+        rec["backlog_to_mcap"] = item.get("backlog_to_mcap")
+    _ensure_forward_fields(rec, req_return_pct=req_return_pct)
     rec["hard_filter"] = hf
     rec["safety_pass"] = bool(hf.get("safety_pass", hf.get("passed", True)))
     rec["exclusion_reasons"] = list(hf.get("exclusion_reasons", hf.get("reasons", [])))
@@ -168,6 +189,7 @@ def _collect_universe_items(watchlist_cfg, driver_map):
             "name": s.get("name", t),
             "sector": s.get("sector", "국내주식"),
             "target_per": s.get("target_per", "auto"),
+            "backlog_to_mcap": s.get("backlog_to_mcap"),
             "is_watchlist": True,
         }
 
@@ -184,8 +206,11 @@ def _collect_universe_items(watchlist_cfg, driver_map):
                         "name": entry.get("name", t),
                         "sector": entry.get("role") or sec_label,
                         "target_per": "auto",
+                        "backlog_to_mcap": entry.get("backlog_to_mcap"),
                         "is_watchlist": False,
                     }
+                elif by_ticker[t].get("backlog_to_mcap") is None and entry.get("backlog_to_mcap") is not None:
+                    by_ticker[t]["backlog_to_mcap"] = entry.get("backlog_to_mcap")
 
     return list(by_ticker.values())
 
@@ -289,6 +314,31 @@ def update_valuation_snapshot(
                 rerating_score=rerating_score,
             )
 
+            backlog_to_mcap = item.get("backlog_to_mcap")
+            if backlog_to_mcap is None:
+                backlog_to_mcap = prev_st.get("backlog_to_mcap")
+
+            fwd = ve.compute_forward_valuation(
+                {
+                    "price": price,
+                    "eps": eps,
+                    "bps": bps,
+                    "roe": roe_pct,
+                    "target_per": profile["target_per"],
+                    "weights_pct": calc.get("weights_used_pct") or profile["weights_pct"],
+                    "sector": sector,
+                    "bias_factor": calc["bias_factor"],
+                    "one_off_profit_flag": calc["one_off_profit_flag"],
+                    "consensus_roe_1y": info.get("consensus_roe_1y"),
+                    "consensus_eps_growth_2y": info.get("consensus_eps_growth_2y"),
+                    "rev_accel_pct": prev_st.get("rev_accel_pct"),
+                    "opm_improve_pp": prev_st.get("opm_improve_pp"),
+                    "backlog_to_mcap": backlog_to_mcap,
+                },
+                trailing_calc=calc,
+                req_return_pct=req_return_pct,
+            )
+
             fb_tier_num = 1 if info.get("has_consensus") else 2
             fb_tier_code = "KR_1_CONSENSUS" if fb_tier_num == 1 else "KR_2_SNAPSHOT"
 
@@ -308,6 +358,8 @@ def update_valuation_snapshot(
                 "pbr": round(float(info.get("pbr", 0.0) or 0.0), 2),
                 "div": round(float(info.get("div", 0.0) or 0.0), 2),
                 "roe": round(roe_pct, 1),
+                "consensus_roe_1y": info.get("consensus_roe_1y"),
+                "consensus_eps_growth_2y": info.get("consensus_eps_growth_2y"),
                 "target_per": profile["target_per"],
                 "target_per_source": profile["target_per_source"],
                 "weights_pct": calc.get("weights_used_pct") or profile["weights_pct"],
@@ -327,6 +379,7 @@ def update_valuation_snapshot(
                 "stale_fallback": False,
                 "updated_at": now_str,
                 **calc,
+                **fwd,
             }
             live_results.append(rec)
             stock_aux[ticker] = {
@@ -337,7 +390,9 @@ def update_valuation_snapshot(
         except Exception as exc:
             failed_tickers.append(f"{ticker}:{exc}")
             if ticker in prev_stocks_map:
-                live_results.append(_normalize_fallback_record(prev_stocks_map[ticker], item, now_str))
+                live_results.append(
+                    _normalize_fallback_record(prev_stocks_map[ticker], item, now_str, req_return_pct=req_return_pct)
+                )
                 fallback_count += 1
             print(f"[경고] 종목({name}/{ticker}) 갱신 실패 → 직전 스냅샷 보존: {exc}")
 
@@ -348,6 +403,23 @@ def update_valuation_snapshot(
         print(f"[폴백] valuation_data.json 직전 스냅샷 유지: {reason}")
         if isinstance(prev_val_data, dict) and (prev_val_data.get("valuation") or {}).get("stocks"):
             preserved = dict(prev_val_data)
+            val_sec = dict(preserved.get("valuation") or {})
+            val_sec["stocks"] = [
+                _ensure_forward_fields(dict(s), req_return_pct=req_return_pct)
+                for s in val_sec.get("stocks", [])
+            ]
+            if isinstance(val_sec.get("ai_undervalued_by_sector"), dict):
+                by_sec_prev = dict(val_sec["ai_undervalued_by_sector"].get("by_sector") or {})
+                for k, arr in by_sec_prev.items():
+                    if isinstance(arr, list):
+                        by_sec_prev[k] = [_ensure_forward_fields(dict(r), req_return_pct=req_return_pct) for r in arr]
+                val_sec["ai_undervalued_by_sector"] = {
+                    **val_sec["ai_undervalued_by_sector"],
+                    "by_sector": by_sec_prev,
+                }
+                val_sec["ai_undervalued"] = by_sec_prev.get("all", val_sec.get("ai_undervalued", []))
+            preserved["valuation"] = val_sec
+            preserved["schema_version"] = "track-radar-valuation/2.0"
             preserved["stale_fallback"] = True
             preserved["stale_reason"] = reason
             preserved["last_attempt_at"] = now_str
@@ -371,7 +443,11 @@ def update_valuation_snapshot(
 
     if not sector_pack:
         if prev_sector_pack and (prev_sector_pack.get("by_sector") or {}).get("all"):
-            sector_pack = prev_sector_pack
+            by_sec_prev = dict(prev_sector_pack.get("by_sector") or {})
+            for k, arr in by_sec_prev.items():
+                if isinstance(arr, list):
+                    by_sec_prev[k] = [_ensure_forward_fields(dict(r), req_return_pct=req_return_pct) for r in arr]
+            sector_pack = {**prev_sector_pack, "by_sector": by_sec_prev}
         else:
             safe_pool = [s for s in live_results if s.get("safety_pass", True)]
             all_ranked = sorted(
@@ -384,13 +460,25 @@ def update_valuation_snapshot(
                         "price": s["price"],
                         "fair_price": s["fair_price"],
                         "upside_pct": s["upside_pct"],
+                        "forward_fair_value": s["forward_fair_value"],
+                        "forward_upside_pct": s["forward_upside_pct"],
+                        "forward_vs_trailing_gap_pct": s.get("forward_vs_trailing_gap_pct", 0.0),
+                        "forward_roe_1y": s.get("forward_roe_1y", s["roe"]),
+                        "forward_eps_growth_2y": s.get("forward_eps_growth_2y", 0.0),
+                        "forward_basis": s["forward_basis"],
+                        "revision_trend": s["revision_trend"],
+                        "backlog_to_mcap": s.get("backlog_to_mcap"),
                         "roe": s["roe"],
                         "per": s["per"],
                         "pbr": s["pbr"],
                         "target_per": s["target_per"],
                         "best_model": s["best_model"],
-                        "smart_score": _compute_smart_score(s["upside_pct"], s["roe"], s.get("model_backtest_hit") or 60),
+                        "smart_score": _compute_smart_score(s["forward_upside_pct"], s["roe"], s.get("model_backtest_hit") or 60),
                         "rerating_score": s["rerating_score"],
+                        "sector_discount_pct": s.get("sector_discount_pct", 0.0),
+                        "undervalued_score": s.get("undervalued_score", 50),
+                        "value_trap_warn": s.get("value_trap_warn", False),
+                        "value_trap_reason": s.get("value_trap_reason", ""),
                         "kr_fallback_tier": s["kr_fallback_tier"],
                         "fallback_tier": s["fallback_tier"],
                         "hard_filter": s["hard_filter"],
@@ -399,7 +487,7 @@ def update_valuation_snapshot(
                     }
                     for s in safe_pool
                 ],
-                key=lambda x: (x["smart_score"], x["upside_pct"]),
+                key=lambda x: (0 if x.get("value_trap_warn") else 1, x.get("undervalued_score", x["smart_score"]), x["forward_upside_pct"]),
                 reverse=True,
             )
             by_sec = {"all": all_ranked[:10], "semi": [], "battery": [], "ind": [], "fin": [], "bio": []}
@@ -415,9 +503,9 @@ def update_valuation_snapshot(
                 "by_sector": by_sec,
             }
 
-    live_results.sort(key=lambda x: x.get("upside_pct", -999), reverse=True)
+    live_results.sort(key=lambda x: x.get("forward_upside_pct", x.get("upside_pct", -999)), reverse=True)
     payload = {
-        "schema_version": "track-radar-valuation/1.1",
+        "schema_version": "track-radar-valuation/2.0",
         "updated_at": now_str,
         "generated_at": now_str,
         "source": "track-radar/update_daily_radar.py",
@@ -608,6 +696,7 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                     driver_ctx={"role_type": role_type, "strength": strength, "spec_upgrade_active": spec_active, "bottleneck_tags": b_tags},
                     leader_60d_ret=leader_60d_ref,
                 )
+                st = _ensure_forward_fields(dict(st))
                 return {
                     "excluded": False,
                     "ticker": t,
@@ -619,6 +708,11 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                     "fair_price": st.get("fair_price", 0),
                     "fair_range": st.get("fair_range"),
                     "upside_pct": st.get("upside_pct", 0.0),
+                    "forward_fair_value": st.get("forward_fair_value", st.get("fair_price", 0)),
+                    "forward_upside_pct": st.get("forward_upside_pct", st.get("upside_pct", 0.0)),
+                    "forward_basis": st.get("forward_basis", "FALLBACK"),
+                    "revision_trend": st.get("revision_trend", "FLAT"),
+                    "backlog_to_mcap": st.get("backlog_to_mcap"),
                     "rerating_score": rr,
                     "high_52w_ratio": high_ratio,
                     "near_high_bonus": near_high_bonus,
@@ -744,7 +838,7 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
                 ch["leader_shift_reason"] = f"TOP {idx + 1} {ch['name']} 추세·수급 역전 조짐 (1위와 {gap}점차)"
 
     payload = {
-        "schema_version": "track-radar-driver-signals/1.2",
+        "schema_version": "track-radar-driver-signals/2.0",
         "updated_at": now_str,
         "source": "track-radar/update_daily_radar.py",
         "confidence_threshold": int((driver_map or {}).get("confidence_threshold", ve.DRIVER_CONFIDENCE_THRESHOLD)),

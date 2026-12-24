@@ -52,6 +52,32 @@ jobs:
             --signals-out data/driver_signals.json \
             $EXTRA_ARGS
 
+      - name: Verify v2.0.0 schema keys (data/valuation_data.json & data/driver_signals.json)
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          val = json.loads(Path("data/valuation_data.json").read_text(encoding="utf-8"))
+          sig = json.loads(Path("data/driver_signals.json").read_text(encoding="utf-8"))
+
+          assert "stale_fallback" in val and isinstance(val["stale_fallback"], bool), "valuation stale_fallback 누락"
+          assert "stale_fallback" in sig and isinstance(sig["stale_fallback"], bool), "driver_signals stale_fallback 누락"
+
+          stocks = (val.get("valuation") or {}).get("stocks") or []
+          assert stocks, "valuation.stocks 비어 있음"
+          req_fwd = ("forward_fair_value", "forward_upside_pct", "forward_basis", "revision_trend", "backlog_to_mcap")
+          for st in stocks:
+              missing = [k for k in req_fwd if k not in st]
+              assert not missing, f"{st.get('ticker')} 선행 필드 누락: {missing}"
+
+          for ld in sig.get("leader_top3") or []:
+              missing = [k for k in req_fwd if k not in ld]
+              assert not missing, f"leader_top3 {ld.get('ticker')} 선행 필드 누락: {missing}"
+
+          print(f"✅ v2.0.0 스키마 검증 통과 (stocks={len(stocks)}, val_stale={val['stale_fallback']}, sig_stale={sig['stale_fallback']})")
+          PY
+
       - name: Commit and push updated data snapshots only
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
