@@ -170,6 +170,21 @@
   let universeIndexMeta = { updated_at: '', stale_fallback: false, total_count: 0, kospi_count: 0, kosdaq_count: 0, source: 'none' };
   let snapshotStocksCache = [];
 
+  // 섹터별 저평가 TOP10 분류 및 O(1) 캐시 (2,711종목 마스터 인덱스 + consensus_cache 1층 엔진 기준)
+  const SECTOR_TOP10_GROUPS = [
+    { key: 'all', label: '전체' },
+    { key: 'semi', label: '반도체' },
+    { key: 'battery', label: '2차전지' },
+    { key: 'ai_power', label: 'AI·전력' },
+    { key: 'bio', label: '바이오' },
+    { key: 'defense_space', label: '방산·우주' },
+    { key: 'other', label: '기타' }
+  ];
+  let sectorTop10CacheKey = '';
+  let sectorTop10CacheMap = new Map();
+  let sectorTop10EvalByTicker = new Map();
+  let sectorTop10Meta = { scanned_count: 0, undervalued_total: 0, counts_by_sector: {}, macro_signal: 'ALLOW' };
+
   // 드라이버 대장주·파생주 오프라인/초기 스냅샷 보조 프로파일 (valuation_data.json에 있으면 우선 반영)
   const BUILTIN_DRIVER_PROFILES = {
     '267260': { ticker: '267260', name: 'HD현대일렉트릭', sector: '전력기기', price: 382000, chg_pct: 1.86, eps: 16800, bps: 51200, per: 22.7, pbr: 7.46, div: 0.7, roe: 32.8, target_per: 25.0, best_model: '목표 PER', model_backtest_hit: 71.2, high_52w: 396000, ma20_price: 332000, ma60_price: 306000, ret_60d_pct: 24.8, rev_accel_pct: 26.5, opm_improve_pp: 4.8, turnover_surge_flag: true, backlog_to_mcap: 1.85 },
@@ -1859,6 +1874,7 @@
         });
       });
       consensusCacheLoaded = true;
+      sectorTop10CacheKey = '';
       consensusCacheMeta = {
         updated_at: fetched.updated_at || '',
         stale_fallback: Boolean(fetched.stale_fallback),
@@ -1866,6 +1882,7 @@
       };
     } else {
       consensusCacheLoaded = true;
+      sectorTop10CacheKey = '';
       consensusCacheMeta = {
         updated_at: '내장 컨센서스 캐시',
         stale_fallback: true,
@@ -1947,6 +1964,7 @@
       }
       universeStocksList = cleaned;
       searchPoolDirty = true;
+      sectorTop10CacheKey = '';
       universeIndexLoaded = true;
       scheduleChunkedChoseongIndex(cleaned, 500);
       universeIndexMeta = {
@@ -2114,6 +2132,7 @@
       });
       snapshotStocksCache = taggedStocks;
       searchPoolDirty = true;
+      sectorTop10CacheKey = '';
       return {
         generated_at: fetched.updated_at || fetched.generated_at || '',
         updated_at: fetched.updated_at || fetched.generated_at || '',
@@ -2132,6 +2151,7 @@
     const builtinList = BUILTIN_SNAPSHOT_STOCKS.map((s) => evaluateStockRecord({ ...s, kr_fallback_tier: 3, fallback_tier: 'KR_3_FALLBACK' }, { ...s, _snapOrigin: 'builtin' }, DEFAULT_REQ_RETURN_PCT, macroSignal));
     snapshotStocksCache = builtinList;
     searchPoolDirty = true;
+    sectorTop10CacheKey = '';
     return {
       generated_at: '내장 기준 스냅샷',
       updated_at: '내장 기준 스냅샷',
@@ -2501,7 +2521,9 @@
         forward_pbr_price: sectorFair,
         driver_context: drvCtx
       };
-      sectorRec.rerating_projection = computeReratingProjection(sectorRec, drvCtx, macroSignal);
+      if (!item._skipTier2Projection) {
+        sectorRec.rerating_projection = computeReratingProjection(sectorRec, drvCtx, macroSignal);
+      }
       return sectorRec;
     }
 
@@ -2606,8 +2628,166 @@
       ...finalForwardVal,
       driver_context: drvCtx
     };
-    evaluatedFinal.rerating_projection = computeReratingProjection(evaluatedFinal, drvCtx, macroSignal);
+    if (!item._skipTier2Projection) {
+      evaluatedFinal.rerating_projection = computeReratingProjection(evaluatedFinal, drvCtx, macroSignal);
+    }
     return evaluatedFinal;
+  }
+
+  function classifyScreenerSector(name = '', sectorText = '') {
+    const t = `${name} ${sectorText}`.toLowerCase();
+    if (/반도체|하이닉스|삼성전자|기판|pcb|hbm|전자부품|이수페타시스|대덕전자|한미반도체|리노공업|파두|테크윙|주성|원익|이오테크닉스|hpsp|isc|db하이텍/.test(t)) {
+      return 'semi';
+    }
+    if (/2차전지|이차전지|배터리|양극재|음극재|전해액|분리막|리튬|에코프로|포스코퓨처엠|lg에너지솔루션|삼성sdi|엘앤에프|코스모신소재|posco홀딩스|엔켐|천보/.test(t)) {
+      return 'battery';
+    }
+    if (/방산|우주|항공기|무기|유도|위성|특수합금|한화에어로|현대로템|lig넥스원|한국항공우주|한화시스템|스피어|풍산|쎄트렉아이|인텔리안테크|제노코/.test(t)) {
+      return 'defense_space';
+    }
+    if (/전력|변압기|전선|원전|원자력|에너지|발전|전동기|전기 변환|절연선|전기업|가스|태양광|풍력|수소|일렉트릭|중공업|에너빌리티|효성중공업|ls electric|hd현대일렉트릭|두산에너빌리티|가온전선|대한전선|일진전기|제룡전기|산일전기|\bai\b|소프트웨어|프로그래밍|플랫폼|클라우드|통신|naver|카카오|크래프톤|더존|케이티|sk텔레콤/.test(t)) {
+      return 'ai_power';
+    }
+    if (/바이오|의약|제약|의료|신약|진단|헬스케어|셀트리온|알테오젠|유한양행|한미약품|리가켐|hlb|클래시스|자연과학/.test(t)) {
+      return 'bio';
+    }
+    return 'other';
+  }
+
+  function isNonEquityScreenerName(name = '') {
+    return /(\bETF\b|\bETN\b|스팩|액티브|레버리지|인버스|^TIME\s)/i.test(String(name || '').trim());
+  }
+
+  /**
+   * 2,711종목 마스터 인덱스 + consensus_cache.json + valuation_data.json 1층 적정주가 O(1) 캐시 구축
+   */
+  function buildUniverseSectorTop10Cache(options = {}) {
+    const macroSignal = String(options.macroSignal || 'ALLOW').trim().toUpperCase();
+    const force = Boolean(options.force);
+    const cacheKey = `${universeIndexMeta.updated_at}|${universeStocksList.length}|${consensusCacheMeta.updated_at}|${consensusCacheMap.size}|${snapshotStocksCache.length}|${macroSignal}`;
+    if (!force && sectorTop10CacheKey === cacheKey && sectorTop10CacheMap.size > 0) {
+      return { map: sectorTop10CacheMap, meta: sectorTop10Meta };
+    }
+
+    const snapMap = new Map();
+    snapshotStocksCache.forEach((s) => {
+      const tk = padTicker(s?.ticker);
+      if (tk) snapMap.set(tk, s);
+    });
+
+    // 유니버스 + 컨센서스 + 스냅샷 중복 제거 통합 풀
+    const seen = new Set();
+    const unified = [];
+    for (let i = 0; i < universeStocksList.length; i += 1) {
+      const u = universeStocksList[i];
+      if (!u || !u.ticker) continue;
+      const tk = padTicker(u.ticker);
+      if (!tk || seen.has(tk)) continue;
+      seen.add(tk);
+      unified.push(u);
+    }
+    consensusCacheMap.forEach((c, tk) => {
+      const ptk = padTicker(c?.ticker || tk);
+      if (ptk && !seen.has(ptk)) {
+        seen.add(ptk);
+        unified.push(c);
+      }
+    });
+    snapMap.forEach((s, tk) => {
+      if (tk && !seen.has(tk)) {
+        seen.add(tk);
+        unified.push(s);
+      }
+    });
+
+    const buckets = {};
+    SECTOR_TOP10_GROUPS.forEach((g) => { buckets[g.key] = []; });
+    const evalByTicker = new Map();
+
+    for (let i = 0; i < unified.length; i += 1) {
+      const base = unified[i];
+      const tk = padTicker(base.ticker);
+      const name = String(base.name || '').trim();
+      if (!tk || !name || isNonEquityScreenerName(name)) continue;
+
+      const cnsHit = consensusCacheMap.get(tk) || null;
+      const snapHit = snapMap.get(tk) || null;
+      const hit = cnsHit || snapHit || base;
+      const ev = evaluateStockRecord(
+        {
+          ticker: tk,
+          name: hit.name || name,
+          sector: hit.sector || base.sector,
+          market: hit.market || base.market,
+          market_cap_eok: base.market_cap_eok ?? hit.market_cap_eok ?? 0,
+          target_per: 'auto',
+          _skipTier2Projection: true
+        },
+        hit,
+        DEFAULT_REQ_RETURN_PCT,
+        macroSignal
+      );
+      if (!ev || ev.insufficient_data || !ev.hard_filter?.passed) continue;
+      const fwdFair = toNum(ev.forward_fair_value ?? ev.fair_price, 0);
+      const fwdUp = toNum(ev.forward_upside_pct ?? ev.upside_pct, 0);
+      if (ev.price <= 0 || fwdFair <= 0 || fwdUp <= 0) continue;
+
+      const secKey = classifyScreenerSector(ev.name, ev.sector);
+      const row = {
+        ticker: tk,
+        name: ev.name,
+        market: ev.market || base.market || 'KOSPI',
+        sector: ev.sector || base.sector || '국내주식',
+        screener_sector: secKey,
+        price: ev.price,
+        forward_fair_value: fwdFair,
+        forward_upside_pct: fwdUp,
+        fair_price: fwdFair,
+        upside_pct: fwdUp,
+        valuation_source: ev.valuation_source || 'KRX_UNIVERSE_INDEX',
+        data_completeness: ev.data_completeness || base.data_completeness || 'FULL',
+        is_interpolated_estimate: Boolean(ev.is_interpolated_estimate),
+        market_cap_eok: toNum(base.market_cap_eok ?? ev.market_cap_eok, 0)
+      };
+      evalByTicker.set(tk, row);
+      buckets.all.push(row);
+      if (buckets[secKey]) buckets[secKey].push(row);
+    }
+
+    const nextMap = new Map();
+    const countsBySector = {};
+    SECTOR_TOP10_GROUPS.forEach((g) => {
+      const arr = buckets[g.key] || [];
+      arr.sort((a, b) =>
+        (Number(a.is_interpolated_estimate) - Number(b.is_interpolated_estimate))
+        || (b.forward_upside_pct - a.forward_upside_pct)
+        || (b.market_cap_eok - a.market_cap_eok)
+      );
+      countsBySector[g.key] = arr.length;
+      nextMap.set(g.key, arr.slice(0, 10));
+    });
+
+    sectorTop10CacheKey = cacheKey;
+    sectorTop10CacheMap = nextMap;
+    sectorTop10EvalByTicker = evalByTicker;
+    sectorTop10Meta = {
+      scanned_count: unified.length,
+      undervalued_total: countsBySector.all || 0,
+      counts_by_sector: countsBySector,
+      macro_signal: macroSignal
+    };
+    return { map: sectorTop10CacheMap, meta: sectorTop10Meta };
+  }
+
+  function getUniverseSectorTop10(sectorKey = 'all', limit = 10, options = {}) {
+    buildUniverseSectorTop10Cache(options);
+    const key = sectorTop10CacheMap.has(sectorKey) ? sectorKey : 'all';
+    return (sectorTop10CacheMap.get(key) || []).slice(0, limit);
+  }
+
+  function getUniverseSectorTop10Meta(options = {}) {
+    buildUniverseSectorTop10Cache(options);
+    return { ...sectorTop10Meta };
   }
 
   /**
@@ -2822,11 +3002,16 @@
     DRIVER_CONFIDENCE_THRESHOLD,
     REGIME_WEIGHT_PROFILES,
     SECTOR_BENCHMARKS,
+    SECTOR_TOP10_GROUPS,
     KR_FALLBACK_META,
     FORWARD_BASIS_META,
     REVISION_TREND_META,
     padTicker,
     classifySectorKey,
+    classifyScreenerSector,
+    buildUniverseSectorTop10Cache,
+    getUniverseSectorTop10,
+    getUniverseSectorTop10Meta,
     getRegimeWeightProfile,
     resolveAdaptiveWeights,
     computeFairPriceClient,
