@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=2.3.0" />
+  <link rel="stylesheet" href="./styles.css?v=2.5.2" />
 </head>
 <body>
   <header class="app-header">
@@ -168,16 +168,28 @@
 
       <div class="card card-compact">
         <div class="card-title">
-          <span>적정주가 계산기</span>
-          <span class="pill pill-neutral">AI 자동 채움</span>
+          <span>적정주가 계산기 · 2층 전망</span>
+          <span class="pill pill-neutral" id="universeCountBadge">전종목 인덱싱 중</span>
         </div>
         <div class="quick-calc-main">
-          <input id="cName" type="text" placeholder="종목명 또는 6자리 코드 (예: 삼성전자, HD현대일렉트릭, 353200)" />
+          <div class="ac-wrap">
+            <input id="cName" type="text" list="krxUniverseDatalist" autocomplete="off" placeholder="코스피·코스닥 전종목명 또는 6자리 코드 (예: 스피어, 삼양식품, 329180)" />
+            <datalist id="krxUniverseDatalist"></datalist>
+            <div id="calcAutoCompleteList" class="ac-dropdown" style="display:none;" role="listbox" aria-label="전종목 자동완성"></div>
+          </div>
           <button type="button" class="btn-primary quick-calc-btn" id="btnRunQuickCalc">자동 계산</button>
         </div>
         <details class="mgr-fold" id="calcManualFold" style="margin-top:8px;">
           <summary>상세 수치 수동 덮어쓰기</summary>
           <div class="form-grid" style="margin-top:8px;">
+            <div class="field">
+              <label for="cForwardEps">선행 EPS (27E/28E, 원)</label>
+              <input id="cForwardEps" type="number" step="any" placeholder="컨센서스 EPS 직접 입력" />
+            </div>
+            <div class="field">
+              <label for="cForwardTargetPer">선행 목표 PER (배)</label>
+              <input id="cForwardTargetPer" type="number" step="0.5" min="0.5" placeholder="컨센서스 목표 PER" />
+            </div>
             <div class="field">
               <label for="cPrice">현재가 (원)</label>
               <input id="cPrice" type="number" min="1" step="any" placeholder="자동 조회" />
@@ -754,7 +766,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=2.3.0"></script>
-  <script src="./app.js?v=2.3.0"></script>
+  <script src="./valuation.js?v=2.5.2"></script>
+  <script src="./app.js?v=2.5.2"></script>
 </body>
 </html>

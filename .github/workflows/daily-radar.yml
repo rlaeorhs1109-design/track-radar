@@ -11,6 +11,11 @@ on:
         required: false
         default: false
         type: boolean
+      target_ticker:
+        description: '특정 종목코드 즉시 27E/28E 컨센서스·DART 수집 후 누적 저장 (예: 347700 또는 277810)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
@@ -36,23 +41,29 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run Daily Radar Pipeline (valuation_data.json & driver_signals.json)
+      - name: Run Daily Radar Pipeline (valuation_data, driver_signals, consensus_cache & krx_universe_index)
         env:
           RADAR_HTTP_TIMEOUT: '10'
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          TARGET_TICKER: ${{ inputs.target_ticker }}
         run: |
           EXTRA_ARGS=""
           if [ "${{ inputs.skip_scan }}" = "true" ]; then
-            EXTRA_ARGS="--skip-scan"
+            EXTRA_ARGS="$EXTRA_ARGS --skip-scan"
+          fi
+          if [ -n "$TARGET_TICKER" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --target-ticker $TARGET_TICKER"
           fi
           python scripts/update_daily_radar.py \
             --watchlist data/watchlist.json \
             --driver-map data/driver_map.json \
             --valuation-out data/valuation_data.json \
             --signals-out data/driver_signals.json \
+            --consensus-cache-out data/consensus_cache.json \
+            --universe-out data/krx_universe_index.json \
             $EXTRA_ARGS
 
-      - name: Verify v2.0.0 schema keys (data/valuation_data.json & data/driver_signals.json)
+      - name: Verify schema keys (valuation_data, driver_signals, consensus_cache & krx_universe_index)
         run: |
           python - <<'PY'
           import json
@@ -60,9 +71,14 @@ jobs:
 
           val = json.loads(Path("data/valuation_data.json").read_text(encoding="utf-8"))
           sig = json.loads(Path("data/driver_signals.json").read_text(encoding="utf-8"))
+          cns = json.loads(Path("data/consensus_cache.json").read_text(encoding="utf-8"))
+          uni = json.loads(Path("data/krx_universe_index.json").read_text(encoding="utf-8"))
 
           assert "stale_fallback" in val and isinstance(val["stale_fallback"], bool), "valuation stale_fallback 누락"
           assert "stale_fallback" in sig and isinstance(sig["stale_fallback"], bool), "driver_signals stale_fallback 누락"
+          assert isinstance(cns.get("tickers"), dict) and len(cns["tickers"]) > 0, "consensus_cache.tickers 비어 있음"
+          assert isinstance(uni.get("stocks"), list) and len(uni["stocks"]) > 0, "krx_universe_index.stocks 비어 있음"
+          assert "347700" in cns["tickers"], "스피어(347700) 컨센서스 캐시 누락"
 
           stocks = (val.get("valuation") or {}).get("stocks") or []
           assert stocks, "valuation.stocks 비어 있음"
@@ -75,14 +91,14 @@ jobs:
               missing = [k for k in req_fwd if k not in ld]
               assert not missing, f"leader_top3 {ld.get('ticker')} 선행 필드 누락: {missing}"
 
-          print(f"✅ v2.0.0 스키마 검증 통과 (stocks={len(stocks)}, val_stale={val['stale_fallback']}, sig_stale={sig['stale_fallback']})")
+          print(f"✅ 스키마 검증 통과 (stocks={len(stocks)}, consensus={len(cns['tickers'])}, universe={len(uni['stocks'])}, val_stale={val['stale_fallback']}, sig_stale={sig['stale_fallback']})")
           PY
 
       - name: Commit and push updated data snapshots only
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "Track Radar Bot"
-          git add data/valuation_data.json data/driver_signals.json
+          git add data/valuation_data.json data/driver_signals.json data/consensus_cache.json data/krx_universe_index.json
           if git diff --staged --quiet; then
             echo "변경된 스냅샷이 없어 커밋을 건너뜁니다."
             exit 0

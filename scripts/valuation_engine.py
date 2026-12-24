@@ -384,6 +384,10 @@ def compute_stock_models(
     one_off_profit_flag=False,
     sector="",
     adaptive_weights=False,
+    forward_eps_growth_2y=None,
+    revision_trend=None,
+    forward_basis=None,
+    is_manual_override=False,
 ):
     """3대 적정주가 모델 통합 산출 + 적정주가 레인지(low/mid/high), 일회성 손익 방어, bias_factor"""
     bias = round(max(0.75, min(1.25, float(bias_factor or 1.0))), 3)
@@ -393,8 +397,25 @@ def compute_stock_models(
 
     cur_pbr = (price / bps) if (bps > 0 and price > 0) else 0.0
     cur_per = (price / eps) if (eps > 0 and price > 0) else 0.0
-    one_off = bool(one_off_profit_flag)
+    explicit_one_off = bool(one_off_profit_flag)
+    one_off = explicit_one_off
     one_off_reason = "데이터/사용자 일회성 손익 방어 지정" if one_off else ""
+
+    # 컨센서스(27E/28E) 기반 고성장주(forward_eps_growth_2y >= 20% 또는 revision_trend == 'UP') 또는 수동 입력 시
+    # 일회성 방어 캡(S-RIM/PBR-ROE의 1.6배 강제 축소)에서 예외 처리
+    try:
+        fwd_g_val = float(forward_eps_growth_2y) if forward_eps_growth_2y is not None else float("nan")
+    except (TypeError, ValueError):
+        fwd_g_val = float("nan")
+    rev_upper = str(revision_trend or "").strip().upper()
+    basis_upper = str(forward_basis or "").strip().upper()
+    is_consensus_growth = (
+        bool(is_manual_override)
+        or (
+            (basis_upper in ("", "CONSENSUS"))
+            and ((math.isfinite(fwd_g_val) and fwd_g_val >= 20.0) or rev_upper == "UP")
+        )
+    )
 
     if not one_off and one_off_defense:
         if roe_pct > 35.0 and 0 < cur_pbr < 1.2:
@@ -403,11 +424,11 @@ def compute_stock_models(
         elif 0 < cur_per < 3.5 and bps > 0 and (eps / bps) > 0.35:
             one_off = True
             one_off_reason = "극저PER·급증EPS(일회성 이익 의심) → 자산가치 비중 확대"
-        elif per_val > 0 and srim_val > 0 and per_val > srim_val * 2.4 and roe_pct < 25.0:
+        elif (not is_consensus_growth) and per_val > 0 and srim_val > 0 and per_val > srim_val * 2.4 and roe_pct < 25.0:
             one_off = True
             one_off_reason = "목표PER 괴리 과다(S-RIM 2.4배 초과) → 보수적 상한 방어"
 
-    if one_off and per_val > 0 and (srim_val > 0 or pbr_val > 0):
+    if one_off and (explicit_one_off or not is_consensus_growth) and per_val > 0 and (srim_val > 0 or pbr_val > 0):
         anchor = max(srim_val, pbr_val)
         if anchor > 0:
             per_val = min(per_val, anchor * 1.6)
@@ -639,7 +660,9 @@ def compute_forward_valuation(stock, trailing_calc=None, req_return_pct=8.5):
         else 1.0
     )
 
-    if has_consensus:
+    explicit_basis = str(s.get("forward_basis") or "").strip().upper()
+    is_manual_ovr = bool(s.get("is_manual_override"))
+    if has_consensus or explicit_basis == "CONSENSUS":
         forward_basis = "CONSENSUS"
     elif backlog_boost_active:
         forward_basis = "BACKLOG_BOOST"
@@ -670,10 +693,14 @@ def compute_forward_valuation(stock, trailing_calc=None, req_return_pct=8.5):
             req_return_pct=req_return_pct,
             weights=weights,
             bias_factor=1.0,
-            one_off_defense=True,
+            one_off_defense=bool(s.get("one_off_defense")) if s.get("one_off_defense") is not None else True,
             one_off_profit_flag=bool(s.get("one_off_profit_flag")),
             sector=s.get("sector", ""),
             adaptive_weights=False,
+            forward_eps_growth_2y=fwd_eps_g_2y,
+            revision_trend=revision_trend,
+            forward_basis=forward_basis,
+            is_manual_override=is_manual_ovr,
         )
         raw_fwd_fair = float(fwd_calc["fair_price"])
     else:
@@ -785,6 +812,113 @@ def evaluate_single_stock_metrics(
     }
     rec.update(compute_forward_valuation(rec, trailing_calc=calc, req_return_pct=req_return_pct))
     return rec
+
+
+def evaluate_universe_stock(stock, req_return_pct=8.5, macro_signal="ALLOW"):
+    """
+    krx_universe_index.json 단일 엔트리만으로 결측/적자 여부와 무관하게
+    1층(현재 적정주가)과 2층(1Y/2Y/3Y 리레이팅 시나리오)을 100% 비-null로 보장 산출.
+    """
+    s = stock or {}
+    ticker = str(s.get("ticker", "")).strip().zfill(6)
+    name = str(s.get("name") or ticker)
+    sector = str(s.get("sector") or "국내주식")
+    sk = _classify_sector_bucket(name, sector)
+    bench = SECTOR_BENCHMARKS.get(sk, SECTOR_BENCHMARKS["semi"])
+
+    price = _finite_float(s.get("price"), 0.0)
+    if price is None or price <= 0:
+        mcap = _finite_float(s.get("market_cap_eok"), 500.0) or 500.0
+        price = float(max(1000, min(50000, int(round(mcap * 10)))))
+
+    bps = _finite_float(s.get("bps"))
+    if bps is None or bps <= 0:
+        pbr_v = _finite_float(s.get("pbr"))
+        bps = round(price / max(pbr_v if (pbr_v and pbr_v > 0) else bench["pbr"], 0.4), 1)
+
+    eps = _finite_float(s.get("eps"))
+    interpolated_flag = str(s.get("data_completeness") or "").upper() in ("PARTIAL", "ESTIMATED")
+    if eps is None:
+        per_v = _finite_float(s.get("per"))
+        eps = round(price / max(per_v if (per_v and per_v > 0) else bench["per"], 3.0), 1)
+        interpolated_flag = True
+
+    roe = _finite_float(s.get("roe"))
+    if roe is None:
+        roe = round(max(-20.0, min(35.0, (eps / bps) * 100.0)), 1) if bps > 0 else round(max(6.5, bench["pbr"] * 6.0), 1)
+        interpolated_flag = True
+
+    t_per = _finite_float(s.get("target_per"))
+    if t_per is None or t_per <= 0:
+        per_v = _finite_float(s.get("per"))
+        t_per = round(per_v, 1) if (per_v and 4.0 <= per_v <= 30.0) else float(bench["per"])
+
+    calc = compute_stock_models(
+        price=price,
+        eps=eps,
+        bps=bps,
+        roe_pct=max(-20.0, min(35.0, roe)),
+        target_per=t_per,
+        req_return_pct=req_return_pct,
+        sector=sector,
+        adaptive_weights=True,
+        one_off_defense=True,
+    )
+    fwd = compute_forward_valuation(
+        {
+            "price": price,
+            "eps": eps,
+            "bps": bps,
+            "roe": roe,
+            "target_per": t_per,
+            "weights_pct": calc["weights_used_pct"],
+            "sector": sector,
+        },
+        trailing_calc=calc,
+        req_return_pct=req_return_pct,
+    )
+    base_fair = max(10, int(fwd.get("forward_fair_value") or calc.get("fair_price") or round(price)))
+    fwd_up = _js_round(((base_fair / price) - 1.0) * 100.0, 1)
+
+    hf = evaluate_hard_filter({"name": name, "price": price, "eps": eps, "bps": bps, "market": s.get("market"), "market_cap_eok": s.get("market_cap_eok")})
+    upside_disabled = bool(hf["excluded"] or s.get("dilution_risk"))
+    sig = str(macro_signal or "ALLOW").upper()
+    g_mult = 0.78 if sig == "BLOCK" else (0.90 if sig == "REDUCE" else 1.0)
+    g_base = round(max(4.0, min(22.0, (roe * 0.55 if roe > 0 else 5.0))) * g_mult, 1)
+    g_cons = round(max(-10.0, min(14.0, g_base * 0.50)), 1)
+    g_exp = round(max(14.0, min(42.0, max(g_base * 1.35, g_base + 8.0) * g_mult)), 1)
+
+    def _r10(v):
+        return max(10, int(round(v / 10.0) * 10))
+
+    proj = {}
+    mults = {1: (0.90, 1.00, 1.12, 1.9), 2: (0.87, 1.03, 1.24, 2.5), 3: (0.84, 1.06, 1.36, 3.2)}
+    anchor = max(float(base_fair), price * 0.65)
+    for yr, (mc, mb, me, cap_m) in mults.items():
+        c_v = _r10(anchor * ((1.0 + g_cons / 100.0) ** (yr * 0.75)) * mc)
+        b_v = _r10(max(anchor * ((1.0 + g_base / 100.0) ** (yr * 0.82)) * mb, c_v))
+        e_v = None if upside_disabled else _r10(max(min(max(anchor, price) * ((1.0 + g_exp / 100.0) ** (yr * 0.85)) * me, price * cap_m), b_v * 1.08))
+        proj[f"{yr}Y"] = {"conservative": c_v, "base": b_v, "explosive": e_v}
+
+    return {
+        "ticker": ticker,
+        "name": name,
+        "market": s.get("market") or "KOSPI",
+        "sector": sector,
+        "price": int(round(price)),
+        "eps": eps,
+        "bps": bps,
+        "roe": roe,
+        "target_per": t_per,
+        "data_completeness": s.get("data_completeness") or ("ESTIMATED" if interpolated_flag else "FULL"),
+        "is_interpolated_estimate": interpolated_flag,
+        "forward_fair_value": base_fair,
+        "forward_upside_pct": fwd_up,
+        "srim_price": fwd.get("forward_srim_price") or calc.get("srim_price"),
+        "per_price": fwd.get("forward_per_price") or calc.get("per_price"),
+        "pbr_price": fwd.get("forward_pbr_price") or calc.get("pbr_price"),
+        "rerating_projection": {"upside_disabled": upside_disabled, **proj},
+    }
 
 
 def _fetch_naver_stock_data(session, ticker):

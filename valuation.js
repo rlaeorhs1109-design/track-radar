@@ -53,8 +53,122 @@
     '리노공업': { ticker: '058470', sector: '반도체소부장', aiPer: 18.0 },
     '한미반도체': { ticker: '042700', sector: 'HBM장비', aiPer: 20.0 },
     'LIG넥스원': { ticker: '079550', sector: '방산/유도무기', aiPer: 17.0 },
-    '한국항공우주': { ticker: '047810', sector: '방산/항공우주', aiPer: 16.5 }
+    '한국항공우주': { ticker: '047810', sector: '방산/항공우주', aiPer: 16.5 },
+    '스피어': { ticker: '347700', sector: '우주항공·특수합금', aiPer: 20.0 }
   };
+
+  // Python 파이프라인(data/consensus_cache.json) 로드 실패·오프라인 시 내장 컨센서스 캐시 폴백
+  const BUILTIN_CONSENSUS_CACHE = {
+    '347700': {
+      ticker: '347700',
+      name: '스피어',
+      sector: '우주항공·특수합금',
+      price: 27000,
+      eps: 1650,
+      bps: 8200,
+      per: 16.4,
+      roe: 20.1,
+      target_per: 20.0,
+      estimates: {
+        '2026E': { eps: 211, bps: 7200, per: 128.0, roe: 2.9 },
+        '2027E': { eps: 1650, bps: 8200, per: 16.4, roe: 20.1 },
+        '2028E': { eps: 2150, bps: 9800, per: 12.6, roe: 21.9 }
+      },
+      forward_estimate_year: '2027E',
+      forward_eps: 1650,
+      forward_per: 16.4,
+      forward_roe: 20.1,
+      consensus_eps_growth_2y: 30.3,
+      forward_fair_value: 27620,
+      forward_upside_pct: 2.3,
+      forward_basis: 'CONSENSUS',
+      revision_trend: 'UP',
+      valuation_source: 'NAVER_CONSENSUS',
+      data_status: 'OK',
+      _fromConsensusCache: true
+    }
+  };
+
+  /**
+   * 연도별 추정치(2026E/2027E/2028E)가 있을 때 26E 대신 27E 우선(없으면 28E)으로 선행값 선택
+   */
+  function pickPreferredForwardEstimate(estimates, price = null) {
+    const est = (estimates && typeof estimates === 'object') ? estimates : {};
+    let chosenYear = null;
+    let chosenRow = {};
+    for (const yk of ['2027E', '2028E', '2026E']) {
+      const row = est[yk];
+      if (row && typeof row === 'object' && Number.isFinite(Number(row.eps)) && Number(row.eps) > 0) {
+        chosenYear = yk;
+        chosenRow = row;
+        break;
+      }
+    }
+    if (!chosenYear) {
+      for (const yk of ['2027E', '2028E', '2026E']) {
+        const row = est[yk];
+        if (row && typeof row === 'object' && ['eps', 'bps', 'per', 'roe'].some((k) => row[k] !== null && row[k] !== undefined)) {
+          chosenYear = yk;
+          chosenRow = row;
+          break;
+        }
+      }
+    }
+    const fwdEps = (Number.isFinite(Number(chosenRow.eps)) && Number(chosenRow.eps) > 0) ? Number(Number(chosenRow.eps).toFixed(1)) : null;
+    const fwdBps = (Number.isFinite(Number(chosenRow.bps)) && Number(chosenRow.bps) > 0) ? Number(Number(chosenRow.bps).toFixed(1)) : null;
+    let fwdPer = (Number.isFinite(Number(chosenRow.per)) && Number(chosenRow.per) > 0) ? Number(Number(chosenRow.per).toFixed(2)) : null;
+    if (fwdPer === null && fwdEps && price && Number(price) > 0) {
+      fwdPer = Number((Number(price) / fwdEps).toFixed(2));
+    }
+    let fwdRoe = (chosenRow.roe !== null && chosenRow.roe !== undefined && Number.isFinite(Number(chosenRow.roe)))
+      ? Number(Number(chosenRow.roe).toFixed(1))
+      : null;
+    if (fwdRoe === null) {
+      for (const yk of ['2027E', '2028E', '2026E']) {
+        const r = est[yk]?.roe;
+        if (r !== null && r !== undefined && Number.isFinite(Number(r))) {
+          fwdRoe = Number(Number(r).toFixed(1));
+          break;
+        }
+      }
+    }
+    return { year: chosenYear, forward_eps: fwdEps, forward_bps: fwdBps, forward_per: fwdPer, forward_roe: fwdRoe };
+  }
+
+  const consensusCacheMap = new Map(
+    Object.entries(BUILTIN_CONSENSUS_CACHE).map(([tk, entry]) => [tk, { ...entry, _fromConsensusCache: true }])
+  );
+  let consensusCacheLoaded = false;
+  let consensusCacheMeta = { updated_at: '', stale_fallback: false, source: 'builtin' };
+
+  // 코스피·코스닥 전 상장 종목 경량 마스터 인덱스(./data/krx_universe_index.json) + O(1) Map / 초성 인덱스
+  const CHOSEONG_LIST = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  function extractChoseong(str) {
+    const s = String(str || '');
+    let out = '';
+    for (let i = 0; i < s.length; i += 1) {
+      const code = s.charCodeAt(i);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        out += CHOSEONG_LIST[Math.floor((code - 0xAC00) / 588)];
+      } else if (code >= 0x3131 && code <= 0x314E) {
+        out += s[i];
+      }
+    }
+    return out;
+  }
+  function isChoseongQuery(str) {
+    const s = String(str || '').trim();
+    return s.length > 0 && /^[ㄱ-ㅎ]+$/.test(s);
+  }
+
+  const universeIndexMap = new Map();
+  const universeNameMap = new Map();
+  let universeStocksList = [];
+  let searchPoolCache = null;
+  let searchPoolDirty = true;
+  let universeIndexLoaded = false;
+  let universeIndexMeta = { updated_at: '', stale_fallback: false, total_count: 0, kospi_count: 0, kosdaq_count: 0, source: 'none' };
+  let snapshotStocksCache = [];
 
   // 드라이버 대장주·파생주 오프라인/초기 스냅샷 보조 프로파일 (valuation_data.json에 있으면 우선 반영)
   const BUILTIN_DRIVER_PROFILES = {
@@ -431,8 +545,24 @@
     // 일회성 손익 방어 탐지 (options.oneOffDefense 활성화 또는 명시적 플래그)
     const curPbr = b > 0 && p > 0 ? p / b : 0;
     const curPer = e > 0 && p > 0 ? p / e : 0;
-    let oneOffFlag = Boolean(opts.oneOffProfitFlag || opts.one_off_profit_flag);
+    const explicitOneOff = Boolean(opts.oneOffProfitFlag || opts.one_off_profit_flag);
+    let oneOffFlag = explicitOneOff;
     let oneOffReason = oneOffFlag ? '사용자/데이터 일회성 손익 방어 지정' : '';
+
+    // 컨센서스(27E/28E) 기반 성장주(forward_eps_growth_2y >= 20% 또는 revision_trend === 'UP') 또는 수동 입력 시
+    // 일회성 방어 캡(S-RIM/PBR-ROE의 1.6배 강제 축소)에서 예외 처리
+    const rawFwdEpsG = opts.forwardEpsGrowth2y ?? opts.forward_eps_growth_2y;
+    const fwdEpsG = (rawFwdEpsG !== undefined && rawFwdEpsG !== null && rawFwdEpsG !== '') ? Number(rawFwdEpsG) : NaN;
+    const revTrendUpper = String(opts.revisionTrend ?? opts.revision_trend ?? '').trim().toUpperCase();
+    const fwdBasisUpper = String(opts.forwardBasis ?? opts.forward_basis ?? '').trim().toUpperCase();
+    const isManualOvr = Boolean(opts.isManualOverride || opts.is_manual_override);
+    const isConsensusGrowth = Boolean(
+      isManualOvr
+      || (
+        (fwdBasisUpper === '' || fwdBasisUpper === 'CONSENSUS')
+        && ((Number.isFinite(fwdEpsG) && fwdEpsG >= 20) || revTrendUpper === 'UP')
+      )
+    );
 
     if (!oneOffFlag && opts.oneOffDefense) {
       if (resolvedRoePct > 35 && curPbr > 0 && curPbr < 1.2) {
@@ -441,13 +571,13 @@
       } else if (curPer > 0 && curPer < 3.5 && b > 0 && (e / b) > 0.35) {
         oneOffFlag = true;
         oneOffReason = '극저PER·급증EPS(일회성 이익 의심) → 자산가치 비중 확대';
-      } else if (perVal > 0 && srim > 0 && perVal > srim * 2.4 && resolvedRoePct < 25) {
+      } else if (!isConsensusGrowth && perVal > 0 && srim > 0 && perVal > srim * 2.4 && resolvedRoePct < 25) {
         oneOffFlag = true;
         oneOffReason = '목표PER 괴리 과다(S-RIM 2.4배 초과) → 보수적 상한 방어';
       }
     }
 
-    if (oneOffFlag && perVal > 0 && (srim > 0 || pbrVal > 0)) {
+    if (oneOffFlag && (explicitOneOff || !isConsensusGrowth) && perVal > 0 && (srim > 0 || pbrVal > 0)) {
       const assetAnchor = Math.max(srim, pbrVal);
       if (assetAnchor > 0) {
         perVal = Math.min(perVal, assetAnchor * 1.6);
@@ -649,8 +779,10 @@
       : 1.0;
 
     // 4) forward_basis 배지 결정
+    const explicitBasis = String(s.forward_basis || '').trim().toUpperCase();
+    const isManualOvr = Boolean(s.is_manual_override);
     let forwardBasis = 'FALLBACK';
-    if (hasConsensus) {
+    if (hasConsensus || explicitBasis === 'CONSENSUS') {
       forwardBasis = 'CONSENSUS';
     } else if (backlogBoostActive) {
       forwardBasis = 'BACKLOG_BOOST';
@@ -680,10 +812,14 @@
         weights,
         {
           biasFactor: 1.0,
-          oneOffDefense: true,
+          oneOffDefense: s.one_off_defense !== undefined ? Boolean(s.one_off_defense) : true,
           oneOffProfitFlag: Boolean(s.one_off_profit_flag),
           sector: s.sector || '',
-          preserveExactWeights: true
+          preserveExactWeights: true,
+          forward_eps_growth_2y: forwardEpsGrowth2y,
+          revision_trend: revisionTrend,
+          forward_basis: forwardBasis,
+          is_manual_override: isManualOvr
         }
       );
       rawForwardFair = fwdCalc.fair_price;
@@ -737,6 +873,132 @@
       backlog_to_mcap: backlogToMcap,
       forward_basis: forwardBasis,
       forward_basis_meta: basisMeta
+    };
+  }
+
+  /**
+   * 2층 엔진: 1~3년 폭발형 리레이팅 시나리오 전망 (computeReratingProjection)
+   * - 1Y / 2Y / 3Y 각각 { conservative, base, explosive, conservative_pct, base_pct, explosive_pct, assumptions } 산출
+   * - dilution_risk 또는 hard_filter 탈락 시 상단(explosive) 전망 비활성화
+   */
+  function computeReratingProjection(stock, driverCtx = null, macroSignal = 'ALLOW') {
+    const s = stock || {};
+    const price = Math.max(1, toNum(s.price, 1));
+    const baseFair = Math.max(1, toNum(s.forward_fair_value ?? s.fair_price, price));
+    const hf = s.hard_filter || evaluateHardFilter(s);
+    const hardFilterFailed = Boolean(hf && (hf.excluded || hf.passed === false));
+    const hasDilutionRisk = Boolean(
+      s.dilution_risk
+      || s.cb_bw_overhang
+      || s.paid_in_capital_increase
+      || toNum(s.share_dilution_pct, 0) >= 10
+    );
+    const upsideDisabled = hardFilterFailed || hasDilutionRisk;
+    const disabledReason = hardFilterFailed
+      ? `하드필터 탈락(${(hf.reasons && hf.reasons[0]) || '재무·상폐 리스크'}) → 상단 전망 비활성화`
+      : hasDilutionRisk
+        ? '유증·희석 리스크(DILUTION_RISK) → 폭발형 상단 전망 비활성화'
+        : '';
+
+    const sig = String(macroSignal || 'ALLOW').toUpperCase();
+    const macroGrowthMult = sig === 'BLOCK' ? 0.78 : sig === 'REDUCE' ? 0.90 : 1.0;
+    const macroMultipleMult = sig === 'BLOCK' ? 0.88 : sig === 'REDUCE' ? 0.94 : 1.0;
+
+    const ctx = driverCtx || s.driver_context || findDriverContextByTicker(s.ticker);
+    const bottleneckActive = Boolean(ctx && ctx.spec_upgrade_active && Array.isArray(ctx.bottleneck_tags) && ctx.bottleneck_tags.length > 0);
+    const driverTag = bottleneckActive
+      ? (ctx.bottleneck_tag || ctx.bottleneck_tags[0] || ctx.driver_name || '')
+      : (ctx?.driver_name || s.sector || '업종 평균');
+
+    const roe = toNum(s.forward_roe ?? s.forward_roe_1y ?? s.roe, 10);
+    const rawConsG = s.consensus_eps_growth_2y ?? s.forward_eps_growth_2y;
+    const hasConsG = rawConsG !== undefined && rawConsG !== null && Number.isFinite(Number(rawConsG));
+    const revTrend = String(s.revision_trend || 'FLAT').toUpperCase();
+    const backlog = toNum(s.backlog_to_mcap, 0);
+    const expScore = toNum(s.explosive_rerating_score, 50);
+
+    // 연간 이익 복합성장률 추정 (보수 / 기본 / 폭발)
+    const rawAnnualG = hasConsG
+      ? clamp(Number(rawConsG), -10, 32)
+      : clamp((roe > 0 ? roe * 0.55 : 5), 4, 22);
+    const gBase = Number((rawAnnualG * macroGrowthMult).toFixed(1));
+    const gCons = Number(clamp(gBase * 0.50, -10, 14).toFixed(1));
+    const driverBonusG = (bottleneckActive ? 7 : 0) + (revTrend === 'UP' ? 5 : 0) + (backlog >= 1.2 ? 4 : 0) + (expScore >= 70 ? 4 : 0);
+    const gExp = Number(clamp((Math.max(gBase * 1.35, gBase + 8) + driverBonusG) * macroGrowthMult, 14, 42).toFixed(1));
+
+    const round10 = (v) => Math.max(0, Math.round(v / 10) * 10);
+    const pctVsPrice = (v) => Number((((v / price) - 1) * 100).toFixed(1));
+
+    // 연차별 멀티플 리레이팅 계수 (보수 할인 / 기본 유지 / 폭발 재평가)
+    const multTable = {
+      1: { cons: 0.90, base: 1.00, exp: 1.12 },
+      2: { cons: 0.87, base: 1.03, exp: 1.24 },
+      3: { cons: 0.84, base: 1.06, exp: 1.36 }
+    };
+    const driverMultBoost = (bottleneckActive ? 1.06 : 1.0) * (backlog >= 1.5 ? 1.04 : 1.0) * macroMultipleMult;
+    const hardPriceCapByYear = { 1: price * 1.9, 2: price * 2.5, 3: price * 3.2 };
+
+    const buildYear = (yr) => {
+      const m = multTable[yr];
+      const anchor = Math.max(baseFair, price * 0.65);
+      const consRaw = anchor * Math.pow(1 + gCons / 100, yr * 0.75) * m.cons;
+      const baseRaw = anchor * Math.pow(1 + gBase / 100, yr * 0.82) * m.base;
+      const conservative = round10(Math.min(consRaw, baseRaw));
+      const base = round10(Math.max(baseRaw, conservative));
+
+      let explosive = null;
+      let explosivePct = null;
+      if (!upsideDisabled) {
+        const expRaw = Math.max(anchor, price) * Math.pow(1 + gExp / 100, yr * 0.85) * m.exp * driverMultBoost;
+        const cappedExp = Math.min(expRaw, hardPriceCapByYear[yr]);
+        explosive = round10(Math.max(cappedExp, base * 1.08));
+        explosivePct = pctVsPrice(explosive);
+      }
+
+      const assumptions = upsideDisabled
+        ? `${yr}Y 보수 EPS ${gCons >= 0 ? '+' : ''}${gCons}%/년 · 상단 비활성(${disabledReason})`
+        : `${yr}Y EPS 연 ${gBase >= 0 ? '+' : ''}${gBase}%(폭발 +${gExp}%) · 멀티플 ${m.exp.toFixed(2)}x${bottleneckActive ? ` · ${driverTag}` : ''}`;
+
+      return {
+        year: yr,
+        conservative,
+        base,
+        explosive,
+        conservative_pct: pctVsPrice(conservative),
+        base_pct: pctVsPrice(base),
+        explosive_pct: explosivePct,
+        assumptions
+      };
+    };
+
+    const y1 = buildYear(1);
+    const y2 = buildYear(2);
+    const y3 = buildYear(3);
+
+    const summaryParts = [];
+    if (upsideDisabled) {
+      summaryParts.push(disabledReason);
+    } else {
+      summaryParts.push(`연 EPS 기본 ${gBase >= 0 ? '+' : ''}${gBase}% · 폭발 +${gExp}%`);
+      if (bottleneckActive) summaryParts.push(`병목(${driverTag})`);
+      else if (revTrend === 'UP') summaryParts.push('추정치 상향');
+      if (backlog >= 1.2) summaryParts.push(`수주/시총 ${backlog.toFixed(1)}x`);
+      if (sig !== 'ALLOW') summaryParts.push(`매크로 ${sig} 할인`);
+    }
+
+    const horizon = { '1Y': y1, '2Y': y2, '3Y': y3 };
+    return {
+      enabled: !hardFilterFailed,
+      upside_disabled: upsideDisabled,
+      disabled_reason: disabledReason,
+      macro_signal: sig,
+      driver_tag: driverTag,
+      growth_rates_pct: { conservative: gCons, base: gBase, explosive: upsideDisabled ? null : gExp },
+      '1Y': y1,
+      '2Y': y2,
+      '3Y': y3,
+      horizon,
+      summary_assumption: summaryParts.join(' · ')
     };
   }
 
@@ -1573,10 +1835,273 @@
   }
 
   /**
-   * 로컬 정적 스냅샷(./data/valuation_data.json) 로드 -> 실패 시 내장 기준 스냅샷 폴백
+   * Python 수집기 생성 컨센서스 캐시(./data/consensus_cache.json) 로드
+   * - 브라우저 CORS 크롤링 대신 2026E/2027E/2028E 추정치 및 선행 적정주가 우선 제공
+   */
+  async function loadConsensusCache(forceReload = false) {
+    if (consensusCacheLoaded && !forceReload) {
+      return {
+        ...consensusCacheMeta,
+        tickers: Object.fromEntries(consensusCacheMap.entries())
+      };
+    }
+    const fetched = await fetchJsonSafe(`./data/consensus_cache.json?t=${Date.now()}`, 3500);
+    if (fetched && fetched.tickers && typeof fetched.tickers === 'object') {
+      Object.entries(fetched.tickers).forEach(([rawTk, entry]) => {
+        if (!entry || typeof entry !== 'object') return;
+        const tk = padTicker(entry.ticker || rawTk);
+        if (!tk) return;
+        consensusCacheMap.set(tk, {
+          ...entry,
+          ticker: tk,
+          _snapOrigin: 'consensus-cache',
+          _fromConsensusCache: true
+        });
+      });
+      consensusCacheLoaded = true;
+      consensusCacheMeta = {
+        updated_at: fetched.updated_at || '',
+        stale_fallback: Boolean(fetched.stale_fallback),
+        source: 'local-json'
+      };
+    } else {
+      consensusCacheLoaded = true;
+      consensusCacheMeta = {
+        updated_at: '내장 컨센서스 캐시',
+        stale_fallback: true,
+        source: 'builtin-fallback'
+      };
+    }
+    return {
+      ...consensusCacheMeta,
+      tickers: Object.fromEntries(consensusCacheMap.entries())
+    };
+  }
+
+  function getConsensusCacheEntry(tickerOrName) {
+    const raw = String(tickerOrName || '').trim();
+    if (!raw) return null;
+    const digits = raw.replace(/[^0-9]/g, '');
+    if (digits.length === 6) {
+      const byTk = consensusCacheMap.get(digits);
+      if (byTk) return byTk;
+    }
+    const qLower = raw.toLowerCase();
+    for (const entry of consensusCacheMap.values()) {
+      if (String(entry.name || '').toLowerCase() === qLower) return entry;
+    }
+    for (const entry of consensusCacheMap.values()) {
+      if (String(entry.name || '').toLowerCase().includes(qLower)) return entry;
+    }
+    return null;
+  }
+
+  /**
+   * 코스피·코스닥 전 상장 종목 경량 마스터 인덱스(./data/krx_universe_index.json) 로드
+   * - 수천 건 로드 시에도 메인 스레드 블로킹을 막기 위해 Map 즉시 구축 + 초성 인덱스 청크 지연 보강
+   */
+  function scheduleChunkedChoseongIndex(items, chunkSize = 500) {
+    let offset = 0;
+    const step = () => {
+      const end = Math.min(offset + chunkSize, items.length);
+      for (let i = offset; i < end; i += 1) {
+        const it = items[i];
+        if (it && it._chosung === undefined) {
+          it._chosung = extractChoseong(it.name);
+        }
+      }
+      offset = end;
+      if (offset < items.length) {
+        setTimeout(step, 0);
+      }
+    };
+    // 상위 시총 1개 청크는 즉시 색인, 나머지는 이벤트 루프 양보
+    step();
+  }
+
+  async function loadUniverseIndex(forceReload = false) {
+    if (universeIndexLoaded && !forceReload) {
+      return { ...universeIndexMeta, stocks: universeStocksList };
+    }
+    const fetched = await fetchJsonSafe(`./data/krx_universe_index.json?t=${Date.now()}`, 5000);
+    if (fetched && Array.isArray(fetched.stocks) && fetched.stocks.length > 0) {
+      universeIndexMap.clear();
+      universeNameMap.clear();
+      const cleaned = [];
+      for (let i = 0; i < fetched.stocks.length; i += 1) {
+        const raw = fetched.stocks[i];
+        if (!raw || typeof raw !== 'object') continue;
+        const tk = padTicker(raw.ticker);
+        if (!tk || !raw.name) continue;
+        const nmLower = String(raw.name).toLowerCase();
+        const item = {
+          ...raw,
+          ticker: tk,
+          _nameLower: nmLower,
+          _snapOrigin: 'krx-universe',
+          _fromUniverseIndex: true
+        };
+        universeIndexMap.set(tk, item);
+        if (!universeNameMap.has(nmLower)) universeNameMap.set(nmLower, item);
+        cleaned.push(item);
+      }
+      universeStocksList = cleaned;
+      searchPoolDirty = true;
+      universeIndexLoaded = true;
+      scheduleChunkedChoseongIndex(cleaned, 500);
+      universeIndexMeta = {
+        updated_at: fetched.updated_at || '',
+        stale_fallback: Boolean(fetched.stale_fallback),
+        total_count: cleaned.length,
+        kospi_count: toNum(fetched.kospi_count, cleaned.filter((x) => x.market === 'KOSPI').length),
+        kosdaq_count: toNum(fetched.kosdaq_count, cleaned.filter((x) => x.market === 'KOSDAQ').length),
+        source: 'local-json'
+      };
+    } else {
+      universeIndexLoaded = true;
+      if (!universeStocksList.length) {
+        // 인덱스 파일 로드 실패 시 내장 프로파일로 최소 인덱스 구성
+        const fallbackMap = new Map();
+        Object.values(BUILTIN_DRIVER_PROFILES).forEach((s) => {
+          const tk = padTicker(s.ticker);
+          fallbackMap.set(tk, { ...s, ticker: tk, market: 'KOSPI', _nameLower: String(s.name).toLowerCase(), _chosung: extractChoseong(s.name), _snapOrigin: 'builtin-universe', _fromUniverseIndex: true });
+        });
+        Object.entries(KNOWN_STOCKS).forEach(([nm, info]) => {
+          const tk = padTicker(info.ticker);
+          if (!fallbackMap.has(tk)) {
+            fallbackMap.set(tk, { ticker: tk, name: nm, sector: info.sector, market: 'KOSPI', price: 0, _nameLower: nm.toLowerCase(), _chosung: extractChoseong(nm), _snapOrigin: 'builtin-universe', _fromUniverseIndex: true });
+          }
+        });
+        universeIndexMap.clear();
+        universeNameMap.clear();
+        fallbackMap.forEach((v, k) => {
+          universeIndexMap.set(k, v);
+          universeNameMap.set(v._nameLower, v);
+        });
+        universeStocksList = Array.from(fallbackMap.values());
+        searchPoolDirty = true;
+      }
+      universeIndexMeta = {
+        updated_at: '내장 유니버스 폴백',
+        stale_fallback: true,
+        total_count: universeStocksList.length,
+        kospi_count: universeStocksList.filter((x) => x.market === 'KOSPI').length,
+        kosdaq_count: universeStocksList.filter((x) => x.market === 'KOSDAQ').length,
+        source: 'builtin-fallback'
+      };
+    }
+    return { ...universeIndexMeta, stocks: universeStocksList };
+  }
+
+  function getUniverseIndexEntry(tickerOrName) {
+    const raw = String(tickerOrName || '').trim();
+    if (!raw) return null;
+    const digits = raw.replace(/[^0-9]/g, '');
+    if (digits.length === 6) {
+      const byTk = universeIndexMap.get(digits);
+      if (byTk) return byTk;
+    }
+    const qLower = raw.toLowerCase();
+    const exactByName = universeNameMap.get(qLower);
+    if (exactByName) return exactByName;
+
+    const chosungMode = isChoseongQuery(raw);
+    for (let i = 0; i < universeStocksList.length; i += 1) {
+      const entry = universeStocksList[i];
+      if ((entry._nameLower || String(entry.name || '').toLowerCase()).includes(qLower)) return entry;
+      if (chosungMode) {
+        const ch = entry._chosung !== undefined ? entry._chosung : (entry._chosung = extractChoseong(entry.name));
+        if (ch.includes(raw)) return entry;
+      }
+    }
+    return null;
+  }
+
+  function ensureSearchPoolCache() {
+    if (!searchPoolDirty && Array.isArray(searchPoolCache)) return searchPoolCache;
+    const merged = new Map();
+    const addCandidate = (entry, priority) => {
+      if (!entry) return;
+      const tk = padTicker(entry.ticker);
+      if (!tk || !entry.name) return;
+      const prev = merged.get(tk);
+      if (!prev || priority < prev._prio) {
+        const nm = String(entry.name);
+        merged.set(tk, {
+          ticker: tk,
+          name: nm,
+          _nameLower: entry._nameLower || nm.toLowerCase(),
+          _chosung: entry._chosung !== undefined ? entry._chosung : undefined,
+          market: entry.market || prev?.market || 'KOSPI',
+          sector: entry.sector || prev?.sector || '국내주식',
+          price: toNum(entry.price, prev?.price || 0),
+          market_cap_eok: toNum(entry.market_cap_eok, prev?.market_cap_eok || 0),
+          has_consensus: Boolean(entry._fromConsensusCache || prev?.has_consensus),
+          _prio: priority
+        });
+      }
+    };
+
+    consensusCacheMap.forEach((v) => addCandidate(v, 1));
+    snapshotStocksCache.forEach((v) => addCandidate(v, 2));
+    for (let i = 0; i < universeStocksList.length; i += 1) addCandidate(universeStocksList[i], 3);
+    Object.values(BUILTIN_DRIVER_PROFILES).forEach((v) => addCandidate(v, 4));
+    Object.entries(KNOWN_STOCKS).forEach(([nm, info]) => addCandidate({ ticker: info.ticker, name: nm, sector: info.sector }, 5));
+
+    searchPoolCache = Array.from(merged.values()).sort(
+      (a, b) => (a._prio - b._prio) || (b.market_cap_eok - a.market_cap_eok)
+    );
+    searchPoolDirty = false;
+    return searchPoolCache;
+  }
+
+  /**
+   * 0ms 자동완성·에이전트 탐색: 6자리 코드 · 종목명 · 초성 · 부분일치 지원
+   * ([consensus_cache → valuation_data → krx_universe_index → BUILTIN] Map 캐시 기반)
+   */
+  function searchUniverseIndex(query, limit = 10) {
+    const all = ensureSearchPoolCache();
+    const rawQ = String(query || '').trim();
+    if (!rawQ) return all.slice(0, limit);
+
+    const q = rawQ.toLowerCase();
+    const qDigits = q.replace(/[^0-9]/g, '');
+    const chosungMode = isChoseongQuery(rawQ);
+
+    const hits = [];
+    for (let i = 0; i < all.length; i += 1) {
+      const s = all[i];
+      let matched = s._nameLower.includes(q) || (qDigits && s.ticker.includes(qDigits)) || s.ticker.includes(q);
+      if (!matched && chosungMode) {
+        if (s._chosung === undefined) s._chosung = extractChoseong(s.name);
+        matched = s._chosung.includes(rawQ);
+      }
+      if (matched) hits.push(s);
+    }
+
+    hits.sort((a, b) => {
+      const aExact = Number(a._nameLower === q || (qDigits && a.ticker === qDigits) || (chosungMode && a._chosung === rawQ));
+      const bExact = Number(b._nameLower === q || (qDigits && b.ticker === qDigits) || (chosungMode && b._chosung === rawQ));
+      if (aExact !== bExact) return bExact - aExact;
+      const aStarts = Number(a._nameLower.startsWith(q) || (qDigits && a.ticker.startsWith(qDigits)) || (chosungMode && (a._chosung || '').startsWith(rawQ)));
+      const bStarts = Number(b._nameLower.startsWith(q) || (qDigits && b.ticker.startsWith(qDigits)) || (chosungMode && (b._chosung || '').startsWith(rawQ)));
+      if (aStarts !== bStarts) return bStarts - aStarts;
+      if (a._prio !== b._prio) return a._prio - b._prio;
+      return b.market_cap_eok - a.market_cap_eok;
+    });
+    return hits.slice(0, limit);
+  }
+
+  /**
+   * 로컬 정적 스냅샷(./data/valuation_data.json) + 컨센서스 캐시 + 전종목 마스터 인덱스 병렬 로드
+   * -> 실패 시 내장 기준 스냅샷 폴백
    */
   async function loadLocalValuationSnapshot(macroSignal = 'ALLOW') {
-    const fetched = await fetchJsonSafe(`./data/valuation_data.json?t=${Date.now()}`, 3500);
+    const [fetched, consensusCache, universeIndex] = await Promise.all([
+      fetchJsonSafe(`./data/valuation_data.json?t=${Date.now()}`, 3500),
+      loadConsensusCache(true),
+      loadUniverseIndex(true)
+    ]);
     if (fetched && fetched.valuation && Array.isArray(fetched.valuation.stocks)) {
       const taggedStocks = fetched.valuation.stocks.map((s) => {
         const fb = resolveKrFallbackTier(s.fallback_tier || s.kr_fallback_tier || 2);
@@ -1587,6 +2112,8 @@
           fallback_tier: fb.code
         };
       });
+      snapshotStocksCache = taggedStocks;
+      searchPoolDirty = true;
       return {
         generated_at: fetched.updated_at || fetched.generated_at || '',
         updated_at: fetched.updated_at || fetched.generated_at || '',
@@ -1594,19 +2121,26 @@
         stale_reason: fetched.stale_reason || '',
         required_return_pct: toNum(fetched.required_return_pct, DEFAULT_REQ_RETURN_PCT),
         stocks: taggedStocks,
+        consensus_cache: consensusCache,
+        universe_index: universeIndex,
         by_sector: fetched.valuation.ai_undervalued_by_sector?.by_sector || {},
         scanned_universe_count: toNum(fetched.valuation.ai_undervalued_by_sector?.scanned_universe_count, fetched.valuation.stocks.length),
         hard_filter_excluded_count: toNum(fetched.valuation.ai_undervalued_by_sector?.hard_filter_excluded_count, 0),
         source: 'local-json'
       };
     }
+    const builtinList = BUILTIN_SNAPSHOT_STOCKS.map((s) => evaluateStockRecord({ ...s, kr_fallback_tier: 3, fallback_tier: 'KR_3_FALLBACK' }, { ...s, _snapOrigin: 'builtin' }, DEFAULT_REQ_RETURN_PCT, macroSignal));
+    snapshotStocksCache = builtinList;
+    searchPoolDirty = true;
     return {
       generated_at: '내장 기준 스냅샷',
       updated_at: '내장 기준 스냅샷',
       stale_fallback: true,
       stale_reason: '로컬 data/valuation_data.json 로드 실패 — 내장 스냅샷 사용',
       required_return_pct: DEFAULT_REQ_RETURN_PCT,
-      stocks: BUILTIN_SNAPSHOT_STOCKS.map((s) => evaluateStockRecord({ ...s, kr_fallback_tier: 3, fallback_tier: 'KR_3_FALLBACK' }, { ...s, _snapOrigin: 'builtin' }, DEFAULT_REQ_RETURN_PCT, macroSignal)),
+      stocks: builtinList,
+      consensus_cache: consensusCache,
+      universe_index: universeIndex,
       by_sector: {},
       scanned_universe_count: BUILTIN_SNAPSHOT_STOCKS.length,
       hard_filter_excluded_count: 0,
@@ -1614,20 +2148,79 @@
     };
   }
 
+  /**
+   * 전 종목 에이전트 탐색 순서: [consensus_cache → valuation_data → krx_universe_index → BUILTIN]
+   */
   async function resolveTickerByName(queryName) {
     const q = String(queryName || '').trim();
     if (!q) return null;
 
-    const exactKey = Object.keys(KNOWN_STOCKS).find((k) => k.toLowerCase() === q.toLowerCase());
-    if (exactKey) return { name: exactKey, ...KNOWN_STOCKS[exactKey] };
+    if (!consensusCacheLoaded || !universeIndexLoaded) {
+      await Promise.all([
+        consensusCacheLoaded ? Promise.resolve() : loadConsensusCache(false),
+        universeIndexLoaded ? Promise.resolve() : loadUniverseIndex(false)
+      ]);
+    }
+    const qLower = q.toLowerCase();
+    const qDigits = q.replace(/[^0-9]/g, '');
+
+    // 1) consensus_cache (27E/28E 심층 컨센서스 우선)
+    const cnsHit = getConsensusCacheEntry(q);
+    if (cnsHit) {
+      return {
+        name: cnsHit.name || q,
+        ticker: padTicker(cnsHit.ticker),
+        market: cnsHit.market || 'KOSPI',
+        sector: cnsHit.sector || '국내주식',
+        aiPer: toNum(cnsHit.target_per, 14.0),
+        fromConsensusCache: true,
+        resolvedFrom: 'consensus_cache'
+      };
+    }
+
+    // 2) valuation_data (일간 3년 AI 스냅샷)
+    const valHit = snapshotStocksCache.find((s) =>
+      (qDigits.length === 6 && padTicker(s.ticker) === qDigits)
+      || String(s.name || '').toLowerCase() === qLower
+    ) || snapshotStocksCache.find((s) => String(s.name || '').toLowerCase().includes(qLower));
+    if (valHit) {
+      return {
+        name: valHit.name || q,
+        ticker: padTicker(valHit.ticker),
+        market: valHit.market || 'KOSPI',
+        sector: valHit.sector || '국내주식',
+        aiPer: toNum(valHit.target_per, 13.0),
+        resolvedFrom: 'valuation_data'
+      };
+    }
+
+    // 3) krx_universe_index (코스피·코스닥 전 상장 종목 마스터 인덱스)
+    const uniHit = getUniverseIndexEntry(q);
+    if (uniHit) {
+      const skBench = SECTOR_BENCHMARKS[classifySectorKey(uniHit.name, uniHit.sector)] || SECTOR_BENCHMARKS.semi;
+      const uniPer = (uniHit.per && uniHit.per >= 4 && uniHit.per <= 30) ? uniHit.per : skBench.per;
+      return {
+        name: uniHit.name || q,
+        ticker: padTicker(uniHit.ticker),
+        market: uniHit.market || 'KOSPI',
+        sector: uniHit.sector || '국내주식',
+        aiPer: Number(toNum(uniPer, 13.5).toFixed(1)),
+        fromUniverseIndex: true,
+        resolvedFrom: 'krx_universe_index'
+      };
+    }
+
+    // 4) BUILTIN (KNOWN_STOCKS / BUILTIN_DRIVER_PROFILES)
+    const exactKey = Object.keys(KNOWN_STOCKS).find((k) => k.toLowerCase() === qLower);
+    if (exactKey) return { name: exactKey, ...KNOWN_STOCKS[exactKey], resolvedFrom: 'builtin' };
 
     const byTicker = Object.entries(KNOWN_STOCKS).find(([, v]) => v.ticker === padTicker(q));
-    if (byTicker) return { name: byTicker[0], ...byTicker[1] };
+    if (byTicker) return { name: byTicker[0], ...byTicker[1], resolvedFrom: 'builtin' };
 
-    const partialKey = Object.keys(KNOWN_STOCKS).find((k) => k.toLowerCase().includes(q.toLowerCase()));
-    if (partialKey) return { name: partialKey, ...KNOWN_STOCKS[partialKey] };
+    const partialKey = Object.keys(KNOWN_STOCKS).find((k) => k.toLowerCase().includes(qLower));
+    if (partialKey) return { name: partialKey, ...KNOWN_STOCKS[partialKey], resolvedFrom: 'builtin' };
 
-    // CORS 허용 환경에서만 네이버 검색 보조 (실패 시 조용히 null 반환)
+    // 5) CORS 허용 환경에서만 네이버 검색 보조 (실패 시 조용히 null 반환)
     const j = await fetchJsonSafe(`https://m.stock.naver.com/api/search/all?query=${encodeURIComponent(q)}`, 3000);
     if (j) {
       const list = (j.stocks || (j.result && j.result.d)) || [];
@@ -1636,8 +2229,10 @@
         return {
           name: hit.name || hit.nm || q,
           ticker: padTicker(hit.code || hit.cd),
+          market: hit.marketName || 'KOSPI',
           sector: hit.marketName || hit.mks || '국내주식',
-          aiPer: 12.5
+          aiPer: 12.5,
+          resolvedFrom: 'naver_search'
         };
       }
     }
@@ -1645,61 +2240,140 @@
   }
 
   /**
-   * 관심종목 1건에 대해 스냅샷/사용자 목표 PER을 합쳐 3대 모델 적정주가 산출
+   * 관심종목 1건에 대해 스냅샷/컨센서스 캐시/KRX 유니버스/사용자 목표 PER을 합쳐 1층 적정주가 + 2층 1~3년 전망 산출
    */
   function evaluateStockRecord(item, snapshotHit = null, reqPct = DEFAULT_REQ_RETURN_PCT, macroSignal = 'ALLOW') {
-    const ticker = padTicker(item.ticker || snapshotHit?.ticker || '005930');
-    const name = item.name || snapshotHit?.name || ticker;
+    const rawTicker = padTicker(item.ticker || snapshotHit?.ticker || '');
+    const cnsFallback = getConsensusCacheEntry(rawTicker || item.name || snapshotHit?.name || '');
+    const uniFallback = getUniverseIndexEntry(rawTicker || item.name || snapshotHit?.name || '');
+    const effectiveSnap = snapshotHit || cnsFallback || uniFallback || null;
+    const ticker = rawTicker || padTicker(effectiveSnap?.ticker || '005930');
+    const name = item.name || effectiveSnap?.name || ticker;
     const known = KNOWN_STOCKS[name] || Object.values(KNOWN_STOCKS).find((x) => x.ticker === ticker);
-    const sector = item.sector || snapshotHit?.sector || known?.sector || '국내주식';
+    const sector = item.sector || effectiveSnap?.sector || known?.sector || '국내주식';
+    const snap = effectiveSnap;
 
-    const aiAutoPer = toNum(snapshotHit?.target_per, known?.aiPer || 13.0);
-    const isManual = typeof item.target_per === 'number' && Number.isFinite(item.target_per) && item.target_per > 0;
-    const activePer = isManual ? Number(item.target_per.toFixed(1)) : Number(aiAutoPer.toFixed(1));
+    // 추후 로컬 키움 JSON 연동용 컨센서스 오버라이드 안전 수용 (OCX 호출 없음)
+    const kiwoomOvr = (item.kiwoom_consensus_override && typeof item.kiwoom_consensus_override === 'object')
+      ? item.kiwoom_consensus_override
+      : (snap?.kiwoom_consensus_override && typeof snap.kiwoom_consensus_override === 'object'
+        ? snap.kiwoom_consensus_override
+        : null);
 
-    const price = Math.max(1, toNum(item.price, toNum(snapshotHit?.price, 50000)));
-    const chgPct = toNum(item.chg_pct, toNum(snapshotHit?.chg_pct, 0));
-    const eps = toNum(item.eps, toNum(snapshotHit?.eps, Math.round(price / Math.max(activePer, 4))));
-    const bps = Math.max(0, toNum(item.bps, toNum(snapshotHit?.bps, Math.round(price * 0.85))));
-    const per = toNum(item.per, toNum(snapshotHit?.per, eps > 0 ? Number((price / eps).toFixed(2)) : 0));
-    const pbr = toNum(item.pbr, toNum(snapshotHit?.pbr, bps > 0 ? Number((price / bps).toFixed(2)) : 0));
-    const div = toNum(item.div, toNum(snapshotHit?.div, 1.2));
+    const aiAutoPer = toNum(snap?.target_per, known?.aiPer || 13.0);
+    const hasManualForwardPer = typeof item.forward_target_per === 'number' && Number.isFinite(item.forward_target_per) && item.forward_target_per > 0;
+    const kiwoomPer = Number(kiwoomOvr?.forward_per ?? kiwoomOvr?.target_per);
+    const hasKiwoomPer = Number.isFinite(kiwoomPer) && kiwoomPer > 0;
+    const isManual = hasManualForwardPer || hasKiwoomPer || (typeof item.target_per === 'number' && Number.isFinite(item.target_per) && item.target_per > 0);
+    const activePer = hasManualForwardPer
+      ? Number(item.forward_target_per.toFixed(1))
+      : hasKiwoomPer
+        ? Number(kiwoomPer.toFixed(1))
+        : (typeof item.target_per === 'number' && Number.isFinite(item.target_per) && item.target_per > 0)
+          ? Number(item.target_per.toFixed(1))
+          : Number(aiAutoPer.toFixed(1));
 
-    // 스냅샷에 저장된 ROE가 있으면 우선 사용, 없으면 EPS/BPS 클램핑 산출
-    const rawRoe = snapshotHit && Number.isFinite(Number(snapshotHit.roe))
-      ? Number(snapshotHit.roe)
-      : (bps > 0 ? clamp((eps / bps) * 100, -20, 35) : 8.0);
+    const rawPriceCandidate = (item.price !== undefined && item.price !== null && item.price !== '')
+      ? Number(item.price)
+      : (snap && snap.price !== undefined && snap.price !== null ? Number(snap.price) : NaN);
+    const hasRawPrice = Number.isFinite(rawPriceCandidate) && rawPriceCandidate > 0;
+    const price = hasRawPrice ? rawPriceCandidate : 50000;
+    const chgPct = toNum(item.chg_pct, toNum(snap?.chg_pct, 0));
+
+    const mergedEstimates = item.estimates || cnsFallback?.estimates || snap?.estimates || null;
+    const pickedEst = mergedEstimates ? pickPreferredForwardEstimate(mergedEstimates, price) : { year: null, forward_eps: null, forward_bps: null, forward_per: null, forward_roe: null };
+    const usePreferredEst = Boolean((pickedEst.year === '2027E' || pickedEst.year === '2028E') && pickedEst.forward_eps && pickedEst.forward_eps > 0);
+
+    const cacheForwardEps = usePreferredEst
+      ? pickedEst.forward_eps
+      : ((snap?._fromConsensusCache && Number.isFinite(Number(snap.forward_eps)) && Number(snap.forward_eps) > 0)
+        ? Number(snap.forward_eps)
+        : NaN);
+    // 명시적 사용자/키움 수동 오버라이드만 27E/28E 컨센서스 캐시보다 우선 (네이버 integration 26E cnsEps는 27E/28E를 덮어쓰지 못함)
+    const explicitManualFwdEps = Number(item._manualForwardEps ?? kiwoomOvr?.forward_eps);
+    const hasExplicitManualFwdEps = Number.isFinite(explicitManualFwdEps) && explicitManualFwdEps > 0;
+    const itemFwdEps = Number(item.forward_eps);
+    const hasItemFwdEps = Number.isFinite(itemFwdEps) && itemFwdEps > 0;
+    const chosenForwardEps = hasExplicitManualFwdEps
+      ? explicitManualFwdEps
+      : (usePreferredEst && Number.isFinite(cacheForwardEps))
+        ? cacheForwardEps
+        : (hasItemFwdEps ? itemFwdEps : cacheForwardEps);
+    const hasExplicitForwardEps = Number.isFinite(chosenForwardEps) && chosenForwardEps > 0;
+    const manualForwardEps = hasExplicitManualFwdEps ? explicitManualFwdEps : NaN;
+
+    const rawEpsCandidate = (item.eps !== undefined && item.eps !== null && item.eps !== '')
+      ? Number(item.eps)
+      : (snap && snap.eps !== undefined && snap.eps !== null ? Number(snap.eps) : NaN);
+    const hasRawEps = Number.isFinite(rawEpsCandidate);
+    const rawBpsCandidate = (usePreferredEst && pickedEst.forward_bps && !item._manualBps)
+      ? pickedEst.forward_bps
+      : ((item.bps !== undefined && item.bps !== null && item.bps !== '')
+        ? Number(item.bps)
+        : (snap && snap.bps !== undefined && snap.bps !== null ? Number(snap.bps) : NaN));
+    const hasRawBps = Number.isFinite(rawBpsCandidate) && rawBpsCandidate > 0;
+
+    const eps = hasExplicitForwardEps
+      ? chosenForwardEps
+      : (hasRawEps ? rawEpsCandidate : Math.round(price / Math.max(activePer, 4)));
+    const bps = hasRawBps ? rawBpsCandidate : 0;
+    const per = toNum(item.per, toNum((usePreferredEst ? pickedEst.forward_per : null) ?? snap?.per, eps > 0 ? Number((price / eps).toFixed(2)) : 0));
+    const pbr = toNum(item.pbr, toNum(snap?.pbr, bps > 0 ? Number((price / bps).toFixed(2)) : 0));
+    const div = toNum(item.div, toNum(snap?.div, 1.2));
+
+    // 스냅샷·컨센서스 캐시에 저장된 ROE가 있으면 우선 사용, 없으면 EPS/BPS 클램핑 산출
+    const rawRoe = (usePreferredEst && pickedEst.forward_roe !== null)
+      ? pickedEst.forward_roe
+      : ((snap?._fromConsensusCache && Number.isFinite(Number(snap.forward_roe ?? snap.roe)))
+        ? Number(snap.forward_roe ?? snap.roe)
+        : ((!hasExplicitForwardEps && snap && Number.isFinite(Number(snap.roe)))
+          ? Number(snap.roe)
+          : (bps > 0 ? clamp((eps / bps) * 100, -20, 35) : (hasExplicitForwardEps ? 15.0 : 8.0))));
     const roe = Number(rawRoe.toFixed(1));
 
-    const hasSnapshotWeights = Boolean(snapshotHit?.weights_pct);
-    const adaptiveW = resolveAdaptiveWeights(sector, roe > 30 || roe < 3 ? 'HIGH' : 'MED', Boolean(item.one_off_profit_flag || snapshotHit?.one_off_profit_flag));
+    const derivedConsEpsG = item.consensus_eps_growth_2y ?? snap?.consensus_eps_growth_2y ?? (
+      (mergedEstimates?.['2027E']?.eps && mergedEstimates?.['2028E']?.eps && mergedEstimates['2027E'].eps > 0)
+        ? Number((((mergedEstimates['2028E'].eps / mergedEstimates['2027E'].eps) - 1) * 100).toFixed(1))
+        : null
+    );
+    const derivedRevTrend = item.revision_trend ?? snap?.revision_trend ?? (
+      (derivedConsEpsG !== null && Number(derivedConsEpsG) >= 20) ? 'UP' : null
+    );
+    const hasCnsBasis = Boolean(usePreferredEst || snap?._fromConsensusCache || hasExplicitForwardEps || derivedConsEpsG !== null);
+
+    const hasSnapshotWeights = Boolean(snap?.weights_pct);
+    const adaptiveW = resolveAdaptiveWeights(sector, roe > 30 || roe < 3 ? 'HIGH' : 'MED', Boolean(item.one_off_profit_flag || snap?.one_off_profit_flag));
     const wtObj = hasSnapshotWeights
-      ? snapshotHit.weights_pct
+      ? snap.weights_pct
       : { srim: Math.round(adaptiveW[0] * 100), per: Math.round(adaptiveW[1] * 100), pbr: Math.round(adaptiveW[2] * 100) };
     const weights = [toNum(wtObj.srim, 45) / 100, toNum(wtObj.per, 35) / 100, toNum(wtObj.pbr, 20) / 100];
-    const biasFactor = Number(clamp(toNum(item.bias_factor ?? snapshotHit?.bias_factor, 1.0), 0.75, 1.25).toFixed(3));
+    const biasFactor = Number(clamp(toNum(item.bias_factor ?? snap?.bias_factor, 1.0), 0.75, 1.25).toFixed(3));
 
     const calc = computeFairPriceClient(price, eps, bps, roe, activePer, reqPct, weights, {
       biasFactor,
       oneOffDefense: true,
-      oneOffProfitFlag: Boolean(item.one_off_profit_flag || snapshotHit?.one_off_profit_flag),
+      oneOffProfitFlag: Boolean(item.one_off_profit_flag || snap?.one_off_profit_flag),
       sector,
-      adaptiveWeights: !hasSnapshotWeights
+      adaptiveWeights: !hasSnapshotWeights,
+      forward_eps_growth_2y: derivedConsEpsG,
+      revision_trend: derivedRevTrend,
+      forward_basis: hasCnsBasis ? 'CONSENSUS' : 'FALLBACK',
+      is_manual_override: isManual || hasExplicitManualFwdEps
     });
 
     // 스냅샷의 3년 백테스트 가중치 + AI 자동 PER 그대로인 경우 스냅샷 계산치 일관 유지
-    const useSnapshotExact = Boolean(snapshotHit && !isManual && snapshotHit.fair_price > 0 && toNum(item.price, 0) === 0 && biasFactor === 1.0 && !calc.one_off_profit_flag);
+    const useSnapshotExact = Boolean(snap && !snap._fromConsensusCache && !isManual && snap.fair_price > 0 && toNum(item.price, 0) === 0 && biasFactor === 1.0 && !calc.one_off_profit_flag);
 
     const krTierInput = item.fallback_tier
       || item.kr_fallback_tier
-      || snapshotHit?.fallback_tier
-      || snapshotHit?.kr_fallback_tier
-      || (item._isLive ? 1 : snapshotHit?._snapOrigin === 'local-json' ? 2 : 3);
+      || snap?.fallback_tier
+      || snap?.kr_fallback_tier
+      || (item._isLive || snap?._fromConsensusCache ? 1 : snap?._snapOrigin === 'local-json' ? 2 : 3);
     const krFallback = resolveKrFallbackTier(krTierInput);
 
-    const resolvedFair = useSnapshotExact ? snapshotHit.fair_price : calc.fair_price;
-    const resolvedRange = (useSnapshotExact && snapshotHit.fair_range)
-      ? snapshotHit.fair_range
+    const resolvedFair = useSnapshotExact ? snap.fair_price : calc.fair_price;
+    const resolvedRange = (useSnapshotExact && snap.fair_range)
+      ? snap.fair_range
       : calc.fair_range;
 
     const baseRecord = {
@@ -1708,60 +2382,67 @@
       sector,
       price,
       chg_pct: chgPct,
-      high_52w: item.high_52w ?? snapshotHit?.high_52w ?? null,
-      ma20_price: item.ma20_price ?? snapshotHit?.ma20_price ?? null,
-      ma60_price: item.ma60_price ?? snapshotHit?.ma60_price ?? null,
-      ret_60d_pct: item.ret_60d_pct ?? snapshotHit?.ret_60d_pct,
-      rev_accel_pct: item.rev_accel_pct ?? snapshotHit?.rev_accel_pct,
-      opm_improve_pp: item.opm_improve_pp ?? snapshotHit?.opm_improve_pp,
-      turnover_surge_flag: Boolean(item.turnover_surge_flag || snapshotHit?.turnover_surge_flag),
-      volume_ratio_20d: item.volume_ratio_20d ?? snapshotHit?.volume_ratio_20d,
-      consensus_roe_1y: item.consensus_roe_1y ?? snapshotHit?.consensus_roe_1y ?? null,
-      consensus_eps_growth_2y: item.consensus_eps_growth_2y ?? snapshotHit?.consensus_eps_growth_2y ?? null,
-      revision_trend: item.revision_trend ?? snapshotHit?.revision_trend ?? null,
-      backlog_to_mcap: item.backlog_to_mcap ?? snapshotHit?.backlog_to_mcap ?? null,
-      dilution_risk: Boolean(item.dilution_risk || snapshotHit?.dilution_risk),
-      cb_bw_overhang: Boolean(item.cb_bw_overhang || snapshotHit?.cb_bw_overhang),
-      paid_in_capital_increase: Boolean(item.paid_in_capital_increase || snapshotHit?.paid_in_capital_increase),
-      share_dilution_pct: item.share_dilution_pct ?? snapshotHit?.share_dilution_pct ?? 0,
+      high_52w: item.high_52w ?? snap?.high_52w ?? null,
+      ma20_price: item.ma20_price ?? snap?.ma20_price ?? null,
+      ma60_price: item.ma60_price ?? snap?.ma60_price ?? null,
+      ret_60d_pct: item.ret_60d_pct ?? snap?.ret_60d_pct,
+      rev_accel_pct: item.rev_accel_pct ?? snap?.rev_accel_pct,
+      opm_improve_pp: item.opm_improve_pp ?? snap?.opm_improve_pp,
+      turnover_surge_flag: Boolean(item.turnover_surge_flag || snap?.turnover_surge_flag),
+      volume_ratio_20d: item.volume_ratio_20d ?? snap?.volume_ratio_20d,
+      consensus_roe_1y: item.consensus_roe_1y ?? kiwoomOvr?.forward_roe ?? snap?.consensus_roe_1y ?? snap?.forward_roe ?? null,
+      consensus_eps_growth_2y: item.consensus_eps_growth_2y ?? snap?.consensus_eps_growth_2y ?? (
+        (snap?.estimates?.['2027E']?.eps && snap?.estimates?.['2028E']?.eps && snap.estimates['2027E'].eps > 0)
+          ? Number((((snap.estimates['2028E'].eps / snap.estimates['2027E'].eps) - 1) * 100).toFixed(1))
+          : null
+      ),
+      estimates: item.estimates || snap?.estimates || cnsFallback?.estimates || null,
+      _fromConsensusCache: Boolean(snap?._fromConsensusCache || cnsFallback?._fromConsensusCache),
+      kiwoom_consensus_override: kiwoomOvr,
+      revision_trend: item.revision_trend ?? snap?.revision_trend ?? null,
+      backlog_to_mcap: item.backlog_to_mcap ?? snap?.backlog_to_mcap ?? null,
+      dilution_risk: Boolean(item.dilution_risk || snap?.dilution_risk),
+      cb_bw_overhang: Boolean(item.cb_bw_overhang || snap?.cb_bw_overhang),
+      paid_in_capital_increase: Boolean(item.paid_in_capital_increase || snap?.paid_in_capital_increase),
+      share_dilution_pct: item.share_dilution_pct ?? snap?.share_dilution_pct ?? 0,
       eps,
       bps,
       per,
       pbr,
       div,
       roe,
-      market: item.market || snapshotHit?.market || '',
-      market_cap_eok: item.market_cap_eok ?? snapshotHit?.market_cap_eok,
-      audit_opinion: item.audit_opinion || snapshotHit?.audit_opinion || '적정',
-      audit_risk: Boolean(item.audit_risk || snapshotHit?.audit_risk),
-      is_managed: Boolean(item.is_managed || snapshotHit?.is_managed),
-      capital_impairment_pct: item.capital_impairment_pct ?? snapshotHit?.capital_impairment_pct ?? 0,
-      delist_risk: Boolean(item.delist_risk || snapshotHit?.delist_risk),
-      consecutive_loss_years: item.consecutive_loss_years ?? snapshotHit?.consecutive_loss_years ?? 0,
+      market: item.market || snap?.market || '',
+      market_cap_eok: item.market_cap_eok ?? snap?.market_cap_eok,
+      audit_opinion: item.audit_opinion || snap?.audit_opinion || '적정',
+      audit_risk: Boolean(item.audit_risk || snap?.audit_risk),
+      is_managed: Boolean(item.is_managed || snap?.is_managed),
+      capital_impairment_pct: item.capital_impairment_pct ?? snap?.capital_impairment_pct ?? 0,
+      delist_risk: Boolean(item.delist_risk || snap?.delist_risk),
+      consecutive_loss_years: item.consecutive_loss_years ?? snap?.consecutive_loss_years ?? 0,
       ai_auto_per: aiAutoPer,
       target_per: activePer,
       is_manual_per: isManual,
       target_per_source: isManual
         ? `직접수정 (AI추천 ${aiAutoPer}x)`
-        : (snapshotHit?.target_per_source || 'AI 엔진 산출'),
+        : (snap?.target_per_source || (snap?._fromConsensusCache ? '컨센서스 캐시' : 'AI 엔진 산출')),
       weights_pct: calc.weights_used_pct || wtObj,
-      best_model: snapshotHit?.best_model || 'S-RIM',
-      model_backtest_hit: snapshotHit?.model_backtest_hit ?? null,
+      best_model: snap?.best_model || 'S-RIM',
+      model_backtest_hit: snap?.model_backtest_hit ?? null,
       ai_val_reason: isManual
         ? `사용자 지정 목표 PER(${activePer}배)로 3대 모델을 재계산했습니다. [AI자동]으로 복원할 수 있습니다.`
-        : (snapshotHit?.ai_val_reason || `업종·변동성 적응형 가중치(S-RIM ${wtObj.srim}% · PER ${wtObj.per}% · PBR ${wtObj.pbr}%) 및 목표 PER ${activePer}배 기준입니다.`),
-      srim_price: useSnapshotExact ? snapshotHit.srim_price : calc.srim_price,
-      per_price: useSnapshotExact ? snapshotHit.per_price : calc.per_price,
-      pbr_price: useSnapshotExact ? snapshotHit.pbr_price : calc.pbr_price,
+        : (snap?.ai_val_reason || `업종·변동성 적응형 가중치(S-RIM ${wtObj.srim}% · PER ${wtObj.per}% · PBR ${wtObj.pbr}%) 및 목표 PER ${activePer}배 기준입니다.`),
+      srim_price: useSnapshotExact ? snap.srim_price : calc.srim_price,
+      per_price: useSnapshotExact ? snap.per_price : calc.per_price,
+      pbr_price: useSnapshotExact ? snap.pbr_price : calc.pbr_price,
       fair_price: resolvedFair,
       fair_range: resolvedRange,
       bias_factor: biasFactor,
-      one_off_profit_flag: Boolean(snapshotHit?.one_off_profit_flag || calc.one_off_profit_flag),
-      one_off_reason: snapshotHit?.one_off_reason || calc.one_off_reason || '',
-      upside_pct: useSnapshotExact ? snapshotHit.upside_pct : calc.upside_pct,
-      grade: useSnapshotExact ? snapshotHit.grade : calc.grade,
-      status: useSnapshotExact ? snapshotHit.status : calc.status,
-      comment: useSnapshotExact ? snapshotHit.comment : calc.comment,
+      one_off_profit_flag: Boolean(snap?.one_off_profit_flag || calc.one_off_profit_flag),
+      one_off_reason: snap?.one_off_reason || calc.one_off_reason || '',
+      upside_pct: useSnapshotExact ? snap.upside_pct : calc.upside_pct,
+      grade: useSnapshotExact ? snap.grade : calc.grade,
+      status: useSnapshotExact ? snap.status : calc.status,
+      comment: useSnapshotExact ? snap.comment : calc.comment,
       kr_fallback_tier: krFallback.tier,
       kr_fallback: krFallback
     };
@@ -1773,20 +2454,164 @@
     const explosive = computeExplosiveRerating({ ...baseRecord, hard_filter: hardFilter, rerating_score: rerating.score }, drvCtx, null, macroSignal);
     const forwardVal = computeForwardValuation(baseRecord, { fair_price: resolvedFair, bias_factor: biasFactor, weights_used_pct: baseRecord.weights_pct }, reqPct);
 
-    return {
+    // 미등록 종목 또는 EPS<=0·BPS 누락으로 신뢰도 있는 산출이 불가능할 때 처리
+    // 단, krx_universe_index / 스냅샷 / 내장 목록에 존재하는 상장 종목은 결측·적자여도 반드시 1층+2층 산출 보장 (추정치 배지 표시)
+    const isUniverseOrRegistered = Boolean(snap?._fromUniverseIndex || uniFallback || snap || known);
+    const isRegisteredSource = Boolean(snap || known);
+    const snapMarkedInsufficient = Boolean(
+      snap && (snap.data_status === 'UNCONFIRMED' || snap.data_status === 'INSUFFICIENT' || snap.insufficient_data === true)
+    );
+    const skBench = SECTOR_BENCHMARKS[classifySectorKey(name, sector)] || SECTOR_BENCHMARKS.semi;
+    const snapCompleteness = String(snap?.data_completeness || uniFallback?.data_completeness || '').toUpperCase();
+    const isInterpolatedSnap = Boolean(
+      !snap?._fromConsensusCache
+      && (snapCompleteness === 'ESTIMATED' || snapCompleteness === 'PARTIAL' || (snap?._fromUniverseIndex && (eps <= 0 || !hasRawBps)))
+    );
+
+    // 1) 적자(eps<=0)지만 유효한 현재가·BPS가 있는 상장 종목 → 섹터 PBR 기준 1층 + 2층 1~3년 전망 보장
+    if (!hasExplicitForwardEps && !snapMarkedInsufficient && hasRawPrice && (hasRawBps || isUniverseOrRegistered) && eps <= 0) {
+      const safeBps = bps > 0 ? bps : Math.max(100, Math.round(price / Math.max(skBench.pbr, 0.5)));
+      const sectorFair = Math.max(10, Math.round((safeBps * skBench.pbr) / 10) * 10);
+      const sectorUp = Number((((sectorFair / price) - 1) * 100).toFixed(1));
+      const sectorRec = {
+        ...baseRecord,
+        bps: safeBps,
+        data_status: 'ESTIMATED',
+        data_completeness: snapCompleteness || 'PARTIAL',
+        is_interpolated_estimate: true,
+        valuation_source: snap?._fromUniverseIndex ? 'UNIVERSE_INTERPOLATED' : 'SECTOR_AUTO_EST',
+        insufficient_data: false,
+        insufficient_reason: '',
+        forward_eps: null,
+        forward_per: skBench.per,
+        forward_roe: Number(clamp(skBench.pbr * reqPct, 5, 25).toFixed(1)),
+        fair_price: sectorFair,
+        upside_pct: sectorUp,
+        pbr_price: sectorFair,
+        hard_filter: hardFilter,
+        rerating_score: rerating.score,
+        rerating,
+        ...underv,
+        ...explosive,
+        ...forwardVal,
+        forward_fair_value: sectorFair,
+        forward_upside_pct: sectorUp,
+        forward_srim_price: calc.srim_price || sectorFair,
+        forward_per_price: null,
+        forward_pbr_price: sectorFair,
+        driver_context: drvCtx
+      };
+      sectorRec.rerating_projection = computeReratingProjection(sectorRec, drvCtx, macroSignal);
+      return sectorRec;
+    }
+
+    const unreliableFinancials = !hasExplicitForwardEps && !isUniverseOrRegistered && (
+      snapMarkedInsufficient
+      || !hasRawPrice
+      || (!hasRawEps && !hasRawBps)
+      || (eps <= 0 && !hasRawBps)
+      || (!isRegisteredSource && (eps <= 0 || !hasRawBps))
+    );
+    const extremeDeficitCollapse = !hasExplicitForwardEps && !isUniverseOrRegistered && (eps <= 0 || !hasRawBps) && forwardVal.forward_upside_pct <= -80;
+    const insufficientData = Boolean(unreliableFinancials || extremeDeficitCollapse || (!isUniverseOrRegistered && !hasRawPrice));
+
+    if (insufficientData) {
+      const isCorsLimited = Boolean(item._corsLimited);
+      const isUnconfirmed = !isRegisteredSource || snap?.data_status === 'UNCONFIRMED';
+      const dataStatus = isCorsLimited ? 'CACHE_FALLBACK' : (isUnconfirmed ? 'UNCONFIRMED' : 'INSUFFICIENT');
+      const reasonMsg = isCorsLimited
+        ? '캐시/스냅샷 기준 조회'
+        : isUnconfirmed
+          ? '공시/컨센서스 미확인 (선행 EPS·목표 PER 입력 권장)'
+          : '데이터 부족 (상세 수치 수동 입력)';
+      return {
+        ...baseRecord,
+        data_status: dataStatus,
+        valuation_source: snap?.valuation_source || 'STALE_CACHE',
+        forward_eps: null,
+        forward_per: null,
+        forward_roe: null,
+        insufficient_data: true,
+        insufficient_reason: reasonMsg,
+        fair_price: null,
+        upside_pct: null,
+        srim_price: null,
+        per_price: null,
+        pbr_price: null,
+        grade: isCorsLimited ? '캐시/스냅샷 기준 조회' : (isUnconfirmed ? '공시/컨센서스 미확인' : '데이터 부족'),
+        status: dataStatus,
+        hard_filter: hardFilter,
+        rerating_score: rerating.score,
+        rerating,
+        ...underv,
+        ...explosive,
+        ...forwardVal,
+        forward_fair_value: null,
+        forward_upside_pct: null,
+        forward_srim_price: null,
+        forward_per_price: null,
+        forward_pbr_price: null,
+        driver_context: drvCtx
+      };
+    }
+
+    const resolvedValSource = item.valuation_source
+      || (snap?._fromConsensusCache ? 'CONSENSUS_CACHE' : (isInterpolatedSnap ? 'UNIVERSE_INTERPOLATED' : (snap?._fromUniverseIndex ? 'KRX_UNIVERSE_INDEX' : snap?.valuation_source)))
+      || (kiwoomOvr ? 'NAVER_CONSENSUS' : (forwardVal.forward_basis === 'CONSENSUS' ? 'NAVER_CONSENSUS' : (snap ? 'STALE_CACHE' : 'SECTOR_AUTO_EST')));
+    const resolvedFwdEps = hasExplicitForwardEps
+      ? chosenForwardEps
+      : (snap?.forward_eps ?? (eps > 0 ? Math.round(eps * (1 + clamp(forwardVal.forward_eps_growth_2y, -30, 40) / 100 * 0.50)) : null));
+    const resolvedFwdPer = hasManualForwardPer
+      ? activePer
+      : (snap?.forward_per ?? (resolvedFwdEps && resolvedFwdEps > 0 ? Number((price / resolvedFwdEps).toFixed(2)) : activePer));
+
+    // 컨센서스 캐시(data/consensus_cache.json)의 사전 계산 선행 적정가가 있고 수동 덮어쓰기·실시간 가격 변동이 없을 때 일관 유지
+    const useCacheForward = Boolean(
+      snap?._fromConsensusCache
+      && !isManual
+      && !Number.isFinite(manualForwardEps)
+      && toNum(item.price, 0) === 0
+      && toNum(snap.forward_fair_value, 0) > 0
+    );
+    const finalForwardVal = useCacheForward
+      ? {
+          ...forwardVal,
+          forward_fair_value: Math.round(Number(snap.forward_fair_value)),
+          forward_upside_pct: Number(
+            (snap.forward_upside_pct !== undefined && snap.forward_upside_pct !== null)
+              ? Number(snap.forward_upside_pct).toFixed(1)
+              : ((((Number(snap.forward_fair_value) / price) - 1) * 100).toFixed(1))
+          ),
+          forward_basis: snap.forward_basis || forwardVal.forward_basis || 'CONSENSUS',
+          revision_trend: snap.revision_trend || forwardVal.revision_trend || 'FLAT'
+        }
+      : forwardVal;
+
+    const evaluatedFinal = {
       ...baseRecord,
+      data_status: 'OK',
+      data_completeness: snapCompleteness || (snap?._fromConsensusCache ? 'FULL' : 'FULL'),
+      is_interpolated_estimate: isInterpolatedSnap,
+      valuation_source: resolvedValSource,
+      forward_eps: resolvedFwdEps,
+      forward_per: resolvedFwdPer,
+      forward_roe: snap?.forward_roe ?? finalForwardVal.forward_roe_1y,
+      insufficient_data: false,
+      insufficient_reason: '',
       hard_filter: hardFilter,
       rerating_score: rerating.score,
       rerating,
       ...underv,
       ...explosive,
-      ...forwardVal,
+      ...finalForwardVal,
       driver_context: drvCtx
     };
+    evaluatedFinal.rerating_projection = computeReratingProjection(evaluatedFinal, drvCtx, macroSignal);
+    return evaluatedFinal;
   }
 
   /**
-   * 브라우저 네이버 실시간 조회 (CORS 차단 시 예외 없이 null 반환 -> 폴백 유지)
+   * 브라우저 네이버 실시간 다중 조회 (시세·재무·추정치·연간 컨센서스 파싱, CORS 차단 시 안전 폴백)
    */
   async function fetchLiveNaverStock(item, snapshotHit = null, macroSignal = 'ALLOW') {
     const t = padTicker(item.ticker);
@@ -1799,14 +2624,21 @@
     let eps = 0;
     let bps = 0;
     let div = 0;
+    let cnsEps = null;
+    let cnsPer = null;
+    let cnsRoe = null;
 
-    const j1 = await fetchJsonSafe(`https://polling.finance.naver.com/api/realtime/domestic/stock/${t}`, 3000);
+    const [j1, j2, j3] = await Promise.all([
+      fetchJsonSafe(`https://polling.finance.naver.com/api/realtime/domestic/stock/${t}`, 3000),
+      fetchJsonSafe(`https://m.stock.naver.com/api/stock/${t}/integration`, 3000),
+      fetchJsonSafe(`https://m.stock.naver.com/api/stock/${t}/finance/annual`, 3000)
+    ]);
+
     if (j1 && Array.isArray(j1.datas) && j1.datas[0]) {
       price = parseFloat(String(j1.datas[0].closePrice || '0').replace(/,/g, '')) || 0;
       chg = parseFloat(String(j1.datas[0].fluctuationsRatio || '0').replace(/,/g, '')) || 0;
     }
 
-    const j2 = await fetchJsonSafe(`https://m.stock.naver.com/api/stock/${t}/integration`, 3000);
     if (j2 && Array.isArray(j2.totalInfos)) {
       j2.totalInfos.forEach((info) => {
         const code = String(info.code || '').toLowerCase();
@@ -1818,27 +2650,118 @@
         else if (code === 'pbr') pbr = val;
         else if (code === 'bps') bps = val;
         else if (code === 'dividendyieldratio') div = val;
+        else if ((code === 'cnseps' || code === 'consensus_eps') && val > 0) cnsEps = val;
+        else if ((code === 'cnsper' || code === 'consensus_per') && val > 0) cnsPer = val;
       });
+    }
+
+    let cnsEstimates = null;
+    if (j3 && j3.financeInfo && Array.isArray(j3.financeInfo.trTitleList)) {
+      const trList = j3.financeInfo.trTitleList;
+      const cnsKeys = trList
+        .filter((tr) => tr && tr.key && tr.isConsensus === 'Y')
+        .map((tr) => tr.key);
+      const yearKeyMap = {};
+      trList.forEach((tr) => {
+        if (!tr || !tr.key) return;
+        const k = String(tr.key);
+        const titleS = String(tr.title || k);
+        ['2026', '2027', '2028'].forEach((yr) => {
+          if (k.startsWith(yr) || titleS.includes(yr)) yearKeyMap[yr] = k;
+        });
+      });
+
+      const estObj = {};
+      const putEst = (yr, field, val) => {
+        if (!Number.isFinite(val)) return;
+        const yk = `${yr}E`;
+        if (!estObj[yk]) estObj[yk] = { eps: null, bps: null, per: null, roe: null };
+        if (estObj[yk][field] === null) estObj[yk][field] = Number(val.toFixed(field === 'per' || field === 'roe' ? 2 : 1));
+      };
+
+      if (Array.isArray(j3.financeInfo.rowList)) {
+        j3.financeInfo.rowList.forEach((row) => {
+          const title = String(row.title || '').trim().toUpperCase();
+          const cols = row.columns || {};
+          let field = null;
+          if (title.includes('EPS')) field = 'eps';
+          else if (title.includes('BPS')) field = 'bps';
+          else if (title.startsWith('PER')) field = 'per';
+          else if (title.includes('ROE')) field = 'roe';
+          if (!field) return;
+
+          Object.entries(yearKeyMap).forEach(([yr, colK]) => {
+            const v = parseFloat(String((cols[colK] && cols[colK].value) || '').replace(/[^0-9.\-+]/g, ''));
+            if (Number.isFinite(v) && !((field === 'bps' || field === 'per') && v <= 0)) {
+              putEst(yr, field, v);
+            }
+          });
+
+          if (cnsKeys.length) {
+            const vals = cnsKeys
+              .map((k) => parseFloat(String((cols[k] && cols[k].value) || '').replace(/[^0-9.\-+]/g, '')))
+              .filter((v) => Number.isFinite(v));
+            if (!vals.length) return;
+            if (field === 'eps' && cnsEps === null && vals[vals.length - 1] > 0) cnsEps = vals[vals.length - 1];
+            else if (field === 'per' && cnsPer === null && vals[vals.length - 1] > 0) cnsPer = vals[vals.length - 1];
+            else if (field === 'roe' && cnsRoe === null) cnsRoe = vals[0];
+          }
+        });
+      }
+
+      if (Object.keys(estObj).length) {
+        cnsEstimates = estObj;
+        const picked = pickPreferredForwardEstimate(estObj, price);
+        // 27E 우선(없으면 28E)으로 26E 단기 왜곡 덮어쓰기
+        if (picked.year === '2027E' || picked.year === '2028E') {
+          if (picked.forward_eps) cnsEps = picked.forward_eps;
+          if (picked.forward_per) cnsPer = picked.forward_per;
+          if (picked.forward_roe !== null) cnsRoe = picked.forward_roe;
+        }
+      }
     }
 
     if (!price) return null;
     if (!eps && per > 0) eps = Math.round(price / per);
     if (!bps && pbr > 0) bps = Math.round(price / pbr);
 
+    // data/consensus_cache.json의 27E/28E 추정치가 있으면 네이버 integration의 26E 단기 왜곡(예: 211원/134.2배)보다 우선 주입
+    const cnsCacheRef = snapshotHit?._fromConsensusCache ? snapshotHit : getConsensusCacheEntry(t);
+    const mergedEst = cnsEstimates || cnsCacheRef?.estimates || snapshotHit?.estimates || null;
+    const pickedLive = mergedEst ? pickPreferredForwardEstimate(mergedEst, price) : null;
+    const has27or28 = Boolean(pickedLive && (pickedLive.year === '2027E' || pickedLive.year === '2028E') && pickedLive.forward_eps > 0);
+    if (has27or28) {
+      cnsEps = pickedLive.forward_eps;
+      if (pickedLive.forward_per) cnsPer = pickedLive.forward_per;
+      if (pickedLive.forward_roe !== null) cnsRoe = pickedLive.forward_roe;
+      if (pickedLive.forward_bps && pickedLive.forward_bps > 0) bps = pickedLive.forward_bps;
+    }
+
+    const effectiveSnap = snapshotHit || cnsCacheRef || null;
+    const hasNaverConsensus = Boolean((cnsEps && cnsEps > 0) || (cnsPer && cnsPer > 0) || cnsRoe !== null);
+    const corsLimited = !j2 && !j3 && !effectiveSnap;
+    const safeLiveTargetPer = (!has27or28 && cnsPer && cnsPer >= 3 && cnsPer <= 35) ? cnsPer : undefined;
+
     return evaluateStockRecord(
       {
         ...item,
         _isLive: true,
-        kr_fallback_tier: 1,
+        _corsLimited: corsLimited,
+        kr_fallback_tier: hasNaverConsensus ? 1 : (effectiveSnap ? 2 : 3),
+        valuation_source: has27or28 && !cnsEstimates ? 'CONSENSUS_CACHE' : (hasNaverConsensus ? 'NAVER_CONSENSUS' : undefined),
         price: Math.round(price),
         chg_pct: Number(chg.toFixed(2)),
-        eps: eps || snapshotHit?.eps,
-        bps: bps || snapshotHit?.bps,
-        per: per || snapshotHit?.per,
-        pbr: pbr || snapshotHit?.pbr,
-        div: div || snapshotHit?.div
+        eps: has27or28 ? pickedLive.forward_eps : (eps || effectiveSnap?.eps),
+        bps: (has27or28 && pickedLive.forward_bps) ? pickedLive.forward_bps : (bps || effectiveSnap?.bps),
+        per: (has27or28 && pickedLive.forward_per) ? pickedLive.forward_per : (per || effectiveSnap?.per),
+        pbr: pbr || effectiveSnap?.pbr,
+        div: div || effectiveSnap?.div,
+        estimates: mergedEst || undefined,
+        forward_eps: has27or28 ? pickedLive.forward_eps : (cnsEps || item.forward_eps),
+        forward_target_per: item.forward_target_per || safeLiveTargetPer,
+        consensus_roe_1y: cnsRoe !== null ? cnsRoe : (item.consensus_roe_1y ?? effectiveSnap?.consensus_roe_1y ?? effectiveSnap?.forward_roe ?? null)
       },
-      snapshotHit,
+      effectiveSnap,
       DEFAULT_REQ_RETURN_PCT,
       macroSignal
     );
@@ -1891,6 +2814,7 @@
     DEFAULT_WEIGHTS,
     DEFAULT_WATCHLIST,
     KNOWN_STOCKS,
+    BUILTIN_CONSENSUS_CACHE,
     BUILTIN_SNAPSHOT_STOCKS,
     BUILTIN_DRIVER_PROFILES,
     BUILTIN_DRIVER_MAP,
@@ -1907,6 +2831,7 @@
     resolveAdaptiveWeights,
     computeFairPriceClient,
     computeForwardValuation,
+    computeReratingProjection,
     computeSmartScore,
     computeUndervaluedMetrics,
     computeLeaderMomentumMetrics,
@@ -1921,6 +2846,13 @@
     saveWatchlist,
     getSavedCalcs,
     saveSavedCalcs,
+    loadConsensusCache,
+    getConsensusCacheEntry,
+    loadUniverseIndex,
+    getUniverseIndexEntry,
+    searchUniverseIndex,
+    extractChoseong,
+    pickPreferredForwardEstimate,
     loadLocalValuationSnapshot,
     resolveTickerByName,
     evaluateStockRecord,

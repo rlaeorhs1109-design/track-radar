@@ -1,11 +1,13 @@
-const CACHE_NAME = 'track-radar-v2.3.0';
+const CACHE_NAME = 'track-radar-v2.5.2';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2.3.0',
-  './valuation.js?v=2.3.0',
-  './app.js?v=2.3.0',
+  './styles.css?v=2.5.2',
+  './valuation.js?v=2.5.2',
+  './app.js?v=2.5.2',
   './data/valuation_data.json',
+  './data/consensus_cache.json',
+  './data/krx_universe_index.json',
   './data/driver_map.json',
   './data/driver_signals.json',
   './manifest.json',
