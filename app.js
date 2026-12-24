@@ -43,6 +43,67 @@
     return Number.isFinite(derivedUp) && derivedUp > UNDERVALUED_MIN_UPSIDE_PCT;
   }
 
+  function formatRevisionMeta(rev) {
+    const raw = String(rev || '').trim().toUpperCase();
+    if (raw === 'UP' || raw === '상향') return { label: '상향', pill: 'pill-up' };
+    if (raw === 'DOWN' || raw === '하향') return { label: '하향', pill: 'pill-down' };
+    return { label: '보합', pill: 'pill-neutral' };
+  }
+
+  function buildEmptyTabReason(subTab, pool, regimeMinScore = 70) {
+    const items = Array.isArray(pool) ? pool : [];
+    if (!items.length) return EMPTY_UNDERVALUED_MSG;
+    let overvalued = 0;
+    let lowRerating = 0;
+    let trapOrDilution = 0;
+    let lowExplosive = 0;
+    let weakSignals = 0;
+
+    items.forEach((s) => {
+      if (!isUndervaluedStock(s)) overvalued += 1;
+      if (num(s.rerating_score ?? s.rerating?.score, 0) < 65) lowRerating += 1;
+      if (s.value_trap_warn || s.dilution_risk || (s.hard_filter && s.hard_filter.excluded)) trapOrDilution += 1;
+      const expMin = num(s.explosive_min_score, regimeMinScore);
+      if (num(s.explosive_rerating_score) < expMin) lowExplosive += 1;
+      if (!s.bottleneck_matched && num(s.explosive_signal_count) < 2) weakSignals += 1;
+    });
+
+    const parts = [];
+    if (overvalued > 0) parts.push(`고평가 ${overvalued}`);
+    if (subTab === 'rerating' && lowRerating > 0) parts.push(`체력미달 ${lowRerating}`);
+    if (trapOrDilution > 0) parts.push(`리스크 ${trapOrDilution}`);
+    if (subTab === 'explosive') {
+      if (lowExplosive > 0) parts.push(`점수미달 ${lowExplosive}`);
+      if (weakSignals > 0) parts.push(`시그널부족 ${weakSignals}`);
+    }
+    return parts.length ? `${EMPTY_UNDERVALUED_MSG} (${parts.join(' · ')})` : EMPTY_UNDERVALUED_MSG;
+  }
+
+  function filterBySubTab(subTab, pool) {
+    const items = Array.isArray(pool) ? pool : [];
+    if (subTab === 'rerating') {
+      return items.filter((s) =>
+        isUndervaluedStock(s)
+        && num(s.rerating_score ?? s.rerating?.score, 0) >= 65
+        && !s.value_trap_warn
+        && (!s.hard_filter || s.hard_filter.passed)
+      );
+    }
+    if (subTab === 'explosive') {
+      return items.filter((s) =>
+        isUndervaluedStock(s)
+        && s.explosive_rerating_flag === true
+        && !s.dilution_risk
+        && (!s.hard_filter || s.hard_filter.passed)
+      );
+    }
+    return items.filter((s) =>
+      isUndervaluedStock(s)
+      && !s.value_trap_warn
+      && (!s.hard_filter || s.hard_filter.passed)
+    );
+  }
+
   const SIGNAL_META = {
     ALLOW: {
       label: '진입 허용',
@@ -227,6 +288,7 @@
       valUpdatedAt: '',
       valStaleFallback: false,
       valStaleReason: '',
+      subTab: 'undervalued',
       valFilter: 'all',
       valSort: 'upside',
       sectorFilter: 'all',
@@ -705,8 +767,8 @@
     state.valuation.valStaleFallback = Boolean(snap.stale_fallback);
     state.valuation.valStaleReason = snap.stale_reason || '';
     state.valuation.snapshotLabel = snap.source === 'local-json'
-      ? `스냅샷 ${state.valuation.valUpdatedAt ? state.valuation.valUpdatedAt.slice(0, 16) : '로컬'}`
-      : '내장 기준 스냅샷';
+      ? (state.valuation.valUpdatedAt ? state.valuation.valUpdatedAt.slice(5, 16) : '최신')
+      : '기준가';
 
     const keys = ['all', 'semi', 'battery', 'ind', 'fin', 'bio'];
     const normalizedSector = {};
@@ -1101,7 +1163,7 @@
       const filterPill = t.market_filter_ok
         ? (activeSig === 'REDUCE'
           ? '<span class="pill pill-amber">비중축소(50%)</span>'
-          : '<span class="pill pill-green">필터 OK</span>')
+          : '<span class="pill pill-green">진입허용</span>')
         : '<span class="pill pill-red">BLOCK 차단</span>';
       const orderPill = `<span class="pill pill-neutral">${t.split_count || 1}분할·${t.order_qty_mode === 'krw' ? 'KRW' : '%'}</span>`;
 
@@ -1137,30 +1199,18 @@
           drvCtx ? drvCtx.strength : 55,
           state.macro.signal
         );
-        const krFb = valHit.kr_fallback || ValEngine.resolveKrFallbackTier(valHit.kr_fallback_tier || 3);
-        const revTrend = valHit.revision_trend || '보합';
-        const revPill = revTrend === '상향' ? 'pill-up' : revTrend === '하향' ? 'pill-down' : 'pill-neutral';
+        const revMeta = formatRevisionMeta(valHit.revision_trend);
         const refTone = hf.excluded ? 'fail' : liveMargin >= 10 ? '' : liveMargin >= -10 ? 'warn' : 'fail';
         const refPill = liveMargin >= 10 ? 'pill-up' : liveMargin >= -10 ? 'pill-neutral' : 'pill-down';
-        const liveGrade = (valHit.forward_eps ?? valHit.eps) <= 0 ? '적자주의' : liveMargin >= 25 ? '초저평가' : liveMargin >= 10 ? '저평가' : liveMargin < -10 ? '고평가경계' : '적정구간';
-        const drvTagHtml = drvCtx
-          ? `<span class="pill ${drvCtx.role_type === 'LEADER' ? 'pill-violet' : 'pill-neutral'}">${drvCtx.role_type === 'LEADER' ? '대장주' : '파생주'} · ${escapeHtml(drvCtx.driver_name.split('·')[0].trim())}</span>`
-          : '';
-        const hfAlertHtml = hf.excluded
-          ? `<div class="hf-alert-box" style="width:100%; margin-top:4px;">하드필터 배제: ${escapeHtml(hf.reasons.join(' / '))}</div>`
-          : '';
         valRefHtml = `
           <div class="val-ref-bar ${refTone}">
             <div class="val-ref-info">
               <span>선행 적정 <strong class="num">${fmtKRW(fwdFairHit)}</strong></span>
-              <span class="pill ${refPill}">여력 ${fmtPct(liveMargin, 1)} · ${liveGrade}</span>
-              <span class="pill ${revPill}">리비전 ${escapeHtml(revTrend)}</span>
+              <span class="pill ${refPill}">${fmtPct(liveMargin, 1)}</span>
+              <span class="pill ${revMeta.pill}">리비전 ${revMeta.label}</span>
               <span class="pill ${rr.pillClass}">체력 ${rr.score}점</span>
-              <span class="pill ${krFb.pillClass}" title="${escapeHtml(krFb.desc)}">${escapeHtml(krFb.shortLabel)}</span>
-              ${drvTagHtml}
             </div>
             <button type="button" class="btn-sm" data-action="go-val" style="padding:3px 8px; font-size:10.5px;">선행모델</button>
-            ${hfAlertHtml}
           </div>
         `;
       }
@@ -1307,27 +1357,11 @@
   // --- Valuation Tab Rendering ---
   function renderLeaderTop3Section() {
     const data = state.valuation.leaderTop3 || { updated_at: '', drivers: [], top3: [], hard_filter_excluded_count: 0 };
-    const totalExcluded = (state.valuation.hardFilterExcludedCount || 0) + (data.hard_filter_excluded_count || 0);
-
-    const hfBadge = $('hardFilterStatusBadge');
-    if (hfBadge) {
-      hfBadge.textContent = totalExcluded > 0
-        ? `하드필터 · 위험 ${totalExcluded}건 배제`
-        : '하드필터 통과';
-    }
 
     const regimeBadge = $('regimeTuningBadge');
     if (regimeBadge) {
       const prof = data.regime_profile || ValEngine.getRegimeWeightProfile(state.macro.signal);
       regimeBadge.textContent = `레짐 ${prof.shortLabel}`;
-      regimeBadge.title = `매크로 신호(${prof.signal}) 연동 가중치: 대장주(드라이버 ${Math.round(prof.leader.driver * 100)}%/체력 ${Math.round(prof.leader.rerating * 100)}%) · 과열패널티 ${prof.leader.overheat_mult}x`;
-    }
-
-    const sigBadge = $('driverSignalsBadge');
-    if (sigBadge) {
-      const srcTag = state.valuation.driverSource === 'local-json' ? 'driver_signals' : '폴백';
-      const ts = state.valuation.driverUpdatedAt || data.updated_at || '';
-      sigBadge.textContent = `${srcTag}${ts ? ` · ${ts.slice(5, 16)}` : ''}`;
     }
 
     const drvStaleEl = $('driverStaleBadge');
@@ -1335,7 +1369,7 @@
       if (state.valuation.driverStaleFallback) {
         drvStaleEl.style.display = 'inline-flex';
         drvStaleEl.textContent = '직전 신호 보존';
-        drvStaleEl.title = state.valuation.driverStaleReason || '외부 소스 지연으로 직전 스냅샷 유지';
+        drvStaleEl.title = state.valuation.driverStaleReason || '외부 소스 지연으로 직전 데이터 유지';
       } else {
         drvStaleEl.style.display = 'none';
       }
@@ -1357,12 +1391,14 @@
 
     const box = $('leaderTop3Container');
     if (!box) return;
-    const top3 = (data.top3 || []).filter((ld) => isUndervaluedStock(ld));
+    const subTab = state.valuation.subTab || 'undervalued';
+    const regimeMinScore = data.regime_profile?.explosive?.min_score ?? ValEngine.getRegimeWeightProfile(state.macro.signal).explosive.min_score;
+    const rawTop3 = data.top3 || [];
+    const top3 = rawTop3.filter((ld) => isUndervaluedStock(ld));
     if (!top3.length) {
       box.innerHTML = `
         <div class="empty-box empty-undervalued" style="grid-column:1 / -1;">
-          <h3>${EMPTY_UNDERVALUED_MSG}</h3>
-          <p>선행 괴리율 &gt; ${UNDERVALUED_MIN_UPSIDE_PCT}% 조건을 충족하는 대장주가 생기면 갱신 시 자동으로 표시됩니다.</p>
+          <p class="num">${escapeHtml(buildEmptyTabReason(subTab, rawTop3, regimeMinScore))}</p>
         </div>
       `;
       return;
@@ -1370,125 +1406,57 @@
 
     box.innerHTML = top3.map((ld, idx) => {
       const rank = idx + 1;
-      const rr = ld.rerating || ValEngine.computeReratingScore(ld, ld.driver_strength);
-      const krFb = ld.kr_fallback || ValEngine.resolveKrFallbackTier(ld.kr_fallback_tier || 3);
-      const regPill = ld.driver_regime === 'STRONG' ? 'pill-up' : ld.driver_regime === 'WEAK' ? 'pill-down' : 'pill-neutral';
-      const flowTxt = ld.driver_foreign_flow === 'INFLOW' ? '외인 유입' : ld.driver_foreign_flow === 'OUTFLOW' ? '외인 이탈' : '수급 혼조';
       const isTracked = state.targets.some((t) => ValEngine.padTicker(t.ticker) === ValEngine.padTicker(ld.ticker));
-      const needsCheck = ld.derivative_match_status === 'NEEDS_CHECK';
-      const confScore = num(ld.driver_confidence, 65);
-      const confThresh = num(ld.confidence_threshold, ValEngine.DRIVER_CONFIDENCE_THRESHOLD || 65);
-      const highPct = Math.round(num(ld.high_52w_ratio, 0.9) * 100);
       const ldFwdFair = num(ld.forward_fair_value ?? ld.fair_price, 0);
       const ldFwdUp = num(ld.forward_upside_pct ?? ld.upside_pct, 0);
-      const ldUpPill = ldFwdUp >= 10 ? 'pill-up' : ldFwdUp >= -10 ? 'pill-neutral' : 'pill-down';
-      const ldRev = ld.revision_trend || '보합';
-      const ldRevPill = ldRev === '상향' ? 'pill-up' : ldRev === '하향' ? 'pill-down' : 'pill-neutral';
-      const overheatBadge = ld.overheat_penalty > 0
-        ? `<span class="pill pill-down" title="20일 이격 ${fmtPct(ld.disparity_20d_pct, 1)} · 60일 이격 ${fmtPct(ld.disparity_60d_pct, 1)}">과열 -${ld.overheat_penalty}</span>`
-        : `<span class="pill pill-neutral">신고가 ${highPct}%</span>`;
-      const shiftHtml = ld.leader_shift_flag
-        ? `<div class="shift-banner" title="${escapeHtml(ld.leader_shift_reason || '2·3위 추세·수급 역전 감지')}">대장주 교체 시그널 · ${escapeHtml(ld.leader_shift_reason || '2·3위 역전 감지')}</div>`
-        : '';
-      const promoHtml = ld.derivative_promotion_flag
-        ? `<div class="promo-banner" title="${escapeHtml(ld.promotion_reason || '')}">파생주 승격 시그널 · ${escapeHtml(ld.promotion_reason)}</div>`
-        : '';
+      const ldUpCls = ldFwdUp > 0 ? 'ok' : ldFwdUp < 0 ? 'neg' : 'muted-txt';
 
       const underDerivs = (ld.derivatives || []).filter((d) => isUndervaluedStock(d));
       const derivRows = underDerivs.slice(0, 3).map((d) => {
-        const dRr = d.rerating || ValEngine.computeReratingScore(d, ld.driver_strength, state.macro.signal);
-        const dFb = d.kr_fallback || ValEngine.resolveKrFallbackTier(d.kr_fallback_tier || 3);
         const dTracked = state.targets.some((t) => ValEngine.padTicker(t.ticker) === ValEngine.padTicker(d.ticker));
+        const dFwdFair = num(d.forward_fair_value ?? d.fair_price, 0);
         const dFwdUp = num(d.forward_upside_pct ?? d.upside_pct, 0);
-        const dUpCls = dFwdUp >= 10 ? 'ok' : dFwdUp >= -10 ? 'muted-txt' : 'neg';
-        const promoPill = d.promoted_candidate
-          ? '<span class="pill pill-up" style="padding:1px 5px; font-size:9.5px;">승격후보</span>'
-          : '';
-        const expPill = d.explosive_rerating_flag
-          ? `<span class="pill pill-explosive" style="padding:1px 5px; font-size:9.5px;">EXPLOSIVE ${d.explosive_rerating_score}</span>`
-          : '';
-        const dilPill = d.dilution_risk
-          ? `<span class="pill pill-down" style="padding:1px 5px; font-size:9.5px;" title="${escapeHtml(d.dilution_reason || '')}">DILUTION</span>`
-          : '';
+        const dUpCls = dFwdUp > 0 ? 'ok' : dFwdUp < 0 ? 'neg' : 'muted-txt';
         return `
-          <div class="deriv-item">
-            <div class="deriv-info">
-              <div class="deriv-name-row">
-                <span>${escapeHtml(d.name)}</span>
-                <span style="font-size:10px; color:var(--muted); font-weight:600;">${escapeHtml(d.ticker)}</span>
-                <span class="pill ${needsCheck ? 'pill-amber' : 'pill-neutral'}" style="padding:1px 5px; font-size:9.5px;">${needsCheck ? '확인필요' : escapeHtml(d.beta_tag || '파생주')}</span>
-                ${promoPill}
-                ${expPill}
-                ${dilPill}
-              </div>
-              <div class="deriv-sub num">
-                ${escapeHtml(d.role)} · 선행 <strong class="${dUpCls}">${fmtPct(dFwdUp, 1)}</strong> · 리비전 ${escapeHtml(d.revision_trend || '보합')} · 체력 <strong>${dRr.score}</strong> · ${escapeHtml(dFb.shortLabel)}
-              </div>
+          <div class="deriv-row-line">
+            <div class="deriv-line-left">
+              <span class="deriv-line-name">${escapeHtml(d.name)}</span>
+              <span class="deriv-line-code num">${escapeHtml(d.ticker)}</span>
             </div>
-            <div class="deriv-actions">
+            <div class="deriv-line-right">
+              <span class="deriv-line-code num">${fmtKRW(d.price)}→${fmtKRW(dFwdFair)}</span>
+              <strong class="deriv-line-gap num ${dUpCls}">${fmtPct(dFwdUp, 1)}</strong>
               <button type="button" class="btn-sm ${dTracked ? 'success' : 'primary'}" data-leader-action="enroll-stock" data-ticker="${escapeHtml(d.ticker)}" style="padding:3px 7px; font-size:10.5px;">${dTracked ? '반영됨' : '+편입'}</button>
             </div>
           </div>
         `;
       }).join('');
 
-      const catalystTip = `${ld.driver_catalyst || ''}${ld.driver_flow_summary ? ` | ${ld.driver_flow_summary}` : ''}`;
-
       return `
         <article class="leader-card rank-${rank}">
-          <div class="leader-head">
-            <div style="min-width:0; flex:1;">
-              <div class="leader-driver-row">
-                <span class="leader-rank">TOP ${rank}</span>
-                <span class="pill ${regPill}">드라이버 ${ld.driver_strength} · ${flowTxt}</span>
-                <span class="pill ${needsCheck ? 'pill-amber' : 'pill-neutral'}">신뢰 ${confScore}</span>
-              </div>
-              <div class="stock-name" style="margin-top:5px;">
-                ${escapeHtml(ld.name)}
-                <span style="font-size:10.5px; color:var(--muted); font-weight:600;">${escapeHtml(ld.ticker)}</span>
-              </div>
-              <div class="stock-sub">${escapeHtml(ld.driver_name)} · ${escapeHtml(ld.role)}</div>
+          <div class="leader-head-row">
+            <div class="leader-title-line">
+              <span class="leader-rank">TOP ${rank}</span>
+              <span class="stock-name">${escapeHtml(ld.name)}</span>
+              <span class="leader-code num">${escapeHtml(ld.ticker)}</span>
             </div>
-            <div style="text-align:right; flex-shrink:0;">
-              <div style="font-size:9.5px; color:var(--muted);">리더점수</div>
-              <div class="leader-score-num">${ld.leader_score}</div>
-            </div>
+            <strong class="leader-score-num num">${ld.leader_score}</strong>
           </div>
 
-          ${shiftHtml}
-          ${promoHtml}
-
-          <div class="driver-catalyst" title="${escapeHtml(catalystTip)}">
-            <div class="catalyst-one-line">${escapeHtml(ld.driver_catalyst)}</div>
-            ${ld.driver_flow_summary ? `<div class="catalyst-one-line" style="margin-top:2px; color:var(--muted); font-size:10px;">${escapeHtml(ld.driver_flow_summary)}</div>` : ''}
-          </div>
-
-          <div class="rerating-strip">
-            <div class="rerating-head">
-              <span>미래체력</span>
-              <strong class="num">${rr.score}점 · ${escapeHtml(rr.grade)}</strong>
-            </div>
-            <div class="mini-bar">
-              <div class="mini-bar-fill" style="width:${rr.score}%; background:${rr.score >= 55 ? 'var(--kr-up)' : 'var(--kr-down)'};"></div>
-            </div>
-            <div class="meta-chip-row">
-              <span class="pill pill-up">하드필터 OK</span>
-              ${overheatBadge}
-              <span class="pill ${krFb.pillClass}" title="${escapeHtml(krFb.desc)}">${escapeHtml(krFb.shortLabel)}</span>
-              <span class="pill ${ldUpPill}">선행 ${fmtKRW(ldFwdFair)} (${fmtPct(ldFwdUp, 1)})</span>
-              <span class="pill ${ldRevPill}">리비전 ${escapeHtml(ldRev)}</span>
-              ${ld.backlog_to_mcap ? `<span class="pill pill-neutral">수주 ${ld.backlog_to_mcap}x</span>` : ''}
-            </div>
+          <div class="kw-price-strip num">
+            <span>현재 <strong>${fmtKRW(ld.price)}</strong></span>
+            <span>선행 <strong>${fmtKRW(ldFwdFair)}</strong></span>
+            <strong class="lm-gap ${ldUpCls}">${fmtPct(ldFwdUp, 1)}</strong>
           </div>
 
           <div class="val-enroll-row">
-            <button type="button" class="btn-enroll ${isTracked ? 'enrolled' : ''}" data-leader-action="enroll-stock" data-ticker="${escapeHtml(ld.ticker)}">${isTracked ? '추적 보드 반영됨' : '+ 추적 보드 편입'}</button>
+            <button type="button" class="btn-enroll ${isTracked ? 'enrolled' : ''}" data-leader-action="enroll-stock" data-ticker="${escapeHtml(ld.ticker)}">${isTracked ? '편입됨' : '+ 편입'}</button>
             <button type="button" class="btn-sm" data-leader-action="detail-stock" data-ticker="${escapeHtml(ld.ticker)}">상세</button>
           </div>
 
-          <div class="deriv-box ${needsCheck ? 'needs-check' : ''}">
+          <div class="deriv-box">
             <div class="deriv-box-title">
-              <span>${needsCheck ? `신뢰도 미달(${confScore} &lt; ${confThresh}) · 파생주 확인필요` : `매칭 파생주 (${underDerivs.length})`}</span>
+              <span>파생주 (${underDerivs.length})</span>
             </div>
             ${derivRows || `<div class="deriv-sub">${EMPTY_UNDERVALUED_MSG}</div>`}
           </div>
@@ -1544,193 +1512,92 @@
       }).join('');
     }
 
+    const subTab = state.valuation.subTab || 'undervalued';
+    const regimeProf = ValEngine.getRegimeWeightProfile(state.macro.signal);
+    const regimeMinScore = regimeProf?.explosive?.min_score ?? 70;
+
+    // 서브탭 버튼 활성 상태 동기화
+    const subTabBar = $('valSubTabBar');
+    if (subTabBar) {
+      subTabBar.querySelectorAll('[data-val-subtab]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.valSubtab === subTab);
+      });
+    }
+
+    // 통합 후보 풀 생성 (관심종목 우선 + 폭발형/드라이버 후보 병합)
+    const wlCards = state.valuation.cards || [];
+    const mergedPoolMap = new Map();
+    wlCards.forEach((c) => mergedPoolMap.set(ValEngine.padTicker(c.ticker), c));
+    if (subTab === 'explosive' || state.valuation.valFilter === 'explosive') {
+      (state.valuation.leaderTop3?.all_candidates || []).forEach((c) => {
+        const key = ValEngine.padTicker(c.ticker);
+        if (!mergedPoolMap.has(key)) mergedPoolMap.set(key, c);
+      });
+      (state.valuation.leaderTop3?.explosive_candidates || []).forEach((c) => {
+        const key = ValEngine.padTicker(c.ticker);
+        if (!mergedPoolMap.has(key)) mergedPoolMap.set(key, c);
+      });
+    }
+    const activePool = (subTab === 'explosive' || state.valuation.valFilter === 'explosive')
+      ? Array.from(mergedPoolMap.values())
+      : wlCards;
+
+    let list = filterBySubTab(subTab, activePool);
+    if (state.valuation.valFilter === 'under') {
+      list = list.filter((s) => num(s.forward_upside_pct ?? s.upside_pct) >= 10);
+    }
+
+    const sortBy = state.valuation.valSort || (subTab === 'rerating' ? 'rerating' : subTab === 'explosive' ? 'explosive' : 'upside');
+    if (subTab === 'explosive' || sortBy === 'explosive') {
+      list.sort((a, b) =>
+        (Number(isUndervaluedStock(b)) - Number(isUndervaluedStock(a))) ||
+        (num(b.explosive_rerating_score) - num(a.explosive_rerating_score)) ||
+        (num(b.forward_upside_pct ?? b.upside_pct) - num(a.forward_upside_pct ?? a.upside_pct))
+      );
+    } else if (subTab === 'rerating' || sortBy === 'rerating') {
+      list.sort((a, b) =>
+        (num(b.rerating_score ?? b.rerating?.score) - num(a.rerating_score ?? a.rerating?.score)) ||
+        (num(b.forward_upside_pct ?? b.upside_pct) - num(a.forward_upside_pct ?? a.upside_pct))
+      );
+    } else {
+      list.sort((a, b) => num(b.forward_upside_pct ?? b.upside_pct) - num(a.forward_upside_pct ?? a.upside_pct));
+    }
+
     const container = $('watchlistContainer');
     if (container) {
-      let list = state.valuation.cards.filter((s) => isUndervaluedStock(s));
-      if (state.valuation.valFilter === 'under') {
-        list = list.filter((s) => num(s.forward_upside_pct) >= 10);
-      } else if (state.valuation.valFilter === 'explosive') {
-        const mergedMap = new Map();
-        (state.valuation.leaderTop3?.explosive_candidates || []).forEach((c) => {
-          if (isUndervaluedStock(c)) mergedMap.set(ValEngine.padTicker(c.ticker), c);
-        });
-        list.forEach((c) => {
-          if (c.explosive_rerating_flag && (!c.hard_filter || c.hard_filter.passed) && isUndervaluedStock(c)) {
-            mergedMap.set(ValEngine.padTicker(c.ticker), c);
-          }
-        });
-        list = Array.from(mergedMap.values());
-      }
-
-      const sortBy = state.valuation.valSort || 'upside';
-      if (sortBy === 'rerating') {
-        list.sort((a, b) =>
-          (num(b.rerating_score ?? b.rerating?.score) - num(a.rerating_score ?? a.rerating?.score)) ||
-          (num(b.forward_upside_pct ?? b.upside_pct) - num(a.forward_upside_pct ?? a.upside_pct))
-        );
-      } else if (sortBy === 'explosive') {
-        list.sort((a, b) =>
-          (num(b.explosive_rerating_score) - num(a.explosive_rerating_score)) ||
-          (num(b.forward_upside_pct ?? b.upside_pct) - num(a.forward_upside_pct ?? a.upside_pct))
-        );
-      } else {
-        list.sort((a, b) => num(b.forward_upside_pct ?? b.upside_pct) - num(a.forward_upside_pct ?? a.upside_pct));
-      }
-
       if (!list.length) {
+        const emptyDetail = buildEmptyTabReason(subTab, activePool, regimeMinScore);
         container.innerHTML = `
           <div class="empty-box empty-undervalued" style="grid-column:1 / -1;">
-            <h3>${EMPTY_UNDERVALUED_MSG}</h3>
-            <p>선행 괴리율 &gt; ${UNDERVALUED_MIN_UPSIDE_PCT}% 종목만 표시되며, 갱신 시 저평가로 전환되면 자동으로 다시 노출됩니다.</p>
+            <p class="num">${escapeHtml(emptyDetail)}</p>
           </div>
         `;
       } else {
         container.innerHTML = list.map((s) => {
           const fwdFair = num(s.forward_fair_value ?? s.fair_price, 0);
           const fwdUp = num(s.forward_upside_pct ?? s.upside_pct, 0);
-          const fwdRange = s.forward_fair_range || s.fair_range;
-          const pillCls = fwdUp >= 10 ? 'pill-up' : fwdUp >= -10 ? 'pill-neutral' : 'pill-down';
-          const upColor = fwdUp >= 10 ? 'var(--kr-up-soft)' : fwdUp >= -10 ? 'var(--kr-flat)' : 'var(--kr-down-soft)';
-          const meterColor = fwdUp >= 10 ? 'var(--kr-up)' : fwdUp >= -10 ? 'var(--kr-flat)' : 'var(--kr-down)';
-          const barPct = Math.max(8, Math.min(100, (s.price / Math.max(fwdFair, 1)) * 100));
-          const wt = s.weights_pct || { srim: 45, per: 35, pbr: 20 };
-          const bm = s.best_model || 'S-RIM';
-          const hitStr = s.model_backtest_hit ? ` · 3년 적중 ${s.model_backtest_hit}%` : '';
+          const upCls = fwdUp > 0 ? 'ok' : fwdUp < 0 ? 'neg' : 'muted-txt';
           const upSigned = fmtPct(fwdUp, 1);
-          const chgHtml = s.chg_pct > 0
-            ? `<span class="pos">+${s.chg_pct.toFixed(2)}%</span>`
-            : s.chg_pct < 0
-              ? `<span class="neg">-${Math.abs(s.chg_pct).toFixed(2)}%</span>`
-              : `<span class="muted-txt">0.00%</span>`;
-
           const trackedIdx = state.targets.findIndex((t) => ValEngine.padTicker(t.ticker) === ValEngine.padTicker(s.ticker));
           const isTracked = trackedIdx >= 0;
-          const enrollBtnLabel = isTracked ? '추적 보드 반영됨 · 시세 동기화' : '+ 추적 보드에 편입';
-          const hf = s.hard_filter || ValEngine.evaluateHardFilter(s);
-          const rr = s.rerating || ValEngine.computeReratingScore(s, s.driver_context?.strength || 55, state.macro.signal);
-          const krFb = s.kr_fallback || ValEngine.resolveKrFallbackTier(s.kr_fallback_tier || 3);
-          const hfPillHtml = hf.passed
-            ? '<span class="pill pill-up">하드필터 OK</span>'
-            : `<span class="pill pill-down">${escapeHtml(hf.badge_label)}</span>`;
-          const drvBadgeHtml = s.driver_context
-            ? `<span class="pill ${s.driver_context.role_type === 'LEADER' ? 'pill-violet' : 'pill-neutral'}">${s.driver_context.role_type === 'LEADER' ? '대장주' : '파생주'} · ${escapeHtml(s.driver_context.driver_name.split('·')[0].trim())}</span>`
-            : '';
-          const revTrend = s.revision_trend || '보합';
-          const revPillCls = revTrend === '상향' ? 'pill-up' : revTrend === '하향' ? 'pill-down' : 'pill-neutral';
-          const fwdBasisLabel = s.forward_basis_label || ValEngine.FORWARD_BASIS_LABEL?.[s.forward_basis] || '선행 추정';
-          const backlogBadgeHtml = s.backlog_to_mcap
-            ? `<span class="pill pill-neutral">수주 ${s.backlog_to_mcap}x</span>`
-            : '';
-          const oneOffBadgeHtml = s.one_off_profit_flag
-            ? `<span class="pill pill-amber" title="${escapeHtml(s.one_off_reason || '일회성 손익 방어 적용')}">일회성 방어</span>`
-            : '';
-          const trapBadgeHtml = s.value_trap_warn
-            ? `<span class="pill pill-down" title="${escapeHtml(s.value_trap_reason || '저평가 외형 대비 실적 둔화')}">VALUE_TRAP_WARN</span>`
-            : '';
-          const explosiveBadgeHtml = s.explosive_rerating_flag
-            ? `<span class="pill pill-explosive" title="${escapeHtml((s.explosive_reasons || []).join(' · '))}">EXPLOSIVE_RERATING ${num(s.explosive_rerating_score)}</span>`
-            : '';
-          const dilutionBadgeHtml = s.dilution_risk
-            ? `<span class="pill pill-down" title="${escapeHtml(s.dilution_reason || '유증/희석 리스크')}">DILUTION_RISK</span>`
-            : '';
-          const fairRangeHtml = fwdRange
-            ? `<div class="fair-range-line">
-                <span>레인지 <strong>${fmtKRW(fwdRange.low)}</strong> ~ <strong style="color:${upColor};">${fmtKRW(fwdRange.mid)}</strong> ~ <strong>${fmtKRW(fwdRange.high)}</strong></span>
-                <span>보정 ${num(s.bias_factor, 1.0).toFixed(2)}x · 저평가 ${num(s.undervalued_score, 50)}점</span>
-              </div>`
-            : '';
-          const gapOf = (v) => {
-            if (!v || !s.price) return '<div class="model-gap muted-txt">-</div>';
-            const g = ((v / s.price) - 1) * 100;
-            const cls = g >= 10 ? 'ok' : g >= -10 ? 'muted-txt' : 'neg';
-            return `<div class="model-gap ${cls}">${fmtPct(g, 1)}</div>`;
-          };
-          const summaryPreview = s.comment || `${s.target_per_source}${hitStr}`;
 
           return `
-            <article class="stock-val-card" id="val-card-${escapeHtml(s.ticker)}">
-              <div class="stock-head">
-                <div style="min-width:0; flex:1;">
-                  <div class="stock-name">
-                    ${escapeHtml(s.name)}
-                    <span style="font-size:10.5px; color:var(--muted); font-weight:600;">${escapeHtml(s.ticker)} · ${escapeHtml(s.sector)}</span>
-                  </div>
-                  <div class="stock-sub num">PER ${s.per}배 · PBR ${s.pbr}배 · 선행ROE ${num(s.forward_roe, s.roe)}% · 배당 ${s.div}%</div>
-                </div>
-                <span class="pill ${pillCls}">${escapeHtml(s.grade)} · ${upSigned}</span>
+            <article class="stock-val-card kw-card" id="val-card-${escapeHtml(s.ticker)}">
+              <div class="kw-card-head">
+                <span class="stock-name">${escapeHtml(s.name)}</span>
+                <span class="leader-code num">${escapeHtml(s.ticker)}</span>
               </div>
 
-              <div class="meta-chip-row">
-                ${hfPillHtml}
-                <span class="pill ${krFb.pillClass}" title="${escapeHtml(krFb.desc)}">${escapeHtml(krFb.shortLabel)}</span>
-                <span class="pill pill-neutral" title="선행 추정 기준">${escapeHtml(fwdBasisLabel)}</span>
-                <span class="pill ${revPillCls}">리비전 ${escapeHtml(revTrend)}</span>
-                <span class="pill ${rr.pillClass}">체력 ${rr.score}점</span>
-                ${backlogBadgeHtml}
-                ${drvBadgeHtml}
-                ${explosiveBadgeHtml}
-                ${dilutionBadgeHtml}
-                ${oneOffBadgeHtml}
-                ${trapBadgeHtml}
+              <div class="kw-price-strip num">
+                <span>현재 <strong>${fmtKRW(s.price)}</strong></span>
+                <span>선행 적정 <strong>${fmtKRW(fwdFair)}</strong></span>
+                <strong class="lm-gap ${upCls}">${upSigned}</strong>
               </div>
-              ${hf.excluded ? `<div class="hf-alert-box">하드필터 배제 사유: ${escapeHtml(hf.reasons.join(' / '))}</div>` : ''}
-
-              <div class="price-pair">
-                <div class="price-now">현재가 <strong>${fmtKRW(s.price)}</strong> <span style="font-size:11px; font-weight:700;">${chgHtml}</span></div>
-                <div class="price-fair" style="color:${upColor};">선행 적정 ${fmtKRW(fwdFair)} (${upSigned})</div>
-              </div>
-
-              ${fairRangeHtml}
-
-              <div class="meter-track">
-                <div class="meter-fill" style="width:${barPct}%; background:${meterColor};"></div>
-              </div>
-
-              <div class="models-grid">
-                <div class="model-box ${bm === 'S-RIM' ? 'top-model' : ''}">
-                  <div class="model-lbl">S-RIM</div>
-                  <div class="model-val">${s.srim_price ? fmtKRW(s.srim_price) : 'N/A'}</div>
-                  ${gapOf(s.srim_price)}
-                  <div class="model-wt">${wt.srim}%</div>
-                </div>
-                <div class="model-box ${bm === '목표 PER' ? 'top-model' : ''}">
-                  <div class="model-lbl">목표PER(${s.target_per}x)</div>
-                  <div class="model-val">${s.per_price ? fmtKRW(s.per_price) : '적자'}</div>
-                  ${gapOf(s.per_price)}
-                  <div class="model-wt">${wt.per}%</div>
-                </div>
-                <div class="model-box ${bm === 'PBR-ROE' ? 'top-model' : ''}">
-                  <div class="model-lbl">PBR-ROE</div>
-                  <div class="model-val">${s.pbr_price ? fmtKRW(s.pbr_price) : 'N/A'}</div>
-                  ${gapOf(s.pbr_price)}
-                  <div class="model-wt">${wt.pbr}%</div>
-                </div>
-              </div>
-
-              <div class="per-edit-bar">
-                <span>목표 PER <strong class="num">${s.target_per}배</strong></span>
-                <div class="per-edit-controls">
-                  <input class="per-mini-inp" type="number" step="0.5" min="0.5" max="150" value="${s.target_per}" data-per-input="${escapeHtml(s.ticker)}" />
-                  <button type="button" class="btn-sm primary" data-val-action="apply-per" data-ticker="${escapeHtml(s.ticker)}" style="padding:3px 8px; font-size:11px;">적용</button>
-                  <button type="button" class="btn-sm" data-val-action="reset-per" data-ticker="${escapeHtml(s.ticker)}" style="padding:3px 7px; font-size:10.5px;">AI자동</button>
-                </div>
-              </div>
-
-              <details class="card-detail-fold">
-                <summary title="${escapeHtml(summaryPreview)}">
-                  <span class="catalyst-one-line" style="flex:1; min-width:0;">${escapeHtml(summaryPreview)}</span>
-                  <span style="font-size:10px; color:var(--muted); flex-shrink:0;">근거 ▾</span>
-                </summary>
-                <div class="card-detail-body">
-                  <div><strong>${escapeHtml(s.target_per_source)}${hitStr}:</strong> ${escapeHtml(s.ai_val_reason || '')}</div>
-                  ${s.comment ? `<div style="margin-top:4px; color:var(--muted);">${escapeHtml(s.comment)}</div>` : ''}
-                </div>
-              </details>
 
               <div class="val-enroll-row">
-                <button type="button" class="btn-enroll ${isTracked ? 'enrolled' : ''}" data-val-action="enroll-direct" data-ticker="${escapeHtml(s.ticker)}">${enrollBtnLabel}</button>
-                <button type="button" class="btn-sm" data-val-action="send-to-target" data-ticker="${escapeHtml(s.ticker)}">상세 설정</button>
-                ${isTracked ? '<button type="button" class="btn-sm primary" data-val-action="go-board">보드 보기</button>' : ''}
+                <button type="button" class="btn-enroll ${isTracked ? 'enrolled' : ''}" data-val-action="enroll-direct" data-ticker="${escapeHtml(s.ticker)}">${isTracked ? '편입됨' : '+ 편입'}</button>
+                <button type="button" class="btn-sm" data-val-action="send-to-target" data-ticker="${escapeHtml(s.ticker)}">상세</button>
+                ${isTracked ? '<button type="button" class="btn-sm primary" data-val-action="go-board">보드</button>' : ''}
               </div>
             </article>
           `;
@@ -1743,14 +1610,12 @@
   }
 
   function renderScreenerList() {
-    const noteEl = $('screenerSummaryNote');
-    if (noteEl) {
-      noteEl.innerHTML = `로컬 스냅샷(<strong>data/valuation_data.json</strong> · 분석 ${state.valuation.scannedUniverseCount.toLocaleString('ko-KR')}개) 기반 섹터별 AI 저평가 TOP 10입니다. <code>python scripts/update_daily_radar.py</code> 실행 시 전 종목·드라이버 최신 스캔으로 갱신됩니다.`;
-    }
     const container = $('undervaluedScanList');
     if (!container) return;
 
     const mode = state.valuation.sectorFilter;
+    const subTab = state.valuation.subTab || 'undervalued';
+    const regimeMinScore = ValEngine.getRegimeWeightProfile(state.macro.signal)?.explosive?.min_score ?? 70;
     const sourceArr = mode === 'explosive'
       ? (state.valuation.leaderTop3?.explosive_candidates || [])
       : (state.valuation.bySector[mode] || []);
@@ -1759,121 +1624,80 @@
       .filter(({ r }) => (!r.hard_filter || r.hard_filter.passed) && isUndervaluedStock(r));
     if (!rawList.length) {
       container.innerHTML = `
-        <div class="empty-box empty-undervalued" style="padding:18px 14px;">
-          <h3>${EMPTY_UNDERVALUED_MSG}</h3>
-          <p style="margin:4px 0 0;">선행 괴리율 &gt; ${UNDERVALUED_MIN_UPSIDE_PCT}% 종목만 표시됩니다.</p>
+        <div class="empty-box empty-undervalued" style="padding:14px;">
+          <p class="num">${escapeHtml(buildEmptyTabReason(mode === 'explosive' ? 'explosive' : subTab, sourceArr, regimeMinScore))}</p>
         </div>
       `;
       return;
     }
 
     const cleanItems = rawList.filter(({ r }) => !r.value_trap_warn).slice(0, 10);
-    const trapItems = rawList.filter(({ r }) => Boolean(r.value_trap_warn)).slice(0, 5);
-
-    const renderRow = ({ r, origIdx }, rankLabel, isTrap) => {
+    const renderRow = ({ r, origIdx }, rankLabel) => {
       const fwdFair = num(r.forward_fair_value ?? r.fair_price, 0);
       const fwdUp = num(r.forward_upside_pct ?? r.upside_pct, 0);
       const upStr = fmtPct(fwdUp, 1);
-      const upColor = fwdUp >= 15 ? 'var(--kr-up-soft)' : fwdUp >= -10 ? 'var(--kr-flat)' : 'var(--kr-down-soft)';
-      const uScore = mode === 'explosive' ? num(r.explosive_rerating_score, r.rerating_score) : num(r.undervalued_score, r.smart_score);
-      const scoreCls = isTrap ? 'pill-down' : uScore >= 72 ? 'pill-up' : uScore >= 55 ? 'pill-violet' : 'pill-neutral';
-      const rr = r.rerating || ValEngine.computeReratingScore(r, 55, state.macro.signal);
-      const krFb = r.kr_fallback || ValEngine.resolveKrFallbackTier(r.kr_fallback_tier || 2);
-      const revTrend = r.revision_trend || '보합';
-      const revPill = revTrend === '상향' ? 'pill-up' : revTrend === '하향' ? 'pill-down' : 'pill-neutral';
-      const discTxt = r.sector_discount_pct !== undefined ? `섹터할인 ${fmtPct(r.sector_discount_pct, 0)}` : '';
-      const expPill = r.explosive_rerating_flag
-        ? `<span class="pill pill-explosive">EXPLOSIVE ${num(r.explosive_rerating_score)}</span>`
-        : '';
-      const dilPill = r.dilution_risk
-        ? `<span class="pill pill-down">DILUTION_RISK</span>`
-        : '';
+      const upColor = fwdUp > 0 ? 'var(--kr-up-soft)' : fwdUp < 0 ? 'var(--kr-down-soft)' : 'var(--kr-flat)';
       return `
-        <div class="saved-item ${isTrap ? 'trap-item' : ''}">
-          <div>
+        <div class="saved-item">
+          <div style="min-width:0; flex:1;">
             <div class="screener-head-row">
-              <strong class="num" style="color:${isTrap ? 'var(--kr-down-soft)' : 'var(--kr-up-soft)'};">${rankLabel}</strong>
+              <strong class="num" style="color:var(--kr-up-soft);">${rankLabel}</strong>
               <strong>${escapeHtml(r.name)}</strong>
-              <span style="font-size:10.5px; color:var(--muted);">(${escapeHtml(r.ticker)})</span>
-              <span class="pill ${scoreCls}">${mode === 'explosive' ? `병목리레이팅 ${uScore}` : `저평가 ${uScore}`}</span>
-              ${expPill}
-              ${dilPill}
-              <span class="pill ${rr.pillClass}">체력 ${rr.score}</span>
-              <span class="pill ${revPill}">리비전 ${escapeHtml(revTrend)}</span>
-              ${isTrap ? `<span class="pill pill-down" title="${escapeHtml(r.value_trap_reason || '')}">VALUE_TRAP_WARN</span>` : ''}
-              <span class="pill ${krFb.pillClass}">${escapeHtml(krFb.shortLabel)}</span>
+              <span class="leader-code num">${escapeHtml(r.ticker)}</span>
             </div>
             <div class="num" style="font-size:11.5px; color:var(--text-soft); margin-top:4px;">
-              현재 ${fmtKRW(r.price)} → 선행적정 <strong style="color:${upColor};">${fmtKRW(fwdFair)}</strong>
-              (<span style="color:${upColor}; font-weight:800;">${upStr}</span>${discTxt ? ` · ${discTxt}` : ''} · ROE ${r.roe}% · ${escapeHtml(r.best_model)})
-              ${mode === 'explosive' && Array.isArray(r.explosive_reasons) && r.explosive_reasons.length ? `<div class="catalyst-one-line" style="color:var(--muted); font-size:10.5px; margin-top:2px;" title="${escapeHtml(r.explosive_reasons.join(' · '))}">근거: ${escapeHtml(r.explosive_reasons.join(' · '))}</div>` : ''}
-              ${isTrap && r.value_trap_reason ? `<div class="catalyst-one-line" style="color:var(--kr-down-soft); font-size:10.5px; margin-top:2px;" title="${escapeHtml(r.value_trap_reason)}">사유: ${escapeHtml(r.value_trap_reason)}</div>` : ''}
+              현재 ${fmtKRW(r.price)} · 선행 적정 <strong style="color:${upColor};">${fmtKRW(fwdFair)}</strong> · <strong style="color:${upColor};">${upStr}</strong>
             </div>
           </div>
-          <div style="display:flex; gap:5px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end;">
+          <div style="display:flex; gap:5px; flex-shrink:0;">
             <button type="button" class="btn-sm" data-scr-action="add-wl" data-sec="${escapeHtml(mode)}" data-idx="${origIdx}">+ 관심</button>
-            <button type="button" class="btn-sm primary" data-scr-action="add-target" data-sec="${escapeHtml(mode)}" data-idx="${origIdx}">+ 추적</button>
+            <button type="button" class="btn-sm primary" data-scr-action="add-target" data-sec="${escapeHtml(mode)}" data-idx="${origIdx}">+ 편입</button>
           </div>
         </div>
       `;
     };
 
-    let htmlOut = cleanItems.map((entry, idx) => renderRow(entry, `TOP ${idx + 1}`, false)).join('');
-    if (trapItems.length) {
-      htmlOut += `<div class="trap-divider">⚠️ 가치함정 경계 (VALUE_TRAP_WARN · ${trapItems.length}종목) — 저평가 외형 대비 실적·체력 약화로 기본 추천 상단에서 분리됨</div>`;
-      htmlOut += trapItems.map((entry, idx) => renderRow(entry, `주의 ${idx + 1}`, true)).join('');
+    if (!cleanItems.length) {
+      container.innerHTML = `
+        <div class="empty-box empty-undervalued" style="padding:14px;">
+          <p class="num">${escapeHtml(buildEmptyTabReason(mode === 'explosive' ? 'explosive' : subTab, sourceArr, regimeMinScore))}</p>
+        </div>
+      `;
+      return;
     }
-    container.innerHTML = htmlOut;
+    container.innerHTML = cleanItems.map((entry, idx) => renderRow(entry, `TOP ${idx + 1}`)).join('');
   }
 
   function renderQuickCalcResult(payload) {
     const box = $('calcResult');
     if (!box || !payload) return;
-    const { name, price, calc } = payload;
+    const { ticker, name, price, calc } = payload;
     const fwdFair = num(calc.forward_fair_value ?? calc.fair_price, 0);
     const fwdUp = num(calc.forward_upside_pct ?? calc.upside_pct, 0);
-    const fwdRange = calc.forward_fair_range || calc.fair_range;
     const upSigned = fmtPct(fwdUp, 1);
-    const pillCls = fwdUp >= 10 ? 'pill-up' : fwdUp >= -10 ? 'pill-neutral' : 'pill-down';
-    const upColor = fwdUp >= 10 ? 'var(--kr-up-soft)' : fwdUp >= -10 ? 'var(--text)' : 'var(--kr-down-soft)';
-    const revTrend = calc.revision_trend || '보합';
-    const revPill = revTrend === '상향' ? 'pill-up' : revTrend === '하향' ? 'pill-down' : 'pill-neutral';
-    const hf = ValEngine.evaluateHardFilter({ name, price, bps: num($('cBps')?.value, 1), eps: num($('cEps')?.value, 0) });
-    const rr = ValEngine.computeReratingScore({ price, eps: num(calc.forward_eps ?? $('cEps')?.value, 0), roe: num(calc.forward_roe, calc.roe_used), upside_pct: fwdUp, hard_filter: hf }, 55, state.macro.signal);
-    const krFb = ValEngine.resolveKrFallbackTier(3);
-    const rangeHtml = fwdRange
-      ? `<div class="fair-range-line" style="margin-bottom:6px;">
-          <span>선행 레인지 <strong>${fmtKRW(fwdRange.low)}</strong> ~ <strong style="color:${upColor};">${fmtKRW(fwdRange.mid)}</strong> ~ <strong>${fmtKRW(fwdRange.high)}</strong></span>
-          <span>보정계수 ${num(calc.bias_factor, 1.0).toFixed(2)}x</span>
-        </div>`
-      : '';
+    const upCls = fwdUp > 0 ? 'ok' : fwdUp < 0 ? 'neg' : 'muted-txt';
+    const calcSrim = calc.forward_srim_price ?? calc.srim_price;
+    const calcPer = calc.forward_per_price ?? calc.per_price;
+    const calcPbr = calc.forward_pbr_price ?? calc.pbr_price;
 
     box.style.display = 'block';
     box.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-        <strong style="font-size:13.5px;">${escapeHtml(name)} 선행 적정주가</strong>
-        <span class="pill ${pillCls}">${escapeHtml(calc.grade)} (${upSigned})</span>
+      <div class="kw-card-head" style="margin-bottom:6px;">
+        <strong style="font-size:14px;">${escapeHtml(name)}</strong>
+        ${ticker ? `<span class="leader-code num">${escapeHtml(ticker)}</span>` : ''}
       </div>
-      <div class="meta-chip-row" style="margin-bottom:6px;">
-        <span class="pill ${hf.passed ? 'pill-up' : 'pill-down'}">${hf.passed ? '하드필터 OK' : escapeHtml(hf.badge_label)}</span>
-        <span class="pill ${krFb.pillClass}">${escapeHtml(krFb.shortLabel)}</span>
-        <span class="pill pill-neutral">${escapeHtml(calc.forward_basis_label || '선행 추정')}</span>
-        <span class="pill ${revPill}">리비전 ${escapeHtml(revTrend)}</span>
-        <span class="pill ${rr.pillClass}">체력 ${rr.score}점</span>
-        ${calc.backlog_to_mcap ? `<span class="pill pill-neutral">수주 ${calc.backlog_to_mcap}x</span>` : ''}
-        ${calc.one_off_profit_flag ? `<span class="pill pill-amber" title="${escapeHtml(calc.one_off_reason || '')}">일회성 방어</span>` : ''}
+      <div class="kw-price-strip num" style="margin-bottom:8px;">
+        <span>현재 <strong>${fmtKRW(price)}</strong></span>
+        <span>선행 적정 <strong>${fmtKRW(fwdFair)}</strong></span>
+        <strong class="lm-gap ${upCls}">${upSigned}</strong>
       </div>
-      <div class="num" style="font-size:20px; font-weight:800; color:${upColor}; margin-bottom:6px;">${fmtKRW(fwdFair)}</div>
-      ${rangeHtml}
-      <div style="font-size:11.5px; color:var(--text-soft); margin-bottom:8px;">
-        S-RIM ${calc.srim_price ? fmtKRW(calc.srim_price) : 'N/A'} ·
-        목표PER ${calc.per_price ? fmtKRW(calc.per_price) : '적자'} ·
-        PBR-ROE ${calc.pbr_price ? fmtKRW(calc.pbr_price) : 'N/A'} ·
-        선행 ROE ${num(calc.forward_roe, calc.roe_used)}%
+      <div class="num" style="font-size:11.5px; color:var(--text-soft); margin-bottom:8px;">
+        S-RIM ${calcSrim ? fmtKRW(calcSrim) : 'N/A'} ·
+        목표PER ${calcPer ? fmtKRW(calcPer) : '적자'} ·
+        PBR-ROE ${calcPbr ? fmtKRW(calcPbr) : 'N/A'}
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <span style="font-size:11.5px; color:var(--muted);">${escapeHtml(calc.comment)}</span>
-        <button type="button" class="btn-sm success" id="btnSendQuickCalcToTarget">🎯 이 선행값으로 추적 타깃 추가</button>
+      <div style="display:flex; justify-content:flex-end; align-items:center; gap:6px;">
+        <button type="button" class="btn-sm primary" id="btnSendQuickCalcToTarget">+ 편입</button>
       </div>
     `;
 
@@ -1881,22 +1705,25 @@
     if (sendBtn) {
       sendBtn.addEventListener('click', () => {
         openTargetModalWithValuation({
-          ticker: '',
+          ticker: ticker || '',
           name,
           price,
           forward_fair_value: fwdFair,
           forward_upside_pct: fwdUp,
           forward_basis: calc.forward_basis,
-          revision_trend: revTrend,
+          revision_trend: calc.revision_trend,
           backlog_to_mcap: calc.backlog_to_mcap,
           fair_price: fwdFair,
           upside_pct: fwdUp,
-          roe: num(calc.forward_roe, calc.roe_used),
+          roe: num(calc.forward_roe_1y ?? calc.forward_roe, calc.roe_used),
           grade: calc.grade,
           best_model: '선행 3대모델',
-          srim_price: calc.srim_price,
-          per_price: calc.per_price,
-          pbr_price: calc.pbr_price
+          forward_srim_price: calcSrim,
+          forward_per_price: calcPer,
+          forward_pbr_price: calcPbr,
+          srim_price: calcSrim,
+          per_price: calcPer,
+          pbr_price: calcPbr
         });
       });
     }
@@ -2168,9 +1995,12 @@
       badge.textContent = `${grade} · 선행여력 ${fmtPct(marginPct, 1)}${valObj.revision_trend ? ` · ${valObj.revision_trend}` : ''}`;
       badge.className = `pill ${marginPct >= 10 ? 'pill-up' : marginPct >= -10 ? 'pill-neutral' : 'pill-down'}`;
     }
-    if (srimEl) srimEl.textContent = valObj.srim_price ? fmtKRW(valObj.srim_price) : 'N/A';
-    if (perEl) perEl.textContent = valObj.per_price ? fmtKRW(valObj.per_price) : '적자/N/A';
-    if (pbrEl) pbrEl.textContent = valObj.pbr_price ? fmtKRW(valObj.pbr_price) : 'N/A';
+    const mvSrimVal = valObj.forward_srim_price ?? valObj.srim_price;
+    const mvPerVal = valObj.forward_per_price ?? valObj.per_price;
+    const mvPbrVal = valObj.forward_pbr_price ?? valObj.pbr_price;
+    if (srimEl) srimEl.textContent = mvSrimVal ? fmtKRW(mvSrimVal) : 'N/A';
+    if (perEl) perEl.textContent = mvPerVal ? fmtKRW(mvPerVal) : '적자/N/A';
+    if (pbrEl) pbrEl.textContent = mvPbrVal ? fmtKRW(mvPbrVal) : 'N/A';
     if (fairEl) {
       fairEl.textContent = `${fmtKRW(fwdVal)}`;
       fairEl.className = `mv-val ${marginPct >= 10 ? 'ok' : marginPct >= -10 ? 'muted-txt' : 'neg'}`;
@@ -2954,8 +2784,101 @@
     showToast('AI 자동 목표 PER로 복원했습니다.');
   }
 
-  function handleQuickCalcRun() {
-    const name = ($('cName')?.value || '').trim() || '직접입력 종목';
+  let lastQuickCalcQuery = '';
+
+  async function autoResolveQuickCalcInput(rawQuery) {
+    const q = String(rawQuery || '').trim();
+    if (!q) return null;
+
+    // 1) KNOWN_STOCKS / 코드 / 네이버 검색 매칭
+    let resolved = await ValEngine.resolveTickerByName(q);
+    const digits = q.replace(/[^0-9]/g, '');
+    if (!resolved && digits.length === 6) {
+      resolved = { name: q, ticker: digits, sector: '반도체', aiPer: 13.0 };
+    }
+
+    const ticker = resolved ? ValEngine.padTicker(resolved.ticker) : '';
+    const qLower = q.toLowerCase();
+
+    // 2) 스냅샷 / 관심종목 / 드라이버 후보 / BUILTIN_DRIVER_PROFILES / BUILTIN_SNAPSHOT_STOCKS 순차 조회
+    const findHit = () => {
+      const pools = [
+        state.valuation.snapshotStocks || [],
+        state.valuation.cards || [],
+        state.valuation.leaderTop3?.all_candidates || [],
+        Object.values(ValEngine.BUILTIN_DRIVER_PROFILES || {}),
+        ValEngine.BUILTIN_SNAPSHOT_STOCKS || []
+      ];
+      for (const arr of pools) {
+        const hit = arr.find((s) =>
+          (ticker && ValEngine.padTicker(s.ticker) === ticker)
+          || String(s.name || '').toLowerCase() === qLower
+          || String(s.name || '').toLowerCase().includes(qLower)
+        );
+        if (hit) return hit;
+      }
+      return null;
+    };
+
+    const snapHit = findHit();
+    const finalTicker = ticker || (snapHit ? ValEngine.padTicker(snapHit.ticker) : '');
+    const finalName = resolved?.name || snapHit?.name || q;
+    const finalSector = snapHit?.sector || resolved?.sector || '반도체';
+    const macroSig = normalizeMacroSignal(state.macro.signal);
+
+    // 3) 네이버 실시간 보조 조회 시도 (CORS/오프라인 실패 시 스냅샷/내장 프로파일 유지)
+    let evaluated = null;
+    if (finalTicker) {
+      try {
+        evaluated = await ValEngine.fetchLiveNaverStock(
+          { ticker: finalTicker, name: finalName, sector: finalSector, target_per: 'auto' },
+          snapHit,
+          macroSig
+        );
+      } catch {}
+    }
+    if (!evaluated && snapHit) {
+      evaluated = ValEngine.evaluateStockRecord(
+        { ticker: finalTicker, name: finalName, sector: finalSector, target_per: 'auto' },
+        snapHit,
+        ValEngine.DEFAULT_REQ_RETURN_PCT,
+        macroSig
+      );
+    }
+    if (!evaluated) return null;
+
+    // 상세 수동 입력 필드에 자동 조회 결과 채움
+    if ($('cPrice')) $('cPrice').value = evaluated.price;
+    if ($('cBps')) $('cBps').value = evaluated.bps;
+    if ($('cEps')) $('cEps').value = evaluated.eps;
+    if ($('cRoe')) $('cRoe').value = evaluated.forward_roe_1y ?? evaluated.roe ?? '';
+    if ($('cTargetPer')) $('cTargetPer').value = evaluated.target_per;
+    if ($('cReq') && !$('cReq').value) $('cReq').value = '8.5';
+    if ($('cBacklogMcap')) $('cBacklogMcap').value = evaluated.backlog_to_mcap ?? '';
+    if ($('cRevisionTrend')) {
+      const rUp = String(evaluated.revision_trend || 'FLAT').toUpperCase();
+      $('cRevisionTrend').value = (rUp === 'UP' || rUp === 'DOWN') ? rUp : 'FLAT';
+    }
+    if ($('cSector')) {
+      const sk = ValEngine.classifySectorKey(finalName, finalSector);
+      $('cSector').value = sk === 'fin' ? '금융' : (sk === 'ind' || sk === 'battery') ? '자동차' : '반도체';
+    }
+    lastQuickCalcQuery = q;
+    return { ticker: finalTicker, name: finalName, evaluated };
+  }
+
+  async function handleQuickCalcRun() {
+    const rawQuery = ($('cName')?.value || '').trim();
+    const manualOpen = Boolean($('calcManualFold')?.open);
+    const shouldAutoFill = rawQuery && (!manualOpen || rawQuery !== lastQuickCalcQuery || !parseFloat($('cPrice')?.value));
+
+    let autoHit = null;
+    if (shouldAutoFill) {
+      autoHit = await autoResolveQuickCalcInput(rawQuery);
+    }
+
+    const name = autoHit?.name || rawQuery || '직접입력 종목';
+    const ticker = autoHit?.ticker || '';
     const price = parseFloat($('cPrice')?.value);
     const bps = parseFloat($('cBps')?.value) || 0;
     const eps = parseFloat($('cEps')?.value) || 0;
@@ -2965,64 +2888,79 @@
     const reqPct = parseFloat($('cReq')?.value) || 8.5;
     const biasFactor = parseFloat($('cBiasFactor')?.value) || 1.0;
     const sector = $('cSector')?.value || '반도체';
-    const revisionTrend = $('cRevisionTrend')?.value || '보합';
+    const revisionTrend = $('cRevisionTrend')?.value || 'FLAT';
     const backlogRaw = $('cBacklogMcap')?.value;
     const backlogToMcap = backlogRaw !== '' && Number.isFinite(Number(backlogRaw)) && Number(backlogRaw) > 0 ? Number(backlogRaw) : null;
     const oneOffDefense = $('cOneOffDefense') ? $('cOneOffDefense').checked : true;
 
-    if (!Number.isFinite(price) || price <= 0 || (!bps && !eps)) {
-      showToast('현재가와 BPS 또는 EPS를 입력해 주세요.');
-      return;
-    }
-
-    const calc = ValEngine.computeForwardValuation(
-      {
+    let calc = null;
+    if (autoHit?.evaluated && !manualOpen) {
+      calc = autoHit.evaluated;
+    } else {
+      if (!Number.isFinite(price) || price <= 0 || (!bps && !eps)) {
+        showToast('종목명/코드를 입력하거나 상세 수치를 확인해 주세요.');
+        return;
+      }
+      const trailing = ValEngine.computeFairPriceClient(
         price,
         eps,
         bps,
-        forward_roe: Number.isFinite(roePct) ? roePct : undefined,
-        sector,
-        revision_trend: revisionTrend,
-        backlog_to_mcap: backlogToMcap,
-        bias_factor: biasFactor
-      },
-      {
+        Number.isFinite(roePct) ? roePct : (bps > 0 ? (eps / bps) * 100 : 8.0),
         targetPer,
         reqPct,
-        biasFactor,
-        oneOffDefense,
-        sector,
-        adaptiveWeights: true
-      }
-    );
-    state.valuation.lastQuickCalc = { name, price, calc };
+        ValEngine.DEFAULT_WEIGHTS,
+        { biasFactor, oneOffDefense, sector, adaptiveWeights: true }
+      );
+      const fwd = ValEngine.computeForwardValuation(
+        {
+          price,
+          eps,
+          bps,
+          roe: Number.isFinite(roePct) ? roePct : trailing.roe_used,
+          target_per: targetPer,
+          weights_pct: trailing.weights_used_pct,
+          sector,
+          revision_trend: revisionTrend,
+          backlog_to_mcap: backlogToMcap,
+          bias_factor: biasFactor,
+          one_off_profit_flag: trailing.one_off_profit_flag
+        },
+        trailing,
+        reqPct
+      );
+      calc = { ...trailing, ...fwd };
+    }
+
+    const finalPrice = num(calc.price, price);
+    state.valuation.lastQuickCalc = { ticker, name, price: finalPrice, calc };
     renderQuickCalcResult(state.valuation.lastQuickCalc);
 
     const saved = ValEngine.getSavedCalcs();
     saved.unshift({
       id: Date.now(),
+      ticker,
       name,
-      price,
-      eps,
-      bps,
-      roe: calc.forward_roe,
-      target_per: targetPer,
+      price: finalPrice,
+      eps: num(calc.eps, eps),
+      bps: num(calc.bps, bps),
+      roe: num(calc.forward_roe_1y ?? calc.roe, roePct || 0),
+      target_per: num(calc.target_per, targetPer),
       forward_fair_value: calc.forward_fair_value,
       forward_upside_pct: calc.forward_upside_pct,
       forward_basis: calc.forward_basis,
       revision_trend: calc.revision_trend,
       backlog_to_mcap: calc.backlog_to_mcap,
       fair: calc.forward_fair_value,
-      srim_price: calc.srim_price,
-      per_price: calc.per_price,
-      pbr_price: calc.pbr_price,
+      srim_price: calc.forward_srim_price ?? calc.srim_price,
+      per_price: calc.forward_per_price ?? calc.per_price,
+      pbr_price: calc.forward_pbr_price ?? calc.pbr_price,
       upside: calc.forward_upside_pct,
       grade: calc.grade
     });
     ValEngine.saveSavedCalcs(saved);
     populateValuationPresets();
     renderSavedCalcs();
-    showToast(`${name} 선행 적정주가 ${fmtKRW(calc.forward_fair_value)} 계산·저장 완료`);
+    showToast(`${name} 선행 적정 ${fmtKRW(calc.forward_fair_value)}`);
   }
 
   // --- Event Binding ---
@@ -3202,6 +3140,24 @@
       }
     });
 
+    $('valSubTabBar')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-val-subtab]');
+      if (!btn) return;
+      const nextSub = btn.dataset.valSubtab;
+      if (!['undervalued', 'rerating', 'explosive'].includes(nextSub)) return;
+      state.valuation.subTab = nextSub;
+      state.valuation.valFilter = nextSub === 'explosive' ? 'explosive' : 'all';
+      state.valuation.valSort = nextSub === 'rerating' ? 'rerating' : nextSub === 'explosive' ? 'explosive' : 'upside';
+      $('valSubTabBar').querySelectorAll('[data-val-subtab]').forEach((b) => b.classList.toggle('active', b === btn));
+      $('valFilterRow')?.querySelectorAll('.seg-tab, .filter-btn').forEach((b) => {
+        const match = (nextSub === 'explosive' && b.dataset.valFilter === 'explosive')
+          || (nextSub === 'rerating' && b.dataset.valSort === 'rerating')
+          || (nextSub === 'undervalued' && b.dataset.valFilter === 'all' && b.dataset.valSort === 'upside');
+        b.classList.toggle('active', match);
+      });
+      renderValuationTab();
+    });
+
     $('valFilterRow')?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-val-filter], [data-val-sort]');
       if (!btn) return;
@@ -3209,6 +3165,13 @@
         state.valuation.valFilter = btn.dataset.valFilter;
       }
       state.valuation.valSort = btn.dataset.valSort || (state.valuation.valFilter === 'explosive' ? 'explosive' : 'upside');
+      if (state.valuation.valFilter === 'explosive') {
+        state.valuation.subTab = 'explosive';
+      } else if (state.valuation.valSort === 'rerating') {
+        state.valuation.subTab = 'rerating';
+      } else {
+        state.valuation.subTab = 'undervalued';
+      }
       $('valFilterRow').querySelectorAll('.seg-tab, .filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
       renderValuationTab();
     });
@@ -3272,7 +3235,16 @@
       }
     });
 
-    $('btnRunQuickCalc')?.addEventListener('click', handleQuickCalcRun);
+    $('btnRunQuickCalc')?.addEventListener('click', () => handleQuickCalcRun());
+    $('cName')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleQuickCalcRun();
+      }
+    });
+    $('cName')?.addEventListener('change', () => {
+      if (($('cName')?.value || '').trim()) handleQuickCalcRun();
+    });
 
     $('savedCalcs')?.addEventListener('click', (e) => {
       const delBtn = e.target.closest('[data-calc-del]');

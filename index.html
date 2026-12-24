@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=2.0.0" />
+  <link rel="stylesheet" href="./styles.css?v=2.3.0" />
 </head>
 <body>
   <header class="app-header">
@@ -74,14 +74,19 @@
 
     <!-- TAB 1 (DEFAULT): VALUATION & LEADERS FIRST SCREEN -->
     <section class="tab-pane active" id="tab-val">
+      <div class="subtab-shell">
+        <div class="seg-tabs subtab-3col" id="valSubTabBar" role="tablist" aria-label="종목 선별 서브탭">
+          <button type="button" class="seg-tab active" data-val-subtab="undervalued">선행 저평가</button>
+          <button type="button" class="seg-tab" data-val-subtab="rerating">미래체력 우량</button>
+          <button type="button" class="seg-tab" data-val-subtab="explosive">폭발형 리레이팅</button>
+        </div>
+      </div>
+
       <div class="card card-compact" id="leaderTop3Card">
         <div class="card-title">
-          <span>대장주 TOP 3 · 파생주 매칭</span>
+          <span>대장주 TOP 3 · 파생주</span>
           <div class="meta-chip-row">
-            <span class="pill pill-up" title="선행 괴리율 > 0% 저평가 종목만 노출 · 갱신 시 자동 재노출">저평가 전용</span>
-            <span class="pill pill-up" id="hardFilterStatusBadge">하드필터 가동</span>
-            <span class="pill pill-neutral" id="regimeTuningBadge">레짐 튜닝</span>
-            <span class="pill pill-neutral" id="driverSignalsBadge">드라이버 로딩</span>
+            <span class="pill pill-neutral" id="regimeTuningBadge">레짐</span>
             <span class="pill pill-amber" id="driverStaleBadge" style="display:none;">stale_fallback</span>
           </div>
         </div>
@@ -94,7 +99,7 @@
           <span>선행 3대 적정주가 · 관심종목</span>
           <div class="meta-chip-row">
             <span class="pill pill-neutral" id="wlCountBadge">0종목</span>
-            <span class="pill pill-neutral" id="valSnapshotBadge">로컬 스냅샷</span>
+            <span class="pill pill-neutral" id="valSnapshotBadge">-</span>
             <span class="pill pill-amber" id="valStaleBadge" style="display:none;">stale_fallback</span>
             <button type="button" class="btn-sm primary" id="btnRefreshValLive">↻ 시세</button>
           </div>
@@ -149,7 +154,6 @@
           <span>섹터별 AI 선행 저평가 TOP 10</span>
           <button type="button" class="btn-sm primary" id="btnRefreshScreener">↻ 실시간 반영</button>
         </div>
-        <div id="screenerSummaryNote" class="sub-caption"></div>
         <div class="filter-scroll seg-bar" id="sectorFilterRow" style="margin-bottom:10px;">
           <button type="button" class="filter-btn active" data-sector-filter="all">전체 TOP10</button>
           <button type="button" class="filter-btn" data-sector-filter="explosive">폭발형 리레이팅</button>
@@ -164,70 +168,72 @@
 
       <div class="card card-compact">
         <div class="card-title">
-          <span>즉석 3대 모델 선행 적정주가 계산기</span>
-          <span class="pill pill-neutral">선행(Forward) 단일 기준</span>
+          <span>적정주가 계산기</span>
+          <span class="pill pill-neutral">AI 자동 채움</span>
         </div>
-        <div class="form-grid" style="margin-bottom:10px;">
-          <div class="field full">
-            <label for="cName">종목명 (선택: 코드 함께 입력 가능)</label>
-            <input id="cName" type="text" placeholder="예: 대덕전자" />
-          </div>
-          <div class="field">
-            <label for="cPrice">현재가 (원) *</label>
-            <input id="cPrice" type="number" min="1" step="any" placeholder="85300" />
-          </div>
-          <div class="field">
-            <label for="cBps">주당순자산 BPS (원)</label>
-            <input id="cBps" type="number" min="0" step="any" placeholder="19955" />
-          </div>
-          <div class="field">
-            <label for="cEps">주당순이익 EPS (원)</label>
-            <input id="cEps" type="number" step="any" placeholder="3556" />
-          </div>
-          <div class="field">
-            <label for="cRoe">예상 ROE (%) — 비우면 EPS/BPS 자동</label>
-            <input id="cRoe" type="number" step="0.1" placeholder="자동 산출" />
-          </div>
-          <div class="field">
-            <label for="cTargetPer">적정 목표 PER (배)</label>
-            <input id="cTargetPer" type="number" step="0.5" min="0.5" value="14.5" />
-          </div>
-          <div class="field">
-            <label for="cReq">요구수익률 할인율 (%, 최소 4.0)</label>
-            <input id="cReq" type="number" step="0.5" min="4.0" value="8.5" />
-          </div>
-          <div class="field">
-            <label for="cBiasFactor">괴리율 보정계수 (bias_factor)</label>
-            <input id="cBiasFactor" type="number" step="0.05" min="0.75" max="1.25" value="1.0" />
-          </div>
-          <div class="field">
-            <label for="cSector">업종 가중치 프리셋</label>
-            <select id="cSector">
-              <option value="반도체">반도체·AI·바이오 (PER 중심)</option>
-              <option value="금융">금융·지주·배당 (PBR 중심)</option>
-              <option value="자동차">방산·전력·자동차·2차전지 (균형)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="cRevisionTrend">추정치 리비전 (revision_trend)</label>
-            <select id="cRevisionTrend">
-              <option value="보합">보합 (기본 1.00x)</option>
-              <option value="상향">상향 (+8% 선행 반영)</option>
-              <option value="하향">하향 (-10% 보수 반영)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="cBacklogMcap">수주잔고/시총 배수 (backlog_to_mcap)</label>
-            <input id="cBacklogMcap" type="number" step="0.1" min="0" max="20" placeholder="선택 (예: 2.0)" />
-          </div>
-          <div class="field full">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text-soft);">
-              <input type="checkbox" id="cOneOffDefense" checked style="width:auto;" />
-              <span>일회성 손익 방어 플래그 자동 탐지·적용 (PER 과다 왜곡 완화)</span>
-            </label>
-          </div>
+        <div class="quick-calc-main">
+          <input id="cName" type="text" placeholder="종목명 또는 6자리 코드 (예: 삼성전자, HD현대일렉트릭, 353200)" />
+          <button type="button" class="btn-primary quick-calc-btn" id="btnRunQuickCalc">자동 계산</button>
         </div>
-        <button type="button" class="btn-primary" id="btnRunQuickCalc">적정주가 즉시 계산 & 메모 저장</button>
+        <details class="mgr-fold" id="calcManualFold" style="margin-top:8px;">
+          <summary>상세 수치 수동 덮어쓰기</summary>
+          <div class="form-grid" style="margin-top:8px;">
+            <div class="field">
+              <label for="cPrice">현재가 (원)</label>
+              <input id="cPrice" type="number" min="1" step="any" placeholder="자동 조회" />
+            </div>
+            <div class="field">
+              <label for="cBps">BPS (원)</label>
+              <input id="cBps" type="number" min="0" step="any" placeholder="자동 조회" />
+            </div>
+            <div class="field">
+              <label for="cEps">EPS (원)</label>
+              <input id="cEps" type="number" step="any" placeholder="자동 조회" />
+            </div>
+            <div class="field">
+              <label for="cRoe">ROE (%)</label>
+              <input id="cRoe" type="number" step="0.1" placeholder="자동 산출" />
+            </div>
+            <div class="field">
+              <label for="cTargetPer">목표 PER (배)</label>
+              <input id="cTargetPer" type="number" step="0.5" min="0.5" placeholder="AI 자동" />
+            </div>
+            <div class="field">
+              <label for="cReq">요구수익률 (%)</label>
+              <input id="cReq" type="number" step="0.5" min="4.0" value="8.5" />
+            </div>
+            <div class="field">
+              <label for="cBiasFactor">보정계수</label>
+              <input id="cBiasFactor" type="number" step="0.05" min="0.75" max="1.25" value="1.0" />
+            </div>
+            <div class="field">
+              <label for="cSector">업종</label>
+              <select id="cSector">
+                <option value="반도체">반도체·AI·바이오</option>
+                <option value="금융">금융·지주·배당</option>
+                <option value="자동차">방산·전력·자동차·2차전지</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cRevisionTrend">리비전</label>
+              <select id="cRevisionTrend">
+                <option value="FLAT">보합</option>
+                <option value="UP">상향</option>
+                <option value="DOWN">하향</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cBacklogMcap">수주/시총</label>
+              <input id="cBacklogMcap" type="number" step="0.1" min="0" max="20" placeholder="선택" />
+            </div>
+            <div class="field full">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text-soft);">
+                <input type="checkbox" id="cOneOffDefense" checked style="width:auto;" />
+                <span>일회성 손익 방어 적용</span>
+              </label>
+            </div>
+          </div>
+        </details>
         <div id="calcResult" class="calc-result"></div>
         <div id="savedCalcs"></div>
       </div>
@@ -748,7 +754,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=2.0.0"></script>
-  <script src="./app.js?v=2.0.0"></script>
+  <script src="./valuation.js?v=2.3.0"></script>
+  <script src="./app.js?v=2.3.0"></script>
 </body>
 </html>

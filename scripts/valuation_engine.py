@@ -490,9 +490,22 @@ def compute_stock_models(
 
 
 REVISION_TREND_MULTIPLIERS = {
-    "UP": 1.07,
+    "UP": 1.03,
     "FLAT": 1.00,
-    "DOWN": 0.92,
+    "DOWN": 0.94,
+}
+
+# 선행 적정주가 과대평가 방지 가드레일 상수 (valuation.js와 100% 동일)
+FORWARD_GUARDRAILS = {
+    "ROE_MAX": 30.0,
+    "EPS_GROWTH_TREND_MAX": 35.0,
+    "EPS_GROWTH_CONS_MAX": 45.0,
+    "EPS_DAMPEN": 0.50,
+    "BPS_RETENTION": 0.45,
+    "RELATIVE_CAP_MULT": 1.15,
+    "SOFT_CAP_START_PCT": 50.0,
+    "SOFT_CAP_SLOPE": 0.35,
+    "HARD_CAP_UPSIDE_PCT": 70.0,
 }
 
 
@@ -576,21 +589,21 @@ def compute_forward_valuation(stock, trailing_calc=None, req_return_pct=8.5):
     eps_g = eps_g_number if has_eps_g else None
 
     if has_cons_roe:
-        fwd_roe_1y = max(-20.0, min(45.0, cons_roe_number))
+        fwd_roe_1y = max(-20.0, min(FORWARD_GUARDRAILS["ROE_MAX"], cons_roe_number))
     elif has_trend_proxy:
-        trend_delta = (opm_imp * 0.6 + rev_accel * 0.08) * 0.60
-        fwd_roe_1y = max(-20.0, min(42.0, min(trailing_roe, 38.0) + trend_delta))
+        trend_delta = (opm_imp * 0.6 + rev_accel * 0.08) * 0.50
+        fwd_roe_1y = max(-20.0, min(FORWARD_GUARDRAILS["ROE_MAX"], min(trailing_roe, 28.0) + trend_delta))
     else:
-        fwd_roe_1y = max(-20.0, min(35.0, trailing_roe))
+        fwd_roe_1y = max(-20.0, min(FORWARD_GUARDRAILS["ROE_MAX"], trailing_roe))
     fwd_roe_1y = _js_round(fwd_roe_1y, 1)
 
     if has_cons_eps_g:
-        fwd_eps_g_2y = max(-40.0, min(80.0, cons_eps_g_number))
+        fwd_eps_g_2y = max(-35.0, min(FORWARD_GUARDRAILS["EPS_GROWTH_CONS_MAX"], cons_eps_g_number))
     elif has_trend_proxy:
         raw_trend_g = eps_g if eps_g is not None else (rev_accel * 0.85 + opm_imp * 2.5)
-        fwd_eps_g_2y = max(-35.0, min(55.0, raw_trend_g * 0.60))
+        fwd_eps_g_2y = max(-30.0, min(FORWARD_GUARDRAILS["EPS_GROWTH_TREND_MAX"], raw_trend_g * 0.50))
     else:
-        fwd_eps_g_2y = max(-15.0, min(18.0, (trailing_roe - 8.5) * 0.35)) if trailing_roe > 8.5 else 0.0
+        fwd_eps_g_2y = max(-15.0, min(12.0, (trailing_roe - 8.5) * 0.25)) if trailing_roe > 8.5 else 0.0
     fwd_eps_g_2y = _js_round(fwd_eps_g_2y, 1)
 
     explicit_rev = str(s.get("revision_trend") or "").strip().upper()
@@ -611,7 +624,8 @@ def compute_forward_valuation(stock, trailing_calc=None, req_return_pct=8.5):
         revision_trend = "DOWN"
     else:
         revision_trend = "FLAT"
-    rev_mult = REVISION_TREND_MULTIPLIERS.get(revision_trend, 1.0)
+    base_rev_mult = REVISION_TREND_MULTIPLIERS.get(revision_trend, 1.0)
+    rev_mult = (base_rev_mult if has_consensus else 1.0) if revision_trend == "UP" else base_rev_mult
 
     raw_backlog = finite_number(s.get("backlog_to_mcap"), float("nan"))
     if math.isfinite(raw_backlog) and raw_backlog >= 0.0:
@@ -620,7 +634,7 @@ def compute_forward_valuation(stock, trailing_calc=None, req_return_pct=8.5):
         backlog_to_mcap = None
     backlog_boost_active = backlog_to_mcap is not None and backlog_to_mcap >= 1.2
     backlog_mult = (
-        round(1.0 + max(0.03, min(0.14, (backlog_to_mcap - 1.0) * 0.06)), 4)
+        round(1.0 + max(0.02, min(0.08, (backlog_to_mcap - 1.0) * 0.04)), 4)
         if backlog_boost_active
         else 1.0
     )
@@ -634,9 +648,18 @@ def compute_forward_valuation(stock, trailing_calc=None, req_return_pct=8.5):
     else:
         forward_basis = "FALLBACK"
 
-    fwd_eps = eps * (1.0 + max(-35.0, min(60.0, fwd_eps_g_2y)) / 100.0 * 0.65) if eps > 0 else 0.0
-    fwd_bps = bps * (1.0 + max(-15.0, min(35.0, fwd_roe_1y)) / 100.0 * 0.70) if bps > 0 else 0.0
+    fwd_eps = (
+        eps * (1.0 + max(-30.0, min(40.0, fwd_eps_g_2y)) / 100.0 * FORWARD_GUARDRAILS["EPS_DAMPEN"])
+        if eps > 0
+        else 0.0
+    )
+    fwd_bps = (
+        bps * (1.0 + max(-15.0, min(FORWARD_GUARDRAILS["ROE_MAX"], fwd_roe_1y)) / 100.0 * FORWARD_GUARDRAILS["BPS_RETENTION"])
+        if bps > 0
+        else 0.0
+    )
 
+    fwd_calc = None
     if fwd_eps > 0 or fwd_bps > 0:
         fwd_calc = compute_stock_models(
             price=price,
@@ -656,14 +679,40 @@ def compute_forward_valuation(stock, trailing_calc=None, req_return_pct=8.5):
     else:
         raw_fwd_fair = trailing_fair
 
-    adj_fwd = raw_fwd_fair * rev_mult * backlog_mult * bias_factor
-    fwd_fair_val = int(max(0.0, math.floor(adj_fwd / 10.0 + 0.5) * 10.0))
+    pre_cap_fair = raw_fwd_fair * rev_mult * backlog_mult * bias_factor
+    rel_cap_fair = trailing_fair * FORWARD_GUARDRAILS["RELATIVE_CAP_MULT"]
+    guarded_fair = min(pre_cap_fair, rel_cap_fair) if trailing_fair > 0 else pre_cap_fair
+    cap_applied = bool(trailing_fair > 0 and pre_cap_fair > rel_cap_fair)
+
+    raw_guarded_upside = ((guarded_fair / price) - 1.0) * 100.0 if price > 0 else 0.0
+    if raw_guarded_upside > FORWARD_GUARDRAILS["SOFT_CAP_START_PCT"]:
+        soft_upside = min(
+            FORWARD_GUARDRAILS["HARD_CAP_UPSIDE_PCT"],
+            FORWARD_GUARDRAILS["SOFT_CAP_START_PCT"]
+            + (raw_guarded_upside - FORWARD_GUARDRAILS["SOFT_CAP_START_PCT"]) * FORWARD_GUARDRAILS["SOFT_CAP_SLOPE"],
+        )
+        guarded_fair = price * (1.0 + soft_upside / 100.0)
+        cap_applied = True
+
+    def _round10(v):
+        return int(max(0.0, math.floor(float(v) / 10.0 + 0.5) * 10.0))
+
+    fwd_fair_val = _round10(guarded_fair)
+    eff_scale = (fwd_fair_val / raw_fwd_fair) if raw_fwd_fair > 0 else 1.0
+    fwd_srim_price = _round10(fwd_calc["srim_price"] * eff_scale) if (fwd_calc and fwd_calc.get("srim_price")) else None
+    fwd_per_price = _round10(fwd_calc["per_price"] * eff_scale) if (fwd_calc and fwd_calc.get("per_price")) else None
+    fwd_pbr_price = _round10(fwd_calc["pbr_price"] * eff_scale) if (fwd_calc and fwd_calc.get("pbr_price")) else None
+
     fwd_upside_pct = _js_round(((fwd_fair_val / price) - 1.0) * 100.0, 1) if price > 0 else 0.0
     fwd_vs_trailing_gap = _js_round(((fwd_fair_val / trailing_fair) - 1.0) * 100.0, 1) if trailing_fair > 0 else 0.0
 
     return {
         "forward_fair_value": fwd_fair_val,
         "forward_upside_pct": fwd_upside_pct,
+        "forward_srim_price": fwd_srim_price,
+        "forward_per_price": fwd_per_price,
+        "forward_pbr_price": fwd_pbr_price,
+        "forward_cap_applied": cap_applied,
         "forward_vs_trailing_gap_pct": fwd_vs_trailing_gap,
         "forward_roe_1y": fwd_roe_1y,
         "forward_eps_growth_2y": fwd_eps_g_2y,

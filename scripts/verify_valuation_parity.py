@@ -72,6 +72,16 @@ FORWARD_CASES = [
         {"price": 10000, "eps": 800, "bps": 5000, "roe": 16, "target_per": 12, "revision_trend": "DOWN"},
         {"fair_price": 12000, "bias_factor": 1.0, "weights_used_pct": {"srim": 45, "per": 35, "pbr": 20}},
     ),
+    (
+        "peak cycle SK Hynix guardrail",
+        {"price": 1170000, "eps": 261625, "bps": 433826, "roe": 60.3, "target_per": 7.0, "rev_accel_pct": 36.0, "opm_improve_pp": 7.4, "weights_pct": {"srim": 60, "per": 25, "pbr": 15}},
+        {"fair_price": 1448460, "bias_factor": 1.0, "weights_used_pct": {"srim": 60, "per": 25, "pbr": 15}},
+    ),
+    (
+        "extreme upside Samsung softcap",
+        {"price": 177600, "eps": 31809, "bps": 92903, "roe": 34.2, "target_per": 13.8, "rev_accel_pct": 19.2, "opm_improve_pp": 3.8, "weights_pct": {"srim": 50, "per": 15, "pbr": 35}},
+        {"fair_price": 313220, "bias_factor": 1.0, "weights_used_pct": {"srim": 50, "per": 15, "pbr": 35}},
+    ),
 ]
 
 FORWARD_MISSING_CASES = [
@@ -166,12 +176,38 @@ for index, (case, js_score) in enumerate(zip(RERATING_CASES, js["rerating"])):
     if js_score != py_score:
         failures.append(f"rerating {index}: JS={js_score} PY={py_score}")
 
-forward_keys = ("forward_fair_value", "forward_upside_pct", "forward_vs_trailing_gap_pct", "forward_roe_1y", "forward_eps_growth_2y", "revision_trend", "backlog_to_mcap", "forward_basis")
+forward_keys = (
+    "forward_fair_value",
+    "forward_upside_pct",
+    "forward_srim_price",
+    "forward_per_price",
+    "forward_pbr_price",
+    "forward_cap_applied",
+    "forward_vs_trailing_gap_pct",
+    "forward_roe_1y",
+    "forward_eps_growth_2y",
+    "revision_trend",
+    "backlog_to_mcap",
+    "forward_basis",
+)
 for index, (case, js_forward) in enumerate(zip(payload["forward"], js["forward"])):
     py_forward = ve.compute_forward_valuation(case["stock"], trailing_calc=case["trailing"], req_return_pct=8.5)
     mismatches = {key: (js_forward.get(key), py_forward.get(key)) for key in forward_keys if js_forward.get(key) != py_forward.get(key)}
     if mismatches:
         failures.append(f"forward {case['name']}: {mismatches} JS_ALL={js_forward} PY_ALL={py_forward}")
+    if py_forward["forward_upside_pct"] > 70.0:
+        failures.append(f"forward soft-cap exceeded on {case['name']}: {py_forward['forward_upside_pct']}%")
+    wt = case["stock"].get("weights_pct") or case["trailing"].get("weights_used_pct") or {"srim": 45, "per": 35, "pbr": 20}
+    parts = [
+        (py_forward.get("forward_srim_price"), wt["srim"]),
+        (py_forward.get("forward_per_price"), wt["per"]),
+        (py_forward.get("forward_pbr_price"), wt["pbr"]),
+    ]
+    valid_parts = [(v, w) for v, w in parts if v is not None and v > 0]
+    if valid_parts:
+        weighted = sum(v * w for v, w in valid_parts) / sum(w for _, w in valid_parts)
+        if abs(weighted - py_forward["forward_fair_value"]) > max(20.0, py_forward["forward_fair_value"] * 0.002):
+            failures.append(f"3-model mismatch on {case['name']}: weighted={weighted} fair={py_forward['forward_fair_value']}")
 
 if failures:
     print("\n".join(failures))

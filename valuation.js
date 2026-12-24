@@ -276,9 +276,22 @@
   };
 
   const REVISION_TREND_META = {
-    UP: { code: 'UP', label: '추정치 상향 ▲', shortLabel: '상향 ▲', mult: 1.07, pillClass: 'pill-green' },
+    UP: { code: 'UP', label: '추정치 상향 ▲', shortLabel: '상향 ▲', mult: 1.03, pillClass: 'pill-green' },
     FLAT: { code: 'FLAT', label: '추정치 보합 ─', shortLabel: '보합 ─', mult: 1.00, pillClass: 'pill-neutral' },
-    DOWN: { code: 'DOWN', label: '추정치 하향 ▼', shortLabel: '하향 ▼', mult: 0.92, pillClass: 'pill-red' }
+    DOWN: { code: 'DOWN', label: '추정치 하향 ▼', shortLabel: '하향 ▼', mult: 0.94, pillClass: 'pill-red' }
+  };
+
+  // 선행 적정주가 과대평가 방지 가드레일 상수 (valuation_engine.py와 100% 동일)
+  const FORWARD_GUARDRAILS = {
+    ROE_MAX: 30.0,
+    EPS_GROWTH_TREND_MAX: 35.0,
+    EPS_GROWTH_CONS_MAX: 45.0,
+    EPS_DAMPEN: 0.50,
+    BPS_RETENTION: 0.45,
+    RELATIVE_CAP_MULT: 1.15,
+    SOFT_CAP_START_PCT: 50.0,
+    SOFT_CAP_SLOPE: 0.35,
+    HARD_CAP_UPSIDE_PCT: 70.0
   };
 
   // 오프라인/CORS 환경에서도 기본 5종목이 즉시 계산되도록 보장하는 내장 기준 스냅샷
@@ -578,30 +591,30 @@
 
     let forwardRoe1y;
     if (hasConsensusRoe) {
-      forwardRoe1y = clamp(Number(rawConsRoe), -20, 45);
+      forwardRoe1y = clamp(Number(rawConsRoe), -20, FORWARD_GUARDRAILS.ROE_MAX);
     } else if (hasTrendProxy) {
-      const trendRoeDelta = (opmImp * 0.6 + revAccel * 0.08) * 0.60;
-      const baseRoe = Math.min(trailingRoe, 38);
-      forwardRoe1y = clamp(baseRoe + trendRoeDelta, -20, 42);
+      const trendRoeDelta = (opmImp * 0.6 + revAccel * 0.08) * 0.50;
+      const baseRoe = Math.min(trailingRoe, 28);
+      forwardRoe1y = clamp(baseRoe + trendRoeDelta, -20, FORWARD_GUARDRAILS.ROE_MAX);
     } else {
-      forwardRoe1y = clamp(trailingRoe, -20, 35);
+      forwardRoe1y = clamp(trailingRoe, -20, FORWARD_GUARDRAILS.ROE_MAX);
     }
     forwardRoe1y = Number(forwardRoe1y.toFixed(1));
 
     let forwardEpsGrowth2y;
     if (hasConsensusEpsG) {
-      forwardEpsGrowth2y = clamp(Number(rawConsEpsG), -40, 80);
+      forwardEpsGrowth2y = clamp(Number(rawConsEpsG), -35, FORWARD_GUARDRAILS.EPS_GROWTH_CONS_MAX);
     } else if (hasTrendProxy) {
       const rawTrendGrowth = epsG !== null ? epsG : (revAccel * 0.85 + opmImp * 2.5);
-      forwardEpsGrowth2y = clamp(rawTrendGrowth * 0.60, -35, 55);
+      forwardEpsGrowth2y = clamp(rawTrendGrowth * 0.50, -30, FORWARD_GUARDRAILS.EPS_GROWTH_TREND_MAX);
     } else {
       forwardEpsGrowth2y = trailingRoe > DEFAULT_REQ_RETURN_PCT
-        ? clamp((trailingRoe - DEFAULT_REQ_RETURN_PCT) * 0.35, -15, 18)
+        ? clamp((trailingRoe - DEFAULT_REQ_RETURN_PCT) * 0.25, -15, 12)
         : 0.0;
     }
     forwardEpsGrowth2y = Number(forwardEpsGrowth2y.toFixed(1));
 
-    // 2) revision_trend ("UP" | "FLAT" | "DOWN") 및 방향 가중치
+    // 2) revision_trend ("UP" | "FLAT" | "DOWN") — 컨센서스 명시 상향 시에만 소폭(1.03x) 반영, 추세/폴백 중복 곱셈 제거
     const explicitRev = String(s.revision_trend || '').trim().toUpperCase();
     let revisionTrend = 'FLAT';
     if (explicitRev === 'UP' || explicitRev === 'FLAT' || explicitRev === 'DOWN') {
@@ -621,6 +634,9 @@
       revisionTrend = 'DOWN';
     }
     const revMeta = REVISION_TREND_META[revisionTrend] || REVISION_TREND_META.FLAT;
+    const revMult = revisionTrend === 'UP'
+      ? (hasConsensus ? revMeta.mult : 1.0)
+      : revMeta.mult;
 
     // 3) backlog_to_mcap (수주잔고/시총 비율, 없으면 null 폴백)
     const rawBacklog = s.backlog_to_mcap;
@@ -629,7 +645,7 @@
       : null;
     const backlogBoostActive = backlogToMcap !== null && backlogToMcap >= 1.2;
     const backlogMult = backlogBoostActive
-      ? Number((1 + clamp((backlogToMcap - 1.0) * 0.06, 0.03, 0.14)).toFixed(4))
+      ? Number((1 + clamp((backlogToMcap - 1.0) * 0.04, 0.02, 0.08)).toFixed(4))
       : 1.0;
 
     // 4) forward_basis 배지 결정
@@ -643,17 +659,18 @@
     }
     const basisMeta = FORWARD_BASIS_META[forwardBasis] || FORWARD_BASIS_META.FALLBACK;
 
-    // 5) 선행 3대 모델 적정주가 산출
+    // 5) 선행 3대 모델 적정주가 산출 (보수적 EPS/BPS 반영률 상한 적용)
     const fwdEps = eps > 0
-      ? eps * (1 + clamp(forwardEpsGrowth2y, -35, 60) / 100 * 0.65)
+      ? eps * (1 + clamp(forwardEpsGrowth2y, -30, 40) / 100 * FORWARD_GUARDRAILS.EPS_DAMPEN)
       : 0;
     const fwdBps = bps > 0
-      ? bps * (1 + clamp(forwardRoe1y, -15, 35) / 100 * 0.70)
+      ? bps * (1 + clamp(forwardRoe1y, -15, FORWARD_GUARDRAILS.ROE_MAX) / 100 * FORWARD_GUARDRAILS.BPS_RETENTION)
       : 0;
 
+    let fwdCalc = null;
     let rawForwardFair = 0;
     if (fwdEps > 0 || fwdBps > 0) {
-      const fwdCalc = computeFairPriceClient(
+      fwdCalc = computeFairPriceClient(
         price,
         fwdEps,
         fwdBps,
@@ -674,10 +691,30 @@
       rawForwardFair = trailingFair;
     }
 
-    const forwardFairValue = Math.max(
-      0,
-      Math.round((rawForwardFair * revMeta.mult * backlogMult * biasFactor) / 10) * 10
-    );
+    // 6) 과대평가 방지 가드레일: 기준 가중합 대비 +15% 상대캡 + 극단 괴리율(+50% 초과분 35% 체감, 최대 +70%) 소프트캡
+    const preCapFair = rawForwardFair * revMult * backlogMult * biasFactor;
+    const relCapFair = trailingFair * FORWARD_GUARDRAILS.RELATIVE_CAP_MULT;
+    let guardedFair = trailingFair > 0 ? Math.min(preCapFair, relCapFair) : preCapFair;
+    let capApplied = trailingFair > 0 && preCapFair > relCapFair;
+
+    const rawGuardedUpside = price > 0 ? ((guardedFair / price) - 1) * 100 : 0;
+    if (rawGuardedUpside > FORWARD_GUARDRAILS.SOFT_CAP_START_PCT) {
+      const softUpside = Math.min(
+        FORWARD_GUARDRAILS.HARD_CAP_UPSIDE_PCT,
+        FORWARD_GUARDRAILS.SOFT_CAP_START_PCT
+          + (rawGuardedUpside - FORWARD_GUARDRAILS.SOFT_CAP_START_PCT) * FORWARD_GUARDRAILS.SOFT_CAP_SLOPE
+      );
+      guardedFair = price * (1 + softUpside / 100);
+      capApplied = true;
+    }
+
+    const round10 = (v) => Math.max(0, Math.round(v / 10) * 10);
+    const forwardFairValue = round10(guardedFair);
+    const effScale = rawForwardFair > 0 ? (forwardFairValue / rawForwardFair) : 1.0;
+    const forwardSrimPrice = (fwdCalc && fwdCalc.srim_price) ? round10(fwdCalc.srim_price * effScale) : null;
+    const forwardPerPrice = (fwdCalc && fwdCalc.per_price) ? round10(fwdCalc.per_price * effScale) : null;
+    const forwardPbrPrice = (fwdCalc && fwdCalc.pbr_price) ? round10(fwdCalc.pbr_price * effScale) : null;
+
     const forwardUpsidePct = price > 0
       ? Number((((forwardFairValue / price) - 1) * 100).toFixed(1))
       : 0;
@@ -688,6 +725,10 @@
     return {
       forward_fair_value: forwardFairValue,
       forward_upside_pct: forwardUpsidePct,
+      forward_srim_price: forwardSrimPrice,
+      forward_per_price: forwardPerPrice,
+      forward_pbr_price: forwardPbrPrice,
+      forward_cap_applied: capApplied,
       forward_vs_trailing_gap_pct: forwardVsTrailingGapPct,
       forward_roe_1y: forwardRoe1y,
       forward_eps_growth_2y: forwardEpsGrowth2y,
@@ -1142,18 +1183,37 @@
       score = Math.min(score, expCfg.dilution_cap);
     }
 
-    const qualified = Boolean(hf.passed && !dilutionRisk && bottleneckMatched && score >= expCfg.min_score);
+    const accelSignal = revAccel >= 10 && opmImprove >= 1.5;
+    const catchupSurgeSignal = gapVsLeader60d >= 8 && turnoverSurgeFlag;
+    const explosiveSignalCount = Number(bottleneckMatched) + Number(accelSignal) + Number(catchupSurgeSignal);
+
+    const qualified = Boolean(
+      hf.passed
+      && !dilutionRisk
+      && score >= expCfg.min_score
+      && (bottleneckMatched || explosiveSignalCount >= 2)
+    );
     const reasons = [];
     if (bottleneckMatched) reasons.push(`병목태그(${ctx.bottleneck_tag || tags[0]})`);
-    if (revAccel >= 10 && opmImprove >= 1.5) reasons.push(`매출+${revAccel}%·OPM+${opmImprove}%p`);
+    if (accelSignal) reasons.push(`매출+${revAccel}%·OPM+${opmImprove}%p`);
     if (gapVsLeader60d >= 8) reasons.push(`대장주60D괴리 +${gapVsLeader60d}%p`);
     if (turnoverSurgeFlag) reasons.push('거래대금 급증');
     if (dilutionRisk) reasons.push(`DILUTION_RISK(${dilutionReason})`);
+
+    const dropReasons = [];
+    if (hf.excluded) dropReasons.push('하드필터 배제');
+    if (dilutionRisk) dropReasons.push(`희석리스크(${dilutionReason || 'DILUTION_RISK'})`);
+    if (score < expCfg.min_score) dropReasons.push(`폭발점수 미달(${score}<${expCfg.min_score}점)`);
+    if (!bottleneckMatched && explosiveSignalCount < 2) {
+      dropReasons.push(`병목·가속 시그널 부족(${explosiveSignalCount}/3)`);
+    }
 
     return {
       explosive_rerating_score: score,
       explosive_rerating_flag: qualified,
       explosive_min_score: expCfg.min_score,
+      explosive_signal_count: explosiveSignalCount,
+      drop_reasons: dropReasons,
       regime_signal: regimeProf.signal,
       bottleneck_matched: bottleneckMatched,
       matched_bottleneck_tags: tags,
@@ -1190,8 +1250,8 @@
     (snapshotStocks || []).forEach((s) => {
       if (!s || !s.ticker) return;
       const key = padTicker(s.ticker);
-      const prev = snapMap.get(key) || {};
-      snapMap.set(key, { ...prev, ...s, _snapOrigin: s._snapOrigin || 'local-json' });
+      // 로컬/실시간 스냅샷에 있는 종목은 내장 스냅샷의 구버전 추세 필드를 섞지 않고 그대로 사용해 경로별 불일치 제거
+      snapMap.set(key, { ...s, _snapOrigin: s._snapOrigin || 'local-json' });
     });
 
     const evalCandidate = (entry, drv, sig, driverConfidence, derivMatchStatus, roleType, leader60dRef = null) => {
@@ -1284,6 +1344,7 @@
     const driversRanked = [];
     const leaderPool = [];
     const explosivePool = [];
+    const allCandMap = new Map();
     let hardFilterExcludedCount = 0;
 
     (dm.drivers || []).forEach((drv) => {
@@ -1353,6 +1414,11 @@
 
       [...safeLeaders, ...safeDerivs].forEach((cand) => {
         if (cand.explosive_rerating_flag) explosivePool.push(cand);
+        const key = padTicker(cand.ticker);
+        const prev = allCandMap.get(key);
+        if (!prev || toNum(cand.explosive_rerating_score) > toNum(prev.explosive_rerating_score)) {
+          allCandMap.set(key, cand);
+        }
       });
 
       driversRanked.push({
@@ -1435,6 +1501,7 @@
       drivers: driversRanked,
       top3,
       explosive_candidates: dedupExplosive,
+      all_candidates: Array.from(allCandMap.values()),
       any_leader_shift: top3.some((x) => x.leader_shift_flag),
       hard_filter_excluded_count: hardFilterExcludedCount
     };
