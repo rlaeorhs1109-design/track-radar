@@ -2300,6 +2300,22 @@ button, input, select, textarea {
   font-size: 12px;
 }
 
+.empty-undervalued {
+  padding: 18px 14px;
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+.empty-undervalued h3 {
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.empty-undervalued p {
+  margin: 0;
+  font-size: 11px;
+}
+
 .toast {
   position: fixed;
   left: 50%;

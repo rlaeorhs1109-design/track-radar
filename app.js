@@ -18,6 +18,31 @@
   const MARKET_DATA_URL = 'https://rlaeorhs1109-design.github.io/stock-money/data/market_data.json';
   const PAPER_SEED_KRW = 10_000_000;
 
+  // 대장주·적정주가 탭(#tab-val) 저평가 단일 판정 기준 (영구 숨김 금지, 매 렌더·갱신 시 최신값 기준 동적 판정)
+  const UNDERVALUED_MIN_UPSIDE_PCT = 0;
+  const EMPTY_UNDERVALUED_MSG = '현재 저평가 조건 충족 종목 없음 (갱신 시 자동 노출)';
+
+  function isUndervaluedStock(stock) {
+    if (!stock || typeof stock !== 'object') return false;
+    const rawFwdUp = stock.forward_upside_pct;
+    if (rawFwdUp !== undefined && rawFwdUp !== null && rawFwdUp !== '') {
+      const up = Number(rawFwdUp);
+      if (!Number.isFinite(up)) return false;
+      return up > UNDERVALUED_MIN_UPSIDE_PCT;
+    }
+    const rawFair = stock.forward_fair_value;
+    const rawPrice = (stock.current_price !== undefined && stock.current_price !== null && stock.current_price !== '')
+      ? stock.current_price
+      : stock.price;
+    const fair = Number(rawFair);
+    const price = Number(rawPrice);
+    if (!Number.isFinite(fair) || !Number.isFinite(price) || fair <= 0 || price <= 0) {
+      return false;
+    }
+    const derivedUp = ((fair / price) - 1) * 100;
+    return Number.isFinite(derivedUp) && derivedUp > UNDERVALUED_MIN_UPSIDE_PCT;
+  }
+
   const SIGNAL_META = {
     ALLOW: {
       label: '진입 허용',
@@ -701,7 +726,9 @@
             forward_fair_value: fwdVal,
             forward_upside_pct: fwdUp,
             forward_basis: s.forward_basis || 'TREND_ADJ_EST',
-            revision_trend: s.revision_trend || ValEngine.normalizeRevisionTrend(null, num(s.rev_accel_pct), num(s.opm_improve_pp)),
+            revision_trend: s.revision_trend || (typeof ValEngine.normalizeRevisionTrend === 'function'
+              ? ValEngine.normalizeRevisionTrend(null, num(s.rev_accel_pct), num(s.opm_improve_pp))
+              : (num(s.rev_accel_pct) >= 10 && num(s.opm_improve_pp) >= 1.5 ? 'UP' : num(s.rev_accel_pct) <= -5 ? 'DOWN' : 'FLAT')),
             backlog_to_mcap: s.backlog_to_mcap ?? null,
             fair_price: fwdVal,
             upside_pct: fwdUp,
@@ -860,12 +887,12 @@
           .map((r) => {
             const lp = livePriceMap[r.ticker];
             if (!lp) return r;
-            const fair = r.fair_price || lp;
-            const up = Number((((fair / lp) - 1) * 100).toFixed(1));
-            const sc = ValEngine.computeSmartScore(up, r.roe, 75);
-            return { ...r, price: lp, upside_pct: up, smart_score: sc };
+            const fwdFair = num(r.forward_fair_value, r.fair_price || lp);
+            const fwdUp = Number((((fwdFair / lp) - 1) * 100).toFixed(1));
+            const sc = ValEngine.computeSmartScore(fwdUp, r.roe, 75);
+            return { ...r, price: lp, forward_upside_pct: fwdUp, upside_pct: fwdUp, smart_score: sc };
           })
-          .sort((a, b) => (b.smart_score - a.smart_score) || (b.upside_pct - a.upside_pct));
+          .sort((a, b) => (b.smart_score - a.smart_score) || (num(b.forward_upside_pct ?? b.upside_pct) - num(a.forward_upside_pct ?? a.upside_pct)));
       });
     }
 
@@ -1330,12 +1357,12 @@
 
     const box = $('leaderTop3Container');
     if (!box) return;
-    const top3 = data.top3 || [];
+    const top3 = (data.top3 || []).filter((ld) => isUndervaluedStock(ld));
     if (!top3.length) {
       box.innerHTML = `
-        <div class="empty-box" style="grid-column:1 / -1; padding:18px;">
-          <h3>하드 필터를 통과한 대장주 후보가 없습니다</h3>
-          <p>driver_map.json / driver_signals.json 데이터를 확인해 주세요.</p>
+        <div class="empty-box empty-undervalued" style="grid-column:1 / -1;">
+          <h3>${EMPTY_UNDERVALUED_MSG}</h3>
+          <p>선행 괴리율 &gt; ${UNDERVALUED_MIN_UPSIDE_PCT}% 조건을 충족하는 대장주가 생기면 갱신 시 자동으로 표시됩니다.</p>
         </div>
       `;
       return;
@@ -1367,7 +1394,8 @@
         ? `<div class="promo-banner" title="${escapeHtml(ld.promotion_reason || '')}">파생주 승격 시그널 · ${escapeHtml(ld.promotion_reason)}</div>`
         : '';
 
-      const derivRows = (ld.derivatives || []).slice(0, 3).map((d) => {
+      const underDerivs = (ld.derivatives || []).filter((d) => isUndervaluedStock(d));
+      const derivRows = underDerivs.slice(0, 3).map((d) => {
         const dRr = d.rerating || ValEngine.computeReratingScore(d, ld.driver_strength, state.macro.signal);
         const dFb = d.kr_fallback || ValEngine.resolveKrFallbackTier(d.kr_fallback_tier || 3);
         const dTracked = state.targets.some((t) => ValEngine.padTicker(t.ticker) === ValEngine.padTicker(d.ticker));
@@ -1460,9 +1488,9 @@
 
           <div class="deriv-box ${needsCheck ? 'needs-check' : ''}">
             <div class="deriv-box-title">
-              <span>${needsCheck ? `신뢰도 미달(${confScore} &lt; ${confThresh}) · 파생주 확인필요` : `매칭 파생주 (${(ld.derivatives || []).length})`}</span>
+              <span>${needsCheck ? `신뢰도 미달(${confScore} &lt; ${confThresh}) · 파생주 확인필요` : `매칭 파생주 (${underDerivs.length})`}</span>
             </div>
-            ${derivRows || '<div class="deriv-sub">하드 필터를 통과한 연결 파생주가 없습니다.</div>'}
+            ${derivRows || `<div class="deriv-sub">${EMPTY_UNDERVALUED_MSG}</div>`}
           </div>
         </article>
       `;
@@ -1473,7 +1501,22 @@
     renderLeaderTop3Section();
 
     const wl = state.valuation.watchlist;
-    if ($('wlCountBadge')) $('wlCountBadge').textContent = `${wl.length}종목`;
+    const cardByTicker = new Map(
+      (state.valuation.cards || []).map((c) => [ValEngine.padTicker(c.ticker), c])
+    );
+    const visibleWlItems = wl
+      .map((item, idx) => ({ item, idx }))
+      .filter(({ item }) => isUndervaluedStock(cardByTicker.get(ValEngine.padTicker(item.ticker))));
+
+    if ($('wlCountBadge')) {
+      const hiddenCnt = wl.length - visibleWlItems.length;
+      $('wlCountBadge').textContent = hiddenCnt > 0
+        ? `저평가 ${visibleWlItems.length}/${wl.length}종목`
+        : `${visibleWlItems.length}종목`;
+      $('wlCountBadge').title = hiddenCnt > 0
+        ? `고평가 ${hiddenCnt}종목 숨김 중 (선행 괴리율 > ${UNDERVALUED_MIN_UPSIDE_PCT}% 전환 시 자동 노출)`
+        : '';
+    }
     if ($('valSnapshotBadge')) $('valSnapshotBadge').textContent = state.valuation.snapshotLabel;
     const valStaleEl = $('valStaleBadge');
     if (valStaleEl) {
@@ -1488,7 +1531,7 @@
 
     const chipsEl = $('watchlistChips');
     if (chipsEl) {
-      chipsEl.innerHTML = wl.map((item, idx) => {
+      chipsEl.innerHTML = visibleWlItems.map(({ item, idx }) => {
         const perTag = (typeof item.target_per === 'number' && item.target_per > 0)
           ? `PER ${item.target_per}x(수정)`
           : 'PER AI자동';
@@ -1503,14 +1546,16 @@
 
     const container = $('watchlistContainer');
     if (container) {
-      let list = state.valuation.cards.slice();
+      let list = state.valuation.cards.filter((s) => isUndervaluedStock(s));
       if (state.valuation.valFilter === 'under') {
-        list = list.filter((s) => num(s.forward_upside_pct ?? s.upside_pct) >= 10);
+        list = list.filter((s) => num(s.forward_upside_pct) >= 10);
       } else if (state.valuation.valFilter === 'explosive') {
         const mergedMap = new Map();
-        (state.valuation.leaderTop3?.explosive_candidates || []).forEach((c) => mergedMap.set(ValEngine.padTicker(c.ticker), c));
+        (state.valuation.leaderTop3?.explosive_candidates || []).forEach((c) => {
+          if (isUndervaluedStock(c)) mergedMap.set(ValEngine.padTicker(c.ticker), c);
+        });
         list.forEach((c) => {
-          if (c.explosive_rerating_flag && (!c.hard_filter || c.hard_filter.passed)) {
+          if (c.explosive_rerating_flag && (!c.hard_filter || c.hard_filter.passed) && isUndervaluedStock(c)) {
             mergedMap.set(ValEngine.padTicker(c.ticker), c);
           }
         });
@@ -1534,9 +1579,9 @@
 
       if (!list.length) {
         container.innerHTML = `
-          <div class="empty-box" style="grid-column:1 / -1;">
-            <h3>조건에 맞는 적정주가 종목이 없습니다</h3>
-            <p>상단 정렬 탭을 '선행 괴리율 순'으로 바꾸거나 관심종목을 추가해 보세요.</p>
+          <div class="empty-box empty-undervalued" style="grid-column:1 / -1;">
+            <h3>${EMPTY_UNDERVALUED_MSG}</h3>
+            <p>선행 괴리율 &gt; ${UNDERVALUED_MIN_UPSIDE_PCT}% 종목만 표시되며, 갱신 시 저평가로 전환되면 자동으로 다시 노출됩니다.</p>
           </div>
         `;
       } else {
@@ -1711,11 +1756,12 @@
       : (state.valuation.bySector[mode] || []);
     const rawList = sourceArr
       .map((r, origIdx) => ({ r, origIdx }))
-      .filter(({ r }) => !r.hard_filter || r.hard_filter.passed);
+      .filter(({ r }) => (!r.hard_filter || r.hard_filter.passed) && isUndervaluedStock(r));
     if (!rawList.length) {
       container.innerHTML = `
-        <div class="empty-box" style="padding:20px 14px;">
-          <p style="margin:0;">${mode === 'explosive' ? '현재 병목·규격상향 폭발형 리레이팅 조건을 충족한 후보가 없습니다.' : '해당 섹터의 스캔 데이터가 아직 없습니다. <code>python scripts/update_daily_radar.py</code> 실행 후 갱신됩니다.'}</p>
+        <div class="empty-box empty-undervalued" style="padding:18px 14px;">
+          <h3>${EMPTY_UNDERVALUED_MSG}</h3>
+          <p style="margin:4px 0 0;">선행 괴리율 &gt; ${UNDERVALUED_MIN_UPSIDE_PCT}% 종목만 표시됩니다.</p>
         </div>
       `;
       return;
