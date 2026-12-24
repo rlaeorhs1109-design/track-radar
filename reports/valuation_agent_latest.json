@@ -1,0 +1,817 @@
+{
+  "schema_version": "track-radar-valuation-agent/1.0",
+  "generated_at": "2026-12-25 08:56 KST",
+  "market_close_date": "2026-12-24",
+  "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+  "macro_signal": "ALLOW",
+  "universe_count": 2711,
+  "consensus_count": 27,
+  "portfolio_targets": [
+    "440110",
+    "353200",
+    "003670",
+    "347700"
+  ],
+  "portfolio_diagnostics": [
+    {
+      "ticker": "440110",
+      "name": "파두",
+      "market": "KOSDAQ",
+      "sector": "반도체 제조업",
+      "screener_sector": "semi",
+      "market_cap_eok": 17172,
+      "current_price": 34300,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24",
+      "valuation_source": "KRX_UNIVERSE_INDEX",
+      "data_completeness": "FULL",
+      "is_interpolated_estimate": false,
+      "fundamentals": {
+        "eps": -850.0,
+        "bps": 5900.0,
+        "roe": -14.4,
+        "target_per": 16.4,
+        "forward_estimate_year": null,
+        "forward_basis": "FALLBACK",
+        "revision_trend": "FLAT"
+      },
+      "tier1_current": {
+        "fair_value": 3000,
+        "upside_pct": -91.3,
+        "srim_price": 2480,
+        "per_price": null,
+        "pbr_price": 3860
+      },
+      "tier2_projection": {
+        "upside_disabled": false,
+        "macro_signal": "ALLOW",
+        "1Y": {
+          "conservative": 20440,
+          "base": 23210,
+          "explosive": 42940,
+          "explosive_upside_pct": 25.2
+        },
+        "2Y": {
+          "conservative": 20130,
+          "base": 24880,
+          "explosive": 53140,
+          "explosive_upside_pct": 54.9
+        },
+        "3Y": {
+          "conservative": 19800,
+          "base": 26650,
+          "explosive": 65150,
+          "explosive_upside_pct": 89.9
+        }
+      },
+      "hard_filter": {
+        "safety_pass": true,
+        "excluded": false,
+        "exclusion_reasons": []
+      },
+      "anomaly_tags": [
+        "EXTREME_GAP",
+        "TURNAROUND_CHECK",
+        "HARD_FILTER_WARN"
+      ],
+      "anomaly_reasons": [
+        "1층 괴리율 극단치(-91.3%) — 펀더멘털·컨센서스 재점검 필요",
+        "1층 적정가 대비 2층 3Y 폭발 배수 과대(21.7x) — 턴어라운드 전제 검증 필요",
+        "적자/음수 EPS(-850.0)"
+      ]
+    },
+    {
+      "ticker": "353200",
+      "name": "대덕전자",
+      "market": "KOSPI",
+      "sector": "PCB/AI기판",
+      "screener_sector": "semi",
+      "market_cap_eok": 39089,
+      "current_price": 79100,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24",
+      "valuation_source": "CONSENSUS_CACHE",
+      "data_completeness": "FULL",
+      "is_interpolated_estimate": false,
+      "fundamentals": {
+        "eps": 4088.0,
+        "bps": 21908.6,
+        "roe": 18.7,
+        "target_per": 17.5,
+        "forward_estimate_year": "2027E",
+        "forward_basis": "CONSENSUS",
+        "revision_trend": "UP"
+      },
+      "tier1_current": {
+        "fair_value": 60870,
+        "upside_pct": -23.0,
+        "srim_price": 42640,
+        "per_price": 78170,
+        "pbr_price": 53810
+      },
+      "tier2_projection": {
+        "upside_disabled": false,
+        "macro_signal": "ALLOW",
+        "1Y": {
+          "conservative": 56910,
+          "base": 66010,
+          "explosive": 102270,
+          "explosive_upside_pct": 29.3
+        },
+        "2Y": {
+          "conservative": 57140,
+          "base": 73740,
+          "explosive": 130710,
+          "explosive_upside_pct": 65.2
+        },
+        "3Y": {
+          "conservative": 57310,
+          "base": 82300,
+          "explosive": 165490,
+          "explosive_upside_pct": 109.2
+        }
+      },
+      "hard_filter": {
+        "safety_pass": true,
+        "excluded": false,
+        "exclusion_reasons": []
+      },
+      "anomaly_tags": [],
+      "anomaly_reasons": []
+    },
+    {
+      "ticker": "003670",
+      "name": "포스코퓨처엠",
+      "market": "KOSPI",
+      "sector": "배터리소재",
+      "screener_sector": "battery",
+      "market_cap_eok": 149963,
+      "current_price": 168600,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24",
+      "valuation_source": "CONSENSUS_CACHE",
+      "data_completeness": "FULL",
+      "is_interpolated_estimate": false,
+      "fundamentals": {
+        "eps": 503.6,
+        "bps": 45047.9,
+        "roe": 1.1,
+        "target_per": 334.5,
+        "forward_estimate_year": "2027E",
+        "forward_basis": "CONSENSUS",
+        "revision_trend": "FLAT"
+      },
+      "tier1_current": {
+        "fair_value": 26560,
+        "upside_pct": -84.2,
+        "srim_price": 27430,
+        "per_price": 43890,
+        "pbr_price": 22640
+      },
+      "tier2_projection": {
+        "upside_disabled": false,
+        "macro_signal": "ALLOW",
+        "1Y": {
+          "conservative": 100110,
+          "base": 113170,
+          "explosive": 211080,
+          "explosive_upside_pct": 25.2
+        },
+        "2Y": {
+          "conservative": 98220,
+          "base": 120380,
+          "explosive": 261230,
+          "explosive_upside_pct": 54.9
+        },
+        "3Y": {
+          "conservative": 96250,
+          "base": 127930,
+          "explosive": 320260,
+          "explosive_upside_pct": 90.0
+        }
+      },
+      "hard_filter": {
+        "safety_pass": true,
+        "excluded": false,
+        "exclusion_reasons": []
+      },
+      "anomaly_tags": [
+        "EXTREME_GAP",
+        "TURNAROUND_CHECK"
+      ],
+      "anomaly_reasons": [
+        "1층 괴리율 극단치(-84.2%) — 펀더멘털·컨센서스 재점검 필요",
+        "1층 적정가 대비 2층 3Y 폭발 배수 과대(12.1x) — 턴어라운드 전제 검증 필요"
+      ]
+    },
+    {
+      "ticker": "347700",
+      "name": "스피어",
+      "market": "KOSDAQ",
+      "sector": "우주항공·특수합금",
+      "screener_sector": "defense_space",
+      "market_cap_eok": 13945,
+      "current_price": 27050,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24",
+      "valuation_source": "CONSENSUS_CACHE",
+      "data_completeness": "FULL",
+      "is_interpolated_estimate": false,
+      "fundamentals": {
+        "eps": 1650.0,
+        "bps": 8200.0,
+        "roe": 20.1,
+        "target_per": 20.0,
+        "forward_estimate_year": "2027E",
+        "forward_basis": "CONSENSUS",
+        "revision_trend": "UP"
+      },
+      "tier1_current": {
+        "fair_value": 27620,
+        "upside_pct": 2.1,
+        "srim_price": 16820,
+        "per_price": 38730,
+        "pbr_price": 21550
+      },
+      "tier2_projection": {
+        "upside_disabled": false,
+        "macro_signal": "ALLOW",
+        "1Y": {
+          "conservative": 27230,
+          "base": 33340,
+          "explosive": 39870,
+          "explosive_upside_pct": 47.4
+        },
+        "2Y": {
+          "conservative": 28830,
+          "base": 41450,
+          "explosive": 56900,
+          "explosive_upside_pct": 110.4
+        },
+        "3Y": {
+          "conservative": 30480,
+          "base": 51490,
+          "explosive": 80440,
+          "explosive_upside_pct": 197.4
+        }
+      },
+      "hard_filter": {
+        "safety_pass": true,
+        "excluded": false,
+        "exclusion_reasons": []
+      },
+      "anomaly_tags": [],
+      "anomaly_reasons": []
+    }
+  ],
+  "sector_undervalued_top10": {
+    "scanned_count": 2652,
+    "counts_by_sector": {
+      "all": 159,
+      "semi": 2,
+      "battery": 1,
+      "ai_power": 5,
+      "bio": 1,
+      "defense_space": 3,
+      "other": 147
+    },
+    "by_sector": {
+      "all": [
+        {
+          "ticker": "005930",
+          "name": "삼성전자",
+          "market": "KOSPI",
+          "sector": "반도체",
+          "screener_sector": "semi",
+          "current_price": 183900,
+          "tier1_fair_value": 287470,
+          "tier1_upside_pct": 56.3,
+          "tier2_3y_explosive": 588480,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 10751306,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "005490",
+          "name": "POSCO홀딩스",
+          "market": "KOSPI",
+          "sector": "리튬·철강 소재 대장주",
+          "screener_sector": "battery",
+          "current_price": 279000,
+          "tier1_fair_value": 426650,
+          "tier1_upside_pct": 52.9,
+          "tier2_3y_explosive": 892800,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 221084,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "000660",
+          "name": "SK하이닉스",
+          "market": "KOSPI",
+          "sector": "AI메모리",
+          "screener_sector": "semi",
+          "current_price": 1175000,
+          "tier1_fair_value": 1779730,
+          "tier1_upside_pct": 51.5,
+          "tier2_3y_explosive": 3760000,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 8304889,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "055550",
+          "name": "신한지주",
+          "market": "KOSPI",
+          "sector": "대형 금융지주 밸류업",
+          "screener_sector": "other",
+          "current_price": 85900,
+          "tier1_fair_value": 129540,
+          "tier1_upside_pct": 50.8,
+          "tier2_3y_explosive": 246070,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 397641,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "086790",
+          "name": "하나금융지주",
+          "market": "KOSPI",
+          "sector": "저PBR 금융 리레이팅",
+          "screener_sector": "other",
+          "current_price": 113900,
+          "tier1_fair_value": 170470,
+          "tier1_upside_pct": 49.7,
+          "tier2_3y_explosive": 323810,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 306487,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "000270",
+          "name": "기아",
+          "market": "KOSPI",
+          "sector": "고수익 완성차 · 고배당",
+          "screener_sector": "other",
+          "current_price": 111900,
+          "tier1_fair_value": 164850,
+          "tier1_upside_pct": 47.3,
+          "tier2_3y_explosive": 313140,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 436872,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "105560",
+          "name": "KB금융",
+          "market": "KOSPI",
+          "sector": "금융 밸류업 대표 대장주",
+          "screener_sector": "other",
+          "current_price": 143700,
+          "tier1_fair_value": 198180,
+          "tier1_upside_pct": 37.9,
+          "tier2_3y_explosive": 376450,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 509686,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "011200",
+          "name": "HMM",
+          "market": "KOSPI",
+          "sector": "해상 운송업",
+          "screener_sector": "other",
+          "current_price": 23850,
+          "tier1_fair_value": 31760,
+          "tier1_upside_pct": 33.2,
+          "tier2_3y_explosive": 60330,
+          "valuation_source": "KRX_UNIVERSE_INDEX",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 224962,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "005380",
+          "name": "현대차",
+          "market": "KOSPI",
+          "sector": "자동차",
+          "screener_sector": "other",
+          "current_price": 326000,
+          "tier1_fair_value": 395370,
+          "tier1_upside_pct": 21.3,
+          "tier2_3y_explosive": 751020,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 663301,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "030200",
+          "name": "케이티",
+          "market": "KOSPI",
+          "sector": "전기 통신업",
+          "screener_sector": "ai_power",
+          "current_price": 47600,
+          "tier1_fair_value": 57350,
+          "tier1_upside_pct": 20.5,
+          "tier2_3y_explosive": 108940,
+          "valuation_source": "KRX_UNIVERSE_INDEX",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 119962,
+          "anomaly_tags": []
+        }
+      ],
+      "semi": [
+        {
+          "ticker": "005930",
+          "name": "삼성전자",
+          "market": "KOSPI",
+          "sector": "반도체",
+          "screener_sector": "semi",
+          "current_price": 183900,
+          "tier1_fair_value": 287470,
+          "tier1_upside_pct": 56.3,
+          "tier2_3y_explosive": 588480,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 10751306,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "000660",
+          "name": "SK하이닉스",
+          "market": "KOSPI",
+          "sector": "AI메모리",
+          "screener_sector": "semi",
+          "current_price": 1175000,
+          "tier1_fair_value": 1779730,
+          "tier1_upside_pct": 51.5,
+          "tier2_3y_explosive": 3760000,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 8304889,
+          "anomaly_tags": []
+        }
+      ],
+      "battery": [
+        {
+          "ticker": "005490",
+          "name": "POSCO홀딩스",
+          "market": "KOSPI",
+          "sector": "리튬·철강 소재 대장주",
+          "screener_sector": "battery",
+          "current_price": 279000,
+          "tier1_fair_value": 426650,
+          "tier1_upside_pct": 52.9,
+          "tier2_3y_explosive": 892800,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 221084,
+          "anomaly_tags": []
+        }
+      ],
+      "ai_power": [
+        {
+          "ticker": "030200",
+          "name": "케이티",
+          "market": "KOSPI",
+          "sector": "전기 통신업",
+          "screener_sector": "ai_power",
+          "current_price": 47600,
+          "tier1_fair_value": 57350,
+          "tier1_upside_pct": 20.5,
+          "tier2_3y_explosive": 108940,
+          "valuation_source": "KRX_UNIVERSE_INDEX",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 119962,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "259960",
+          "name": "크래프톤",
+          "market": "KOSPI",
+          "sector": "소프트웨어 개발 및 공급업",
+          "screener_sector": "ai_power",
+          "current_price": 197200,
+          "tier1_fair_value": 235070,
+          "tier1_upside_pct": 19.2,
+          "tier2_3y_explosive": 482320,
+          "valuation_source": "KRX_UNIVERSE_INDEX",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 89692,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "323410",
+          "name": "카카오뱅크",
+          "market": "KOSPI",
+          "sector": "은행 및 저축기관",
+          "screener_sector": "ai_power",
+          "current_price": 21800,
+          "tier1_fair_value": 25680,
+          "tier1_upside_pct": 17.8,
+          "tier2_3y_explosive": 48780,
+          "valuation_source": "UNIVERSE_INTERPOLATED",
+          "data_completeness": "ESTIMATED",
+          "is_interpolated_estimate": true,
+          "market_cap_eok": 103953,
+          "anomaly_tags": [
+            "DATA_ESTIMATED"
+          ]
+        },
+        {
+          "ticker": "377300",
+          "name": "카카오페이",
+          "market": "KOSPI",
+          "sector": "금융 지원 서비스업",
+          "screener_sector": "ai_power",
+          "current_price": 32900,
+          "tier1_fair_value": 38750,
+          "tier1_upside_pct": 17.8,
+          "tier2_3y_explosive": 73610,
+          "valuation_source": "UNIVERSE_INTERPOLATED",
+          "data_completeness": "ESTIMATED",
+          "is_interpolated_estimate": true,
+          "market_cap_eok": 44526,
+          "anomaly_tags": [
+            "DATA_ESTIMATED"
+          ]
+        },
+        {
+          "ticker": "229640",
+          "name": "LS에코에너지",
+          "market": "KOSPI",
+          "sector": "기타 금융업",
+          "screener_sector": "ai_power",
+          "current_price": 44400,
+          "tier1_fair_value": 52290,
+          "tier1_upside_pct": 17.8,
+          "tier2_3y_explosive": 99330,
+          "valuation_source": "UNIVERSE_INTERPOLATED",
+          "data_completeness": "ESTIMATED",
+          "is_interpolated_estimate": true,
+          "market_cap_eok": 13597,
+          "anomaly_tags": [
+            "DATA_ESTIMATED"
+          ]
+        }
+      ],
+      "bio": [
+        {
+          "ticker": "000640",
+          "name": "동아제약",
+          "market": "KOSPI",
+          "sector": "기타 금융업",
+          "screener_sector": "bio",
+          "current_price": 112300,
+          "tier1_fair_value": 132260,
+          "tier1_upside_pct": 17.8,
+          "tier2_3y_explosive": 251230,
+          "valuation_source": "UNIVERSE_INTERPOLATED",
+          "data_completeness": "ESTIMATED",
+          "is_interpolated_estimate": true,
+          "market_cap_eok": 7561,
+          "anomaly_tags": [
+            "DATA_ESTIMATED"
+          ]
+        }
+      ],
+      "defense_space": [
+        {
+          "ticker": "064350",
+          "name": "현대로템",
+          "market": "KOSPI",
+          "sector": "K2 전차 수출 주도주",
+          "screener_sector": "defense_space",
+          "current_price": 73000,
+          "tier1_fair_value": 76860,
+          "tier1_upside_pct": 5.3,
+          "tier2_3y_explosive": 146000,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 79674,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "347700",
+          "name": "스피어",
+          "market": "KOSDAQ",
+          "sector": "우주항공·특수합금",
+          "screener_sector": "defense_space",
+          "current_price": 27050,
+          "tier1_fair_value": 27620,
+          "tier1_upside_pct": 2.1,
+          "tier2_3y_explosive": 80440,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 13945,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "005810",
+          "name": "풍산홀딩스",
+          "market": "KOSPI",
+          "sector": "기타 금융업",
+          "screener_sector": "defense_space",
+          "current_price": 35600,
+          "tier1_fair_value": 41930,
+          "tier1_upside_pct": 17.8,
+          "tier2_3y_explosive": 79650,
+          "valuation_source": "UNIVERSE_INTERPOLATED",
+          "data_completeness": "ESTIMATED",
+          "is_interpolated_estimate": true,
+          "market_cap_eok": 5043,
+          "anomaly_tags": [
+            "DATA_ESTIMATED"
+          ]
+        }
+      ],
+      "other": [
+        {
+          "ticker": "055550",
+          "name": "신한지주",
+          "market": "KOSPI",
+          "sector": "대형 금융지주 밸류업",
+          "screener_sector": "other",
+          "current_price": 85900,
+          "tier1_fair_value": 129540,
+          "tier1_upside_pct": 50.8,
+          "tier2_3y_explosive": 246070,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 397641,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "086790",
+          "name": "하나금융지주",
+          "market": "KOSPI",
+          "sector": "저PBR 금융 리레이팅",
+          "screener_sector": "other",
+          "current_price": 113900,
+          "tier1_fair_value": 170470,
+          "tier1_upside_pct": 49.7,
+          "tier2_3y_explosive": 323810,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 306487,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "000270",
+          "name": "기아",
+          "market": "KOSPI",
+          "sector": "고수익 완성차 · 고배당",
+          "screener_sector": "other",
+          "current_price": 111900,
+          "tier1_fair_value": 164850,
+          "tier1_upside_pct": 47.3,
+          "tier2_3y_explosive": 313140,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 436872,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "105560",
+          "name": "KB금융",
+          "market": "KOSPI",
+          "sector": "금융 밸류업 대표 대장주",
+          "screener_sector": "other",
+          "current_price": 143700,
+          "tier1_fair_value": 198180,
+          "tier1_upside_pct": 37.9,
+          "tier2_3y_explosive": 376450,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 509686,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "011200",
+          "name": "HMM",
+          "market": "KOSPI",
+          "sector": "해상 운송업",
+          "screener_sector": "other",
+          "current_price": 23850,
+          "tier1_fair_value": 31760,
+          "tier1_upside_pct": 33.2,
+          "tier2_3y_explosive": 60330,
+          "valuation_source": "KRX_UNIVERSE_INDEX",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 224962,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "005380",
+          "name": "현대차",
+          "market": "KOSPI",
+          "sector": "자동차",
+          "screener_sector": "other",
+          "current_price": 326000,
+          "tier1_fair_value": 395370,
+          "tier1_upside_pct": 21.3,
+          "tier2_3y_explosive": 751020,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 663301,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "003490",
+          "name": "대한항공",
+          "market": "KOSPI",
+          "sector": "항공 여객 운송업",
+          "screener_sector": "other",
+          "current_price": 29650,
+          "tier1_fair_value": 35520,
+          "tier1_upside_pct": 19.8,
+          "tier2_3y_explosive": 68690,
+          "valuation_source": "KRX_UNIVERSE_INDEX",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 109177,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "138040",
+          "name": "메리츠금융지주",
+          "market": "KOSPI",
+          "sector": "기타 금융업",
+          "screener_sector": "other",
+          "current_price": 133500,
+          "tier1_fair_value": 146970,
+          "tier1_upside_pct": 10.1,
+          "tier2_3y_explosive": 314140,
+          "valuation_source": "KRX_UNIVERSE_INDEX",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 223409,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "012330",
+          "name": "현대모비스",
+          "market": "KOSPI",
+          "sector": "자동차 신품 부품 제조업",
+          "screener_sector": "other",
+          "current_price": 461000,
+          "tier1_fair_value": 493530,
+          "tier1_upside_pct": 7.1,
+          "tier2_3y_explosive": 937480,
+          "valuation_source": "KRX_UNIVERSE_INDEX",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 414073,
+          "anomaly_tags": []
+        },
+        {
+          "ticker": "051910",
+          "name": "LG화학",
+          "market": "KOSPI",
+          "sector": "기초 화학물질 제조업",
+          "screener_sector": "other",
+          "current_price": 262000,
+          "tier1_fair_value": 271820,
+          "tier1_upside_pct": 3.7,
+          "tier2_3y_explosive": 516330,
+          "valuation_source": "KRX_UNIVERSE_INDEX",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 184952,
+          "anomaly_tags": []
+        }
+      ]
+    }
+  }
+}

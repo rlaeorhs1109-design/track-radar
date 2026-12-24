@@ -14,10 +14,10 @@
       "ticker": "347700",
       "name": "스피어",
       "sector": "우주항공·특수합금",
-      "price": 27000,
+      "price": 27050,
       "eps": 1650.0,
       "bps": 8200.0,
-      "per": 16.4,
+      "per": 16.39,
       "roe": 20.1,
       "target_per": 20.0,
       "estimates": {
@@ -42,17 +42,20 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 1650.0,
-      "forward_per": 16.4,
+      "forward_per": 16.39,
       "forward_roe": 20.1,
       "consensus_eps_growth_2y": 30.3,
       "forward_fair_value": 27620,
-      "forward_upside_pct": 2.3,
+      "forward_upside_pct": 2.1,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 27050,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "005930": {
       "ticker": "005930",
@@ -61,7 +64,7 @@
       "price": 183900,
       "eps": 37932.2,
       "bps": 110378.1,
-      "per": 4.84,
+      "per": 4.85,
       "roe": 34.4,
       "target_per": 4.1,
       "estimates": {
@@ -86,7 +89,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 37932.2,
-      "forward_per": 4.84,
+      "forward_per": 4.85,
       "forward_roe": 34.4,
       "consensus_eps_growth_2y": 15.8,
       "forward_fair_value": 287470,
@@ -96,7 +99,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 183900,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "000660": {
       "ticker": "000660",
@@ -140,7 +146,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 1175000,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "005490": {
       "ticker": "005490",
@@ -149,7 +158,7 @@
       "price": 279000,
       "eps": 17395.0,
       "bps": 750798.9,
-      "per": 16.01,
+      "per": 16.04,
       "roe": 2.3,
       "target_per": 13.1,
       "estimates": {
@@ -174,7 +183,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 17395.0,
-      "forward_per": 16.01,
+      "forward_per": 16.04,
       "forward_roe": 2.3,
       "consensus_eps_growth_2y": 15.7,
       "forward_fair_value": 426650,
@@ -184,7 +193,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 279000,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "064350": {
       "ticker": "064350",
@@ -193,7 +205,7 @@
       "price": 73000,
       "eps": 7226.7,
       "bps": 36745.3,
-      "per": 10.12,
+      "per": 10.1,
       "roe": 19.7,
       "target_per": 10.1,
       "estimates": {
@@ -218,7 +230,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 7226.7,
-      "forward_per": 10.12,
+      "forward_per": 10.1,
       "forward_roe": 19.7,
       "consensus_eps_growth_2y": 0.3,
       "forward_fair_value": 76860,
@@ -228,7 +240,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 73000,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "055550": {
       "ticker": "055550",
@@ -272,7 +287,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 85900,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "000270": {
       "ticker": "000270",
@@ -316,7 +334,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 111900,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "035420": {
       "ticker": "035420",
@@ -325,7 +346,7 @@
       "price": 158800,
       "eps": 11233.7,
       "bps": 189858.3,
-      "per": 14.13,
+      "per": 14.14,
       "roe": 5.9,
       "target_per": 13.8,
       "estimates": {
@@ -350,7 +371,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 11233.7,
-      "forward_per": 14.13,
+      "forward_per": 14.14,
       "forward_roe": 5.9,
       "consensus_eps_growth_2y": 2.7,
       "forward_fair_value": 156530,
@@ -360,7 +381,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 158800,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "105560": {
       "ticker": "105560",
@@ -404,7 +428,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 143700,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "086790": {
       "ticker": "086790",
@@ -448,7 +475,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 113900,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "005380": {
       "ticker": "005380",
@@ -457,7 +487,7 @@
       "price": 326000,
       "eps": 30950.7,
       "bps": 459740.4,
-      "per": 10.58,
+      "per": 10.53,
       "roe": 6.7,
       "target_per": 9.9,
       "estimates": {
@@ -482,7 +512,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 30950.7,
-      "forward_per": 10.58,
+      "forward_per": 10.53,
       "forward_roe": 6.7,
       "consensus_eps_growth_2y": 6.7,
       "forward_fair_value": 395370,
@@ -492,7 +522,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 326000,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "353200": {
       "ticker": "353200",
@@ -536,7 +569,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 79100,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "267260": {
       "ticker": "267260",
@@ -580,7 +616,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 551000,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "007660": {
       "ticker": "007660",
@@ -624,7 +663,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 73800,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "196170": {
       "ticker": "196170",
@@ -668,7 +710,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 176600,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "012450": {
       "ticker": "012450",
@@ -677,7 +722,7 @@
       "price": 735000,
       "eps": 29736.8,
       "bps": 232067.7,
-      "per": 24.75,
+      "per": 24.72,
       "roe": 12.8,
       "target_per": 23.8,
       "estimates": {
@@ -702,7 +747,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 29736.8,
-      "forward_per": 24.75,
+      "forward_per": 24.72,
       "forward_roe": 12.8,
       "consensus_eps_growth_2y": 4.0,
       "forward_fair_value": 449490,
@@ -712,7 +757,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 735000,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "058470": {
       "ticker": "058470",
@@ -721,7 +769,7 @@
       "price": 52500,
       "eps": 2254.8,
       "bps": 11749.6,
-      "per": 23.24,
+      "per": 23.28,
       "roe": 19.2,
       "target_per": 22.9,
       "estimates": {
@@ -746,7 +794,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 2254.8,
-      "forward_per": 23.24,
+      "forward_per": 23.28,
       "forward_roe": 19.2,
       "consensus_eps_growth_2y": 1.6,
       "forward_fair_value": 32350,
@@ -756,7 +804,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 52500,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "298040": {
       "ticker": "298040",
@@ -765,7 +816,7 @@
       "price": 2193000,
       "eps": 76709.8,
       "bps": 328175.2,
-      "per": 28.58,
+      "per": 28.59,
       "roe": 23.4,
       "target_per": 26.7,
       "estimates": {
@@ -790,7 +841,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 76709.8,
-      "forward_per": 28.58,
+      "forward_per": 28.59,
       "forward_roe": 23.4,
       "consensus_eps_growth_2y": 7.6,
       "forward_fair_value": 1206650,
@@ -800,7 +851,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 2193000,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "079550": {
       "ticker": "079550",
@@ -844,7 +898,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 429500,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "010120": {
       "ticker": "010120",
@@ -888,7 +945,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 155800,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "068270": {
       "ticker": "068270",
@@ -932,7 +992,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 212000,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "207940": {
       "ticker": "207940",
@@ -941,7 +1004,7 @@
       "price": 1426000,
       "eps": 38107.3,
       "bps": 206541.0,
-      "per": 37.5,
+      "per": 37.42,
       "roe": 18.5,
       "target_per": 36.4,
       "estimates": {
@@ -966,7 +1029,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 38107.3,
-      "forward_per": 37.5,
+      "forward_per": 37.42,
       "forward_roe": 18.5,
       "consensus_eps_growth_2y": 2.9,
       "forward_fair_value": 483240,
@@ -976,7 +1039,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 1426000,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "047810": {
       "ticker": "047810",
@@ -985,7 +1051,7 @@
       "price": 108300,
       "eps": 1871.2,
       "bps": 20526.1,
-      "per": 57.93,
+      "per": 57.88,
       "roe": 9.1,
       "target_per": 52.3,
       "estimates": {
@@ -1010,7 +1076,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 1871.2,
-      "forward_per": 57.93,
+      "forward_per": 57.88,
       "forward_roe": 9.1,
       "consensus_eps_growth_2y": 12.1,
       "forward_fair_value": 44130,
@@ -1020,7 +1086,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 108300,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "042700": {
       "ticker": "042700",
@@ -1029,7 +1098,7 @@
       "price": 164600,
       "eps": 2393.3,
       "bps": 9345.8,
-      "per": 68.73,
+      "per": 68.78,
       "roe": 25.6,
       "target_per": 60.9,
       "estimates": {
@@ -1054,7 +1123,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 2393.3,
-      "forward_per": 68.73,
+      "forward_per": 68.78,
       "forward_roe": 25.6,
       "consensus_eps_growth_2y": 15.8,
       "forward_fair_value": 87800,
@@ -1064,7 +1133,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 164600,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "034020": {
       "ticker": "034020",
@@ -1073,7 +1145,7 @@
       "price": 55000,
       "eps": 372.6,
       "bps": 11833.8,
-      "per": 147.34,
+      "per": 147.61,
       "roe": 3.1,
       "target_per": 137.5,
       "estimates": {
@@ -1098,7 +1170,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 372.6,
-      "forward_per": 147.34,
+      "forward_per": 147.61,
       "forward_roe": 3.1,
       "consensus_eps_growth_2y": 8.1,
       "forward_fair_value": 29030,
@@ -1108,7 +1180,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 55000,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "373220": {
       "ticker": "373220",
@@ -1152,7 +1227,10 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 338000,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     },
     "003670": {
       "ticker": "003670",
@@ -1161,7 +1239,7 @@
       "price": 168600,
       "eps": 503.6,
       "bps": 45047.9,
-      "per": 335.19,
+      "per": 334.79,
       "roe": 1.1,
       "target_per": 334.5,
       "estimates": {
@@ -1186,7 +1264,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 503.6,
-      "forward_per": 335.19,
+      "forward_per": 334.79,
       "forward_roe": 1.1,
       "consensus_eps_growth_2y": 0.1,
       "forward_fair_value": 26560,
@@ -1196,7 +1274,19 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-25 00:11 KST"
+      "updated_at": "2026-12-25 00:11 KST",
+      "current_price": 168600,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24"
     }
+  },
+  "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+  "market_close_date": "2026-12-24",
+  "close_price_sync": {
+    "market_close_date": "2026-12-24",
+    "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+    "updated_count": 27,
+    "fallback_preserved_count": 0,
+    "failed_count": 0
   }
 }
