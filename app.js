@@ -1777,23 +1777,52 @@
     if (btn) btn.textContent = state.sidebarCollapsed ? '⟩' : '⟨';
   }
 
-  function setMobileDrawer(open) {
-    state.drawerOpen = Boolean(open);
+  function clearResidualOverlays() {
+    state.drawerOpen = false;
     const drawer = $('mobileDrawer');
     const bd = $('drawerBackdrop');
     const toggle = $('btnMobileDrawerToggle');
     if (drawer) {
-      drawer.classList.toggle('open', state.drawerOpen);
-      drawer.setAttribute('aria-hidden', state.drawerOpen ? 'false' : 'true');
+      drawer.classList.remove('open', 'active', 'show');
+      drawer.setAttribute('aria-hidden', 'true');
     }
     if (bd) {
-      bd.classList.toggle('open', state.drawerOpen);
-      bd.setAttribute('aria-hidden', state.drawerOpen ? 'false' : 'true');
+      bd.classList.remove('open', 'active', 'show');
+      bd.setAttribute('aria-hidden', 'true');
     }
     if (toggle) {
-      toggle.setAttribute('aria-expanded', state.drawerOpen ? 'true' : 'false');
-      toggle.textContent = state.drawerOpen ? '✕' : '☰';
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.textContent = '☰';
     }
+    document.querySelectorAll('.drawer-backdrop, .mobile-drawer').forEach((el) => {
+      el.classList.remove('open', 'active', 'show');
+      el.setAttribute('aria-hidden', 'true');
+    });
+    document.body?.classList?.remove('drawer-open');
+  }
+
+  function setMobileDrawer(open) {
+    if (!open) {
+      clearResidualOverlays();
+      return;
+    }
+    state.drawerOpen = true;
+    const drawer = $('mobileDrawer');
+    const bd = $('drawerBackdrop');
+    const toggle = $('btnMobileDrawerToggle');
+    if (drawer) {
+      drawer.classList.add('open');
+      drawer.setAttribute('aria-hidden', 'false');
+    }
+    if (bd) {
+      bd.classList.add('open');
+      bd.setAttribute('aria-hidden', 'false');
+    }
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', 'true');
+      toggle.textContent = '✕';
+    }
+    document.body?.classList?.add('drawer-open');
   }
 
   function renderAll() {
@@ -1812,13 +1841,13 @@
   function switchTab(tabId) {
     const normalized = tabId === 'val' ? 'calc' : (tabId || 'calc');
     state.activeTab = normalized;
+    clearResidualOverlays();
     document.querySelectorAll('.tab-pane').forEach((el) => {
       el.classList.toggle('active', el.id === `tab-${normalized}`);
     });
     document.querySelectorAll('[data-tab]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === normalized);
     });
-    setMobileDrawer(false);
     renderSubTabBar();
     if (normalized === 'sector') renderScreenerList();
     if (normalized === 'leaders') renderLeaderTop3Section();
