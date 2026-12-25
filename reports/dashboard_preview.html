@@ -196,7 +196,7 @@
       <div class="kpi-card">
         <div class="kpi-lbl">종가 기준일</div>
         <div class="kpi-val num">2026-12-24</div>
-        <div class="kpi-sub">생성 2026-12-25 09:15 KST</div>
+        <div class="kpi-sub">생성 2026-12-25 09:33 KST</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-lbl">매크로 브레이크</div>
@@ -210,7 +210,7 @@
         <div class="kpi-lbl">파이프라인 상태</div>
         <div class="kpi-val num">
           <span class="pill pill-pos">SUCCESS</span>
-          <span>2.02초</span>
+          <span>2.05초</span>
         </div>
         <div class="kpi-sub">6단계 일일 에이전트 러너</div>
       </div>
@@ -538,8 +538,8 @@
                 </div>
                 <span class="pill pill-neutral num">수급 50점 · NO_DRIVER_FLOW</span>
               </div>
-              <div class="mini-line">드라이버 매핑 없음 (개별 수급 데이터 대기)</div>
-              <div class="mini-line txt-muted">추세: 20일/60일 이동평균 스냅샷 미확보 (일봉 수집 대기)</div>
+              <div class="mini-line">드라이버 매핑 없음 (개별 수급·거래량 스냅샷 기준)</div>
+              <div class="mini-line txt-muted">추세: 기준선(20일) 회복(+4.6%) · 60일선 하회(-21.9%)</div>
             </div>
             
             <div class="mini-card">
@@ -572,10 +572,10 @@
                   <strong>스피어</strong>
                   <span class="code num">347700</span>
                 </div>
-                <span class="pill pill-neutral num">수급 50점 · NO_DRIVER_FLOW</span>
+                <span class="pill pill-neutral num">수급 60점 · NO_DRIVER_FLOW</span>
               </div>
-              <div class="mini-line">드라이버 매핑 없음 (개별 수급 데이터 대기)</div>
-              <div class="mini-line txt-muted">추세: 20일/60일 이동평균 스냅샷 미확보 (일봉 수집 대기)</div>
+              <div class="mini-line">드라이버 매핑 없음 (개별 수급·거래량 스냅샷 기준)</div>
+              <div class="mini-line txt-muted">추세: 정배열 진행(20일선 +6.9% · 60일선 +26.0%)</div>
             </div>
             
         </div>
@@ -619,7 +619,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2>보정 제안 (4건 · 제안 전용)</h2>
+          <h2>보정 제안 (3건 · 제안 전용)</h2>
           <span class="pill pill-accent">PROPOSAL_ONLY</span>
         </div>
         <div class="proposal-list">
@@ -640,21 +640,8 @@
             <div class="proposal-card">
               <div class="prop-head">
                 <div class="prop-title-wrap">
-                  <span class="pill pill-warn">MEDIUM</span>
-                  <strong>2. Flow Agent 이동평균·수급 커버리지 (제안만)</strong>
-                  <span class="code num">PROP-MA-COVERAGE</span>
-                </div>
-                <span class="pill pill-accent">PROPOSAL_ONLY</span>
-              </div>
-              <div class="prop-line"><strong>관측:</strong> 파두, 스피어의 20일/60일 이동평균 및 드라이버 수급 스냅샷 미확보</div>
-              <div class="prop-line"><strong>제안:</strong> 포트폴리오 종목을 일간 스냅샷(data/valuation_data.json) 수집 대상에 포함하면 역배열→정배열 추세 판정 및 FLOW_DIVERGENCE 학습 정확도가 향상됨</div>
-            </div>
-            
-            <div class="proposal-card">
-              <div class="prop-head">
-                <div class="prop-title-wrap">
                   <span class="pill pill-neg">HIGH</span>
-                  <strong>3. 포트폴리오 비중·매크로 가중치 (제안만)</strong>
+                  <strong>2. 포트폴리오 비중·매크로 가중치 (제안만)</strong>
                   <span class="code num">PROP-MACRO-CONCENTRATION</span>
                 </div>
                 <span class="pill pill-accent">PROPOSAL_ONLY</span>
@@ -667,7 +654,7 @@
               <div class="prop-head">
                 <div class="prop-title-wrap">
                   <span class="pill pill-warn">MEDIUM</span>
-                  <strong>4. 사후 오차 피드백 루프 (제안만)</strong>
+                  <strong>3. 사후 오차 피드백 루프 (제안만)</strong>
                   <span class="code num">PROP-EXPOST-ERROR-TAGS</span>
                 </div>
                 <span class="pill pill-accent">PROPOSAL_ONLY</span>
@@ -682,7 +669,7 @@
       <div class="card">
         <div class="card-head">
           <h2>일일 파이프라인 6단계 실행 로그</h2>
-          <span class="pill pill-pos num">SUCCESS · 2.02초</span>
+          <span class="pill pill-pos num">SUCCESS · 2.05초</span>
         </div>
         <div class="stage-list">
           
@@ -697,7 +684,7 @@
             <div class="stage-row num">
               <span>#2 <strong>valuation_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">1.060s</span>
+                <span class="txt-muted">0.991s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>
@@ -705,7 +692,7 @@
             <div class="stage-row num">
               <span>#3 <strong>flow_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">0.172s</span>
+                <span class="txt-muted">0.213s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>
@@ -713,7 +700,7 @@
             <div class="stage-row num">
               <span>#4 <strong>risk_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">0.188s</span>
+                <span class="txt-muted">0.192s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>
@@ -721,7 +708,7 @@
             <div class="stage-row num">
               <span>#5 <strong>briefing_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">0.316s</span>
+                <span class="txt-muted">0.417s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>
@@ -729,7 +716,7 @@
             <div class="stage-row num">
               <span>#6 <strong>learning_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">0.281s</span>
+                <span class="txt-muted">0.240s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>

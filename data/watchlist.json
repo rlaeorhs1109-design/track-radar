@@ -31,6 +31,18 @@
       "name": "현대차",
       "target_per": "auto",
       "sector": "자동차"
+    },
+    {
+      "ticker": "440110",
+      "name": "파두",
+      "target_per": "auto",
+      "sector": "SSD컨트롤러·반도체"
+    },
+    {
+      "ticker": "347700",
+      "name": "스피어",
+      "target_per": "auto",
+      "sector": "우주항공·특수합금"
     }
   ]
 }

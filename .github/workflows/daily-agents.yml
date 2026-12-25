@@ -81,7 +81,7 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "Track Radar Agent Bot"
-          git add reports/ data/krx_universe_index.json data/consensus_cache.json
+          git add reports/ data/krx_universe_index.json data/consensus_cache.json data/ma_snapshots.json
           if git diff --staged --quiet; then
             echo "변경된 에이전트 리포트·종가 데이터가 없어 커밋을 건너뜁니다."
             exit 0

@@ -1,8 +1,8 @@
 {
   "schema_version": "track-radar-daily-pipeline/1.0",
-  "started_at": "2026-12-25 09:12:18 KST",
-  "finished_at": "2026-12-25 09:12:20 KST",
-  "total_duration_sec": 2.018,
+  "started_at": "2026-12-25 09:33:01 KST",
+  "finished_at": "2026-12-25 09:33:03 KST",
+  "total_duration_sec": 2.054,
   "options": {
     "dry_run": true,
     "target_ticker": "",
@@ -45,7 +45,7 @@
       "script": "scripts/update_close_prices.py",
       "status": "SKIPPED",
       "skip_reason": "dry-run 모드 (네트워크 종가 갱신 생략 · 기존 종가 스냅샷 유지)",
-      "started_at": "2026-12-25 09:12:18 KST",
+      "started_at": "2026-12-25 09:33:01 KST",
       "duration_sec": 0.0,
       "return_code": 0,
       "error": ""
@@ -56,8 +56,8 @@
       "script": "agents/valuation_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-25 09:12:18 KST",
-      "duration_sec": 1.06,
+      "started_at": "2026-12-25 09:33:01 KST",
+      "duration_sec": 0.991,
       "return_code": 0,
       "error": "",
       "stdout_tail": "     \"TURNAROUND_CHECK\"\n      ]\n    },\n    {\n      \"ticker\": \"347700\",\n      \"name\": \"스피어\",\n      \"current_price\": 27050,\n      \"tier1_fair\": 27620,\n      \"tier1_upside_pct\": 2.1,\n      \"tier2_3y_explosive\": 80440,\n      \"anomaly_tags\": []\n    }\n  ],\n  \"sector_counts\": {\n    \"all\": 159,\n    \"semi\": 2,\n    \"battery\": 1,\n    \"ai_power\": 5,\n    \"bio\": 1,\n    \"defense_space\": 3,\n    \"other\": 147\n  }\n}"
@@ -68,11 +68,11 @@
       "script": "agents/flow_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-25 09:12:19 KST",
-      "duration_sec": 0.172,
+      "started_at": "2026-12-25 09:33:02 KST",
+      "duration_sec": 0.213,
       "return_code": 0,
       "error": "",
-      "stdout_tail": "\": \"CANDIDATES_FOUND\",\n    \"status_message\": \"역배열→정배열·기준선·60일선 조건 충족 후보 11종목 탐지 (이동평균 미확보 2종목 제외)\",\n    \"top_candidates\": [\n      \"두산에너빌리티(034020, REVERSAL_TO_ALIGNED, flow 80)\",\n      \"LS ELECTRIC(010120, REVERSAL_TO_ALIGNED, flow 80)\",\n      \"효성중공업(298040, ALIGNED_UP_EARLY, flow 80)\",\n      \"삼성바이오로직스(207940, ALIGNED_UP_EARLY, flow 77)\",\n      \"셀트리온(068270, PULLBACK_ON_MA60, flow 72)\"\n    ]\n  }\n}"
+      "stdout_tail": "\": \"CANDIDATES_FOUND\",\n    \"status_message\": \"역배열→정배열·기준선·60일선 조건 충족 후보 11종목 탐지 (이동평균 미확보 0종목 제외)\",\n    \"top_candidates\": [\n      \"두산에너빌리티(034020, REVERSAL_TO_ALIGNED, flow 80)\",\n      \"LS ELECTRIC(010120, REVERSAL_TO_ALIGNED, flow 80)\",\n      \"효성중공업(298040, ALIGNED_UP_EARLY, flow 80)\",\n      \"삼성바이오로직스(207940, ALIGNED_UP_EARLY, flow 77)\",\n      \"셀트리온(068270, PULLBACK_ON_MA60, flow 72)\"\n    ]\n  }\n}"
     },
     {
       "step": 4,
@@ -80,8 +80,8 @@
       "script": "agents/risk_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-25 09:12:19 KST",
-      "duration_sec": 0.188,
+      "started_at": "2026-12-25 09:33:02 KST",
+      "duration_sec": 0.192,
       "return_code": 0,
       "error": "",
       "stdout_tail": "0,\n      \"tags\": [\n        \"EXTREME_GAP\",\n        \"TURNAROUND_CHECK\"\n      ],\n      \"reason\": \"1층 괴리율 극단치(-84.2%) + 2층 3Y 턴어라운드 괴리 동시 발생 — 실적 추정치 재검증 필요\"\n    },\n    {\n      \"ticker\": \"347700\",\n      \"name\": \"스피어\",\n      \"action\": \"분할 검토\",\n      \"risk\": \"32(LOW)\",\n      \"weight_cap_pct\": 10.0,\n      \"tags\": [],\n      \"reason\": \"이상치 없음 + 1층 저평가(+2.1%) — 매크로 비중 축소(REDUCE) 기준 50% 축소 분할 검토\"\n    }\n  ]\n}"
@@ -92,8 +92,8 @@
       "script": "agents/briefing_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-25 09:12:19 KST",
-      "duration_sec": 0.316,
+      "started_at": "2026-12-25 09:33:02 KST",
+      "duration_sec": 0.417,
       "return_code": 0,
       "error": "",
       "stdout_tail": ", +17.8%)\n- **바이오** (`1건`): **동아제약**(`000640`, +17.8%)\n- **방산·우주** (`3건`): **현대로템**(`064350`, +5.3%) · **스피어**(`347700`, +2.1%) · **풍산홀딩스**(`005810`, +17.8%)\n- **기타** (`147건`): **신한지주**(`055550`, +50.8%) · **하나금융지주**(`086790`, +49.7%) · **기아**(`000270`, +47.3%)\n\n--- TELEGRAM DISPATCH ---\n{\"mode\": \"dry_run\", \"sent\": false, \"credentials_present\": false, \"char_length\": 962, \"reason\": \"dry-run 기본 모드\"}"
@@ -104,11 +104,11 @@
       "script": "agents/learning_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-25 09:12:20 KST",
-      "duration_sec": 0.281,
+      "started_at": "2026-12-25 09:33:03 KST",
+      "duration_sec": 0.24,
       "return_code": 0,
       "error": "",
-      "stdout_tail": "_test_30d\": {\n    \"count\": 4,\n    \"upside_mae_pp\": 45.64,\n    \"price_mape_pct\": 50.17,\n    \"direction_hit_rate_pct\": 75.0\n  },\n  \"self_test_error_tags\": {\n    \"EXTREME_GAP_MISS\": 2,\n    \"TURNAROUND_LAG\": 2,\n    \"MACRO_REDUCE_HOLD\": 1\n  },\n  \"proposal_count\": 4,\n  \"proposal_ids\": [\n    \"PROP-EXTREME-GAP-CAP\",\n    \"PROP-MA-COVERAGE\",\n    \"PROP-MACRO-CONCENTRATION\",\n    \"PROP-EXPOST-ERROR-TAGS\"\n  ]\n}"
+      "stdout_tail": "tured_count\": 0,\n  \"self_test_30d\": {\n    \"count\": 4,\n    \"upside_mae_pp\": 45.64,\n    \"price_mape_pct\": 50.17,\n    \"direction_hit_rate_pct\": 75.0\n  },\n  \"self_test_error_tags\": {\n    \"EXTREME_GAP_MISS\": 2,\n    \"TURNAROUND_LAG\": 2,\n    \"MACRO_REDUCE_HOLD\": 1\n  },\n  \"proposal_count\": 3,\n  \"proposal_ids\": [\n    \"PROP-EXTREME-GAP-CAP\",\n    \"PROP-MACRO-CONCENTRATION\",\n    \"PROP-EXPOST-ERROR-TAGS\"\n  ]\n}"
     }
   ]
 }

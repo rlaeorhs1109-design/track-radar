@@ -22,6 +22,7 @@ REPORTS_DIR = os.path.join(ROOT_DIR, "reports")
 DRIVER_SIGNALS_PATH = os.path.join(DATA_DIR, "driver_signals.json")
 DRIVER_MAP_PATH = os.path.join(DATA_DIR, "driver_map.json")
 VALUATION_DATA_PATH = os.path.join(DATA_DIR, "valuation_data.json")
+MA_SNAPSHOTS_PATH = os.path.join(DATA_DIR, "ma_snapshots.json")
 VALUATION_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 LOCAL_MARKET_DATA_PATH = os.path.join(DATA_DIR, "market_data.json")
 DEFAULT_OUTPUT_PATH = os.path.join(REPORTS_DIR, "flow_agent_latest.json")
@@ -221,6 +222,7 @@ def _build_lookup_tables():
     drv_sig_doc = _load_json(DRIVER_SIGNALS_PATH, {})
     drv_map_doc = _load_json(DRIVER_MAP_PATH, {})
     val_data_doc = _load_json(VALUATION_DATA_PATH, {})
+    ma_snap_doc = _load_json(MA_SNAPSHOTS_PATH, {})
     val_rep_doc = _load_json(VALUATION_REPORT_PATH, {})
     mkt_doc = _load_json(LOCAL_MARKET_DATA_PATH, {})
 
@@ -291,16 +293,26 @@ def _build_lookup_tables():
                 if tk not in p2_by_ticker:
                     p2_by_ticker[tk] = row
 
+    # ticker -> ma_snapshots.json (20MA/60MA 전용 일봉 스냅샷: 파두 440110, 스피어 347700 등)
+    ma_stock_snap: dict[str, dict] = {}
+    for raw_tk, row in (ma_snap_doc.get("tickers") or {}).items():
+        if isinstance(row, dict):
+            tk = _pad_ticker(row.get("ticker") or raw_tk)
+            if tk:
+                ma_stock_snap[tk] = row
+
     return {
         "drv_sig_doc": drv_sig_doc,
         "drv_map_doc": drv_map_doc,
         "val_data_doc": val_data_doc,
+        "ma_snap_doc": ma_snap_doc,
         "val_rep_doc": val_rep_doc,
         "mkt_doc": mkt_doc,
         "sig_by_driver": sig_by_driver,
         "ticker_to_driver": ticker_to_driver,
         "drv_stock_snap": drv_stock_snap,
         "val_stock_snap": val_stock_snap,
+        "ma_stock_snap": ma_stock_snap,
         "p2_by_ticker": p2_by_ticker,
     }
 
@@ -311,6 +323,7 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
 
     p2 = tb["p2_by_ticker"].get(tk) or {}
     v_snap = tb["val_stock_snap"].get(tk) or {}
+    m_snap = tb["ma_stock_snap"].get(tk) or {}
     d_snap = tb["drv_stock_snap"].get(tk) or {}
     d_map = tb["ticker_to_driver"].get(tk) or {}
 
@@ -318,22 +331,50 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
     driver_sig = tb["sig_by_driver"].get(driver_id) if driver_id else None
 
     name = str(p2.get("name") or v_snap.get("name") or d_snap.get("name") or tk)
-    price = _to_float(p2.get("current_price") or v_snap.get("price") or d_snap.get("price"))
-    ma20 = _to_float(v_snap.get("ma20_price"))
-    ma60 = _to_float(v_snap.get("ma60_price"))
-    high_52w = _to_float(v_snap.get("high_52w"))
-    disp20 = _to_float(d_snap.get("disparity_20d_pct"))
-    disp60 = _to_float(d_snap.get("disparity_60d_pct"))
-    if disp20 is None and price and ma20 and ma20 > 0:
-        disp20 = round(((price / ma20) - 1.0) * 100.0, 1)
-    if disp60 is None and price and ma60 and ma60 > 0:
-        disp60 = round(((price / ma60) - 1.0) * 100.0, 1)
+    price = _to_float(p2.get("current_price") or m_snap.get("close_price") or v_snap.get("price") or d_snap.get("price"))
 
-    ret_60d = _to_float(v_snap.get("ret_60d_pct") if v_snap.get("ret_60d_pct") is not None else d_snap.get("ret_60d_pct"))
-    turnover_surge = bool(d_snap.get("turnover_surge_flag") or v_snap.get("turnover_surge_flag"))
-    vol_ratio_20d = _to_float(v_snap.get("volume_ratio_20d") or d_snap.get("volume_ratio_20d"))
+    # 20MA / 60MA 우선순위: data/ma_snapshots.json -> data/valuation_data.json -> data/driver_signals.json
+    m_ma20 = _to_float(m_snap.get("ma20_price"))
+    m_ma60 = _to_float(m_snap.get("ma60_price"))
+    v_ma20 = _to_float(v_snap.get("ma20_price"))
+    v_ma60 = _to_float(v_snap.get("ma60_price"))
+
+    if m_ma20 and m_ma20 > 0 and m_ma60 and m_ma60 > 0:
+        ma20, ma60 = m_ma20, m_ma60
+        ma_source = "ma_snapshots"
+        ma_as_of = m_snap.get("ma_as_of") or tb["ma_snap_doc"].get("ma_as_of") or ""
+        ma_stale = bool(m_snap.get("stale_fallback"))
+        ma_fallback_reason = str(m_snap.get("fallback_reason") or "")
+    elif v_ma20 and v_ma20 > 0 and v_ma60 and v_ma60 > 0:
+        ma20, ma60 = v_ma20, v_ma60
+        ma_source = "valuation_data"
+        ma_as_of = str(v_snap.get("updated_at") or tb["val_data_doc"].get("updated_at") or "")[:10]
+        ma_stale = bool(v_snap.get("stale_fallback"))
+        ma_fallback_reason = ""
+    else:
+        ma20 = m_ma20 or v_ma20
+        ma60 = m_ma60 or v_ma60
+        ma_source = "driver_signals" if (_to_float(d_snap.get("disparity_20d_pct")) is not None and _to_float(d_snap.get("disparity_60d_pct")) is not None) else "unavailable"
+        ma_as_of = m_snap.get("ma_as_of") or tb["val_rep_doc"].get("market_close_date") or ""
+        ma_stale = True
+        ma_fallback_reason = str(m_snap.get("fallback_reason") or "20일/60일 일봉 스냅샷 미확보")
+
+    high_52w = _to_float(m_snap.get("high_52w") or v_snap.get("high_52w"))
+    disp20 = round(((price / ma20) - 1.0) * 100.0, 1) if (price and ma20 and ma20 > 0) else _to_float(d_snap.get("disparity_20d_pct"))
+    disp60 = round(((price / ma60) - 1.0) * 100.0, 1) if (price and ma60 and ma60 > 0) else _to_float(d_snap.get("disparity_60d_pct"))
+
+    ret_60d = _to_float(
+        m_snap.get("ret_60d_pct")
+        if m_snap.get("ret_60d_pct") is not None
+        else (v_snap.get("ret_60d_pct") if v_snap.get("ret_60d_pct") is not None else d_snap.get("ret_60d_pct"))
+    )
+    turnover_surge = bool(m_snap.get("turnover_surge_flag") or d_snap.get("turnover_surge_flag") or v_snap.get("turnover_surge_flag"))
+    vol_ratio_20d = _to_float(m_snap.get("volume_ratio_20d") or v_snap.get("volume_ratio_20d") or d_snap.get("volume_ratio_20d"))
 
     trend_state, trend_cand, trend_note = _classify_trend_alignment(price, ma20, ma60, disp20, disp60)
+    if trend_state == "MA_DATA_UNAVAILABLE":
+        as_of_tag = f"기준일 {ma_as_of}" if ma_as_of else "기준일 미확인"
+        trend_note = f"{ma_fallback_reason} ({as_of_tag})"
     flow_score, flow_grade = _compute_flow_score(driver_sig, turnover_surge, vol_ratio_20d, trend_state)
 
     if turnover_surge:
@@ -355,10 +396,11 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
         "driver_strength": _to_float((driver_sig or {}).get("strength")),
         "foreign_flow_dir": (driver_sig or {}).get("foreign_flow_dir") or "UNAVAILABLE",
         "inst_flow_dir": (driver_sig or {}).get("inst_flow_dir") or "UNAVAILABLE",
-        "flow_summary": (driver_sig or {}).get("flow_summary") or "드라이버 매핑 없음 (개별 수급 데이터 대기)",
+        "flow_summary": (driver_sig or {}).get("flow_summary") or "드라이버 매핑 없음 (개별 수급·거래량 스냅샷 기준)",
         "flow_score": flow_score,
         "flow_grade": flow_grade,
         "volume_signal": volume_signal,
+        "volume_ratio_20d": vol_ratio_20d,
         "turnover_surge_flag": turnover_surge,
         "technical": {
             "ma20_price": int(round(ma20)) if ma20 and ma20 > 0 else None,
@@ -367,6 +409,10 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
             "disparity_20d_pct": disp20,
             "disparity_60d_pct": disp60,
             "ret_60d_pct": ret_60d,
+            "ma_source": ma_source,
+            "ma_as_of": ma_as_of,
+            "ma_stale_fallback": ma_stale,
+            "ma_fallback_reason": ma_fallback_reason,
             "trend_alignment_state": trend_state,
             "trend_candidate_flag": trend_cand,
             "trend_note": trend_note,

@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-daily-briefing/1.0",
-  "generated_at": "2026-12-25 09:12 KST",
+  "generated_at": "2026-12-25 09:33 KST",
   "market_close_date": "2026-12-24",
   "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
   "universe_count": 2711,
@@ -46,7 +46,7 @@
       "risk_level": "CRITICAL",
       "suggested_weight_cap_pct": 0.0,
       "flow_score": 50,
-      "trend_state": "MA_DATA_UNAVAILABLE",
+      "trend_state": "BASE_LINE_RECOVERY",
       "anomaly_tags": [
         "EXTREME_GAP",
         "TURNAROUND_CHECK",
@@ -106,15 +106,15 @@
       "risk_score": 32,
       "risk_level": "LOW",
       "suggested_weight_cap_pct": 10.0,
-      "flow_score": 50,
-      "trend_state": "MA_DATA_UNAVAILABLE",
+      "flow_score": 60,
+      "trend_state": "ALIGNED_UP",
       "anomaly_tags": [],
       "primary_reason": "이상치 없음 + 1층 저평가(+2.1%) — 매크로 비중 축소(REDUCE) 기준 50% 축소 분할 검토"
     }
   ],
   "trend_candidates_status": {
     "status": "CANDIDATES_FOUND",
-    "status_message": "역배열→정배열·기준선·60일선 조건 충족 후보 11종목 탐지 (이동평균 미확보 2종목 제외)",
+    "status_message": "역배열→정배열·기준선·60일선 조건 충족 후보 11종목 탐지 (이동평균 미확보 0종목 제외)",
     "total_candidates": 11
   },
   "top_trend_candidates": [

@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-risk-agent/1.0",
-  "generated_at": "2026-12-25 09:12 KST",
+  "generated_at": "2026-12-25 09:33 KST",
   "market_close_date": "2026-12-24",
   "macro_brake": {
     "signal": "REDUCE",
@@ -84,7 +84,7 @@
       ],
       "flow_score": 50,
       "flow_grade": "NO_DRIVER_FLOW",
-      "trend_alignment_state": "MA_DATA_UNAVAILABLE",
+      "trend_alignment_state": "BASE_LINE_RECOVERY",
       "risk_score": 99,
       "risk_level": "CRITICAL",
       "action_code": "HOLD_OFF",
@@ -158,9 +158,9 @@
       "tier1_upside_pct": 2.1,
       "tier2_3y_explosive": 80440,
       "anomaly_tags": [],
-      "flow_score": 50,
+      "flow_score": 60,
       "flow_grade": "NO_DRIVER_FLOW",
-      "trend_alignment_state": "MA_DATA_UNAVAILABLE",
+      "trend_alignment_state": "ALIGNED_UP",
       "risk_score": 32,
       "risk_level": "LOW",
       "action_code": "STAGED_REVIEW",

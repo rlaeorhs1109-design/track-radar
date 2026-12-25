@@ -22,6 +22,8 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT_DIR, "data")
 UNIVERSE_INDEX_PATH = os.path.join(DATA_DIR, "krx_universe_index.json")
 CONSENSUS_CACHE_PATH = os.path.join(DATA_DIR, "consensus_cache.json")
+MA_SNAPSHOTS_PATH = os.path.join(DATA_DIR, "ma_snapshots.json")
+DEFAULT_MA_TICKERS = ["440110", "353200", "003670", "347700"]
 
 HEADERS = {
     "User-Agent": (
@@ -169,9 +171,184 @@ def fetch_single_close_price(ticker: str) -> dict | None:
     return None
 
 
+def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 4) -> dict | None:
+    """
+    네이버 모바일 일봉 API에서 최근 최대 ~240거래일 종가·거래량을 수집해
+    20일/60일 이동평균(ma20_price, ma60_price), 52주 신고가, 60일 수익률, 20일 거래량 비율 산출.
+    """
+    tk = str(ticker or "").strip().zfill(6)
+    if len(tk) != 6 or not tk.isdigit():
+        return None
+
+    by_date: dict[str, tuple[float, float]] = {}
+    for page in range(1, max_pages + 1):
+        url = f"https://m.stock.naver.com/api/stock/{tk}/price?pageSize=60&page={page}"
+        arr = _http_get_json(url, timeout=12, retries=3)
+        if not isinstance(arr, list) or not arr:
+            break
+        for row in arr:
+            if not isinstance(row, dict):
+                continue
+            dt = _extract_trade_date(row.get("localTradedAt") or "")
+            cl = _to_float(row.get("closePrice"), float("nan"))
+            vol = _to_float(row.get("accumulatedTradingVolume"), 0.0)
+            if dt and not math.isnan(cl) and cl > 0:
+                by_date[dt] = (cl, 0.0 if math.isnan(vol) else vol)
+        if len(arr) < 60:
+            break
+
+    if not by_date:
+        return None
+
+    # 날짜 오름차순 정렬
+    ordered_dates = sorted(by_date.keys())
+    closes = [by_date[d][0] for d in ordered_dates]
+    vols = [by_date[d][1] for d in ordered_dates]
+    latest_date = ordered_dates[-1]
+    latest_close = closes[-1]
+
+    if len(closes) < 20:
+        return {
+            "ticker": tk,
+            "close_price": int(round(latest_close)),
+            "ma20_price": None,
+            "ma60_price": None,
+            "high_52w": int(round(max(closes))),
+            "disparity_20d_pct": None,
+            "disparity_60d_pct": None,
+            "ret_60d_pct": None,
+            "volume_ratio_20d": None,
+            "turnover_surge_flag": False,
+            "candles_count": len(closes),
+            "ma_as_of": latest_date,
+            "ma_status": "MA_DATA_UNAVAILABLE",
+            "stale_fallback": True,
+            "fallback_reason": f"거래일수 부족({len(closes)}일 < 20일)",
+        }
+
+    ma20 = sum(closes[-20:]) / 20.0
+    ma60 = (sum(closes[-60:]) / 60.0) if len(closes) >= 60 else None
+    high_52w = max(closes[-240:])
+    disp20 = round(((latest_close / ma20) - 1.0) * 100.0, 1) if ma20 > 0 else None
+    disp60 = round(((latest_close / ma60) - 1.0) * 100.0, 1) if (ma60 and ma60 > 0) else None
+    ret60 = round(((latest_close / closes[-60]) - 1.0) * 100.0, 2) if (len(closes) >= 60 and closes[-60] > 0) else None
+
+    avg_vol20 = sum(vols[-20:]) / 20.0
+    vol_ratio20 = round(vols[-1] / avg_vol20, 2) if avg_vol20 > 0 else None
+    surge_flag = bool(vol_ratio20 is not None and vol_ratio20 >= 1.8)
+
+    ma_ok = ma20 is not None and ma60 is not None
+    return {
+        "ticker": tk,
+        "close_price": int(round(latest_close)),
+        "ma20_price": int(round(ma20)),
+        "ma60_price": int(round(ma60)) if ma60 is not None else None,
+        "high_52w": int(round(high_52w)),
+        "disparity_20d_pct": disp20,
+        "disparity_60d_pct": disp60,
+        "ret_60d_pct": ret60,
+        "volume_ratio_20d": vol_ratio20,
+        "turnover_surge_flag": surge_flag,
+        "candles_count": len(closes),
+        "ma_as_of": latest_date,
+        "ma_status": "OK" if ma_ok else "MA_DATA_UNAVAILABLE",
+        "stale_fallback": not ma_ok,
+        "fallback_reason": "" if ma_ok else f"60일 이동평균 산출 거래일수 부족({len(closes)}일 < 60일)",
+    }
+
+
+def update_ma_snapshots(
+    tickers: list[str] | None = None,
+    ma_path: str = MA_SNAPSHOTS_PATH,
+) -> dict:
+    """
+    보유·관심 종목(파두 440110, 스피어 347700 포함)의 일봉 20MA/60MA 스냅샷을
+    data/ma_snapshots.json에 갱신. 실패 시 직전 스냅샷 보존 + 사유·기준일 명시.
+    """
+    now_kst = _now_kst_str()
+    prev_doc = {}
+    if os.path.exists(ma_path):
+        try:
+            with open(ma_path, "r", encoding="utf-8") as f:
+                prev_doc = json.load(f)
+        except Exception:
+            prev_doc = {}
+    prev_map = prev_doc.get("tickers") if isinstance(prev_doc.get("tickers"), dict) else {}
+
+    target_list: list[str] = []
+    for tk in (tickers or DEFAULT_MA_TICKERS):
+        ptk = str(tk or "").strip().zfill(6)
+        if len(ptk) == 6 and ptk.isdigit() and ptk not in target_list:
+            target_list.append(ptk)
+    for ptk in prev_map.keys():
+        if ptk not in target_list:
+            target_list.append(ptk)
+
+    out_tickers: dict[str, dict] = {}
+    stats = {"total": len(target_list), "live_ok": 0, "fallback_preserved": 0, "unavailable": 0}
+    dates_seen: list[str] = []
+
+    for tk in target_list:
+        prev_rec = prev_map.get(tk) if isinstance(prev_map.get(tk), dict) else None
+        live = fetch_daily_ma_snapshot(tk)
+        if live and live.get("ma_status") == "OK":
+            live["updated_at"] = now_kst
+            out_tickers[tk] = live
+            stats["live_ok"] += 1
+            if live.get("ma_as_of"):
+                dates_seen.append(live["ma_as_of"])
+        elif prev_rec and prev_rec.get("ma20_price") and prev_rec.get("ma60_price"):
+            preserved = dict(prev_rec)
+            preserved["stale_fallback"] = True
+            preserved["fallback_reason"] = (
+                (live or {}).get("fallback_reason")
+                or "외부 일봉 시세 조회 실패 — 직전 20MA/60MA 스냅샷 보존"
+            )
+            preserved["updated_at"] = now_kst
+            out_tickers[tk] = preserved
+            stats["fallback_preserved"] += 1
+            if preserved.get("ma_as_of"):
+                dates_seen.append(preserved["ma_as_of"])
+        else:
+            fallback_date = (live or {}).get("ma_as_of") or (prev_rec or {}).get("ma_as_of") or datetime.now(KST).strftime("%Y-%m-%d")
+            out_tickers[tk] = {
+                "ticker": tk,
+                "close_price": (live or {}).get("close_price") or (prev_rec or {}).get("close_price") or 0,
+                "ma20_price": (live or {}).get("ma20_price"),
+                "ma60_price": None,
+                "high_52w": (live or {}).get("high_52w"),
+                "disparity_20d_pct": (live or {}).get("disparity_20d_pct"),
+                "disparity_60d_pct": None,
+                "ret_60d_pct": None,
+                "volume_ratio_20d": (live or {}).get("volume_ratio_20d"),
+                "turnover_surge_flag": False,
+                "candles_count": (live or {}).get("candles_count") or 0,
+                "ma_as_of": fallback_date,
+                "ma_status": "MA_DATA_UNAVAILABLE",
+                "stale_fallback": True,
+                "fallback_reason": (live or {}).get("fallback_reason") or "외부 일봉 시세 조회 실패 및 직전 스냅샷 없음",
+                "updated_at": now_kst,
+            }
+            stats["unavailable"] += 1
+
+    latest_as_of = max(dates_seen) if dates_seen else datetime.now(KST).strftime("%Y-%m-%d")
+    payload = {
+        "schema_version": "track-radar-ma-snapshots/1.0",
+        "updated_at": now_kst,
+        "ma_as_of": latest_as_of,
+        "source": "naver-mobile-daily-price",
+        "stats": stats,
+        "tickers": out_tickers,
+    }
+    _write_json_atomic(ma_path, payload)
+    return {"ma_as_of": latest_as_of, "path": ma_path, "stats": stats, "tickers": out_tickers}
+
+
 def update_close_prices(
     universe_path: str = UNIVERSE_INDEX_PATH,
     consensus_path: str = CONSENSUS_CACHE_PATH,
+    ma_path: str = MA_SNAPSHOTS_PATH,
+    ma_tickers: list[str] | None = None,
 ) -> dict:
     now_kst = _now_kst_str()
     bulk_map, market_close_date = fetch_bulk_close_prices(max_pages=50)
@@ -281,15 +458,48 @@ def update_close_prices(
             }
             _write_json_atomic(consensus_path, cns_doc)
 
+    # 3) data/ma_snapshots.json (파두 440110, 스피어 347700 등 보유·관심 종목 20MA/60MA 스냅샷 갱신)
+    ma_res = update_ma_snapshots(tickers=ma_tickers or DEFAULT_MA_TICKERS, ma_path=ma_path)
+
     return {
         "market_close_date": market_close_date,
         "price_as_of": price_as_of,
         "bulk_fetched_count": len(bulk_map),
         "krx_universe_index": uni_stats,
         "consensus_cache": cns_stats,
+        "ma_snapshots": {"ma_as_of": ma_res["ma_as_of"], "stats": ma_res["stats"]},
     }
 
 
 if __name__ == "__main__":
-    summary = update_close_prices()
-    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    import sys
+
+    if "--ma-only" in sys.argv[1:]:
+        extra_tks = [a for a in sys.argv[1:] if a != "--ma-only"]
+        res = update_ma_snapshots(tickers=extra_tks or DEFAULT_MA_TICKERS)
+        print(
+            json.dumps(
+                {
+                    "ma_as_of": res["ma_as_of"],
+                    "stats": res["stats"],
+                    "tickers": {
+                        k: {
+                            "close_price": v.get("close_price"),
+                            "ma20_price": v.get("ma20_price"),
+                            "ma60_price": v.get("ma60_price"),
+                            "disparity_20d_pct": v.get("disparity_20d_pct"),
+                            "disparity_60d_pct": v.get("disparity_60d_pct"),
+                            "volume_ratio_20d": v.get("volume_ratio_20d"),
+                            "ma_as_of": v.get("ma_as_of"),
+                            "ma_status": v.get("ma_status"),
+                        }
+                        for k, v in res["tickers"].items()
+                    },
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+    else:
+        summary = update_close_prices()
+        print(json.dumps(summary, ensure_ascii=False, indent=2))

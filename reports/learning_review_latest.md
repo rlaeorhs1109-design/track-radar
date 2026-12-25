@@ -1,5 +1,5 @@
 # 추적 레이더 학습·복기 리포트 (2026-12-24 기준)
-- 생성 시각: `2026-12-25 09:12 KST` · 가드레일: **`PROPOSAL_ONLY`** (가중치·필터 자동 변경 및 자동 주문 금지)
+- 생성 시각: `2026-12-25 09:33 KST` · 가드레일: **`PROPOSAL_ONLY`** (가중치·필터 자동 변경 및 자동 주문 금지)
 
 ## 1. 예측 원장 누적 현황 (`reports/prediction_ledger.jsonl`)
 - 총 누적 레코드: **4건** (신규 추가 `0` · 갱신 `4` · 고유 기준일 `1일` · 고유 종목 `4종목`)
@@ -14,12 +14,9 @@
 1. **[HIGH] 1층 저평가·과대괴리 가드레일 (제안만)** (`PROP-EXTREME-GAP-CAP`)
    - 관측: 보유·관심 종목 중 2건(파두, 포스코퓨처엠)에서 1층 괴리율 -60% 이하 극단 하향 발생
    - 제안: 일시적 실적 저점(저ROE/적자) 종목은 1층 모델에서 순자산(BPS·PBR) 하한 앵커 비중 확대 또는 27E/28E 컨센서스 보완 여부를 수동 검토할 것을 제안
-2. **[MEDIUM] Flow Agent 이동평균·수급 커버리지 (제안만)** (`PROP-MA-COVERAGE`)
-   - 관측: 파두, 스피어의 20일/60일 이동평균 및 드라이버 수급 스냅샷 미확보
-   - 제안: 포트폴리오 종목을 일간 스냅샷(data/valuation_data.json) 수집 대상에 포함하면 역배열→정배열 추세 판정 및 FLOW_DIVERGENCE 학습 정확도가 향상됨
-3. **[HIGH] 포트폴리오 비중·매크로 가중치 (제안만)** (`PROP-MACRO-CONCENTRATION`)
+2. **[HIGH] 포트폴리오 비중·매크로 가중치 (제안만)** (`PROP-MACRO-CONCENTRATION`)
    - 관측: 매크로 REDUCE(비중 축소) 구간에서 편중도 HIGH (반도체(2/4, 50%))
    - 제안: REDUCE/BLOCK 구간 신규 분할 진입 시 단일 섹터 합산 상한 35% 이내 제한 및 이상치 태그 보유 종목의 신규 매수 배제 규칙 유지 제안
-4. **[MEDIUM] 사후 오차 피드백 루프 (제안만)** (`PROP-EXPOST-ERROR-TAGS`)
+3. **[MEDIUM] 사후 오차 피드백 루프 (제안만)** (`PROP-EXPOST-ERROR-TAGS`)
    - 관측: [테스트 스냅샷 검증] 집계된 오차 태그: EXTREME_GAP_MISS(2건), TURNAROUND_LAG(2건), MACRO_REDUCE_HOLD(1건)
    - 제안: 실측 30일·90일 원장이 최소 20건 이상 누적된 시점에 EXTREME_GAP_MISS·FLOW_DIVERGENCE 빈도가 높은 섹터의 목표PER·수급 가중치 보정안을 재산출할 것을 제안

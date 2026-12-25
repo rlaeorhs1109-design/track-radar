@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-flow-agent/1.0",
-  "generated_at": "2026-12-25 09:12 KST",
+  "generated_at": "2026-12-25 09:33 KST",
   "source_driver_updated_at": "2026-12-25 00:11 KST",
   "source_valuation_close_date": "2026-12-24",
   "macro_liquidity": {
@@ -101,21 +101,26 @@
       "driver_strength": null,
       "foreign_flow_dir": "UNAVAILABLE",
       "inst_flow_dir": "UNAVAILABLE",
-      "flow_summary": "드라이버 매핑 없음 (개별 수급 데이터 대기)",
+      "flow_summary": "드라이버 매핑 없음 (개별 수급·거래량 스냅샷 기준)",
       "flow_score": 50,
       "flow_grade": "NO_DRIVER_FLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": 0.83,
       "turnover_surge_flag": false,
       "technical": {
-        "ma20_price": null,
-        "ma60_price": null,
-        "high_52w": null,
-        "disparity_20d_pct": null,
-        "disparity_60d_pct": null,
-        "ret_60d_pct": null,
-        "trend_alignment_state": "MA_DATA_UNAVAILABLE",
+        "ma20_price": 32778,
+        "ma60_price": 43918,
+        "high_52w": 128300,
+        "disparity_20d_pct": 4.6,
+        "disparity_60d_pct": -21.9,
+        "ret_60d_pct": -58.37,
+        "ma_source": "ma_snapshots",
+        "ma_as_of": "2026-12-24",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
+        "trend_alignment_state": "BASE_LINE_RECOVERY",
         "trend_candidate_flag": false,
-        "trend_note": "20일/60일 이동평균 스냅샷 미확보 (일봉 수집 대기)"
+        "trend_note": "기준선(20일) 회복(+4.6%) · 60일선 하회(-21.9%)"
       }
     },
     {
@@ -131,7 +136,8 @@
       "flow_summary": "외인 순매도 · 기관 순매수 (5일 평균 -5.8%)",
       "flow_score": 38,
       "flow_grade": "WEAK_OUTFLOW",
-      "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_signal": "DRY",
+      "volume_ratio_20d": 0.35,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 83565,
@@ -140,6 +146,10 @@
         "disparity_20d_pct": -5.3,
         "disparity_60d_pct": -22.8,
         "ret_60d_pct": -40.21,
+        "ma_source": "ma_snapshots",
+        "ma_as_of": "2026-12-24",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -5.3% · 60일선 -22.8%)"
@@ -159,6 +169,7 @@
       "flow_score": 15,
       "flow_grade": "WEAK_OUTFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": 1.13,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 181540,
@@ -167,6 +178,10 @@
         "disparity_20d_pct": -7.1,
         "disparity_60d_pct": -3.6,
         "ret_60d_pct": -5.97,
+        "ma_source": "ma_snapshots",
+        "ma_as_of": "2026-12-24",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -7.1% · 60일선 -3.6%)"
@@ -182,30 +197,35 @@
       "driver_strength": null,
       "foreign_flow_dir": "UNAVAILABLE",
       "inst_flow_dir": "UNAVAILABLE",
-      "flow_summary": "드라이버 매핑 없음 (개별 수급 데이터 대기)",
-      "flow_score": 50,
+      "flow_summary": "드라이버 매핑 없음 (개별 수급·거래량 스냅샷 기준)",
+      "flow_score": 60,
       "flow_grade": "NO_DRIVER_FLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": 0.92,
       "turnover_surge_flag": false,
       "technical": {
-        "ma20_price": null,
-        "ma60_price": null,
-        "high_52w": null,
-        "disparity_20d_pct": null,
-        "disparity_60d_pct": null,
-        "ret_60d_pct": null,
-        "trend_alignment_state": "MA_DATA_UNAVAILABLE",
+        "ma20_price": 25298,
+        "ma60_price": 21469,
+        "high_52w": 53100,
+        "disparity_20d_pct": 6.9,
+        "disparity_60d_pct": 26.0,
+        "ret_60d_pct": 23.23,
+        "ma_source": "ma_snapshots",
+        "ma_as_of": "2026-12-24",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
+        "trend_alignment_state": "ALIGNED_UP",
         "trend_candidate_flag": false,
-        "trend_note": "20일/60일 이동평균 스냅샷 미확보 (일봉 수집 대기)"
+        "trend_note": "정배열 진행(20일선 +6.9% · 60일선 +26.0%)"
       }
     }
   ],
   "trend_reversal_summary": {
     "criteria": "역배열→정배열 전환 / 기준선(20일선) 회복 / 60일선 지지·초기 돌파",
     "status": "CANDIDATES_FOUND",
-    "status_message": "역배열→정배열·기준선·60일선 조건 충족 후보 11종목 탐지 (이동평균 미확보 2종목 제외)",
+    "status_message": "역배열→정배열·기준선·60일선 조건 충족 후보 11종목 탐지 (이동평균 미확보 0종목 제외)",
     "scanned_count": 28,
-    "ma_unavailable_count": 2,
+    "ma_unavailable_count": 0,
     "candidate_count": 11,
     "candidates": [
       {
@@ -375,21 +395,26 @@
       "driver_strength": null,
       "foreign_flow_dir": "UNAVAILABLE",
       "inst_flow_dir": "UNAVAILABLE",
-      "flow_summary": "드라이버 매핑 없음 (개별 수급 데이터 대기)",
+      "flow_summary": "드라이버 매핑 없음 (개별 수급·거래량 스냅샷 기준)",
       "flow_score": 50,
       "flow_grade": "NO_DRIVER_FLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": 0.83,
       "turnover_surge_flag": false,
       "technical": {
-        "ma20_price": null,
-        "ma60_price": null,
-        "high_52w": null,
-        "disparity_20d_pct": null,
-        "disparity_60d_pct": null,
-        "ret_60d_pct": null,
-        "trend_alignment_state": "MA_DATA_UNAVAILABLE",
+        "ma20_price": 32778,
+        "ma60_price": 43918,
+        "high_52w": 128300,
+        "disparity_20d_pct": 4.6,
+        "disparity_60d_pct": -21.9,
+        "ret_60d_pct": -58.37,
+        "ma_source": "ma_snapshots",
+        "ma_as_of": "2026-12-24",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
+        "trend_alignment_state": "BASE_LINE_RECOVERY",
         "trend_candidate_flag": false,
-        "trend_note": "20일/60일 이동평균 스냅샷 미확보 (일봉 수집 대기)"
+        "trend_note": "기준선(20일) 회복(+4.6%) · 60일선 하회(-21.9%)"
       }
     },
     {
@@ -405,7 +430,8 @@
       "flow_summary": "외인 순매도 · 기관 순매수 (5일 평균 -5.8%)",
       "flow_score": 38,
       "flow_grade": "WEAK_OUTFLOW",
-      "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_signal": "DRY",
+      "volume_ratio_20d": 0.35,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 83565,
@@ -414,6 +440,10 @@
         "disparity_20d_pct": -5.3,
         "disparity_60d_pct": -22.8,
         "ret_60d_pct": -40.21,
+        "ma_source": "ma_snapshots",
+        "ma_as_of": "2026-12-24",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -5.3% · 60일선 -22.8%)"
@@ -433,6 +463,7 @@
       "flow_score": 15,
       "flow_grade": "WEAK_OUTFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": 1.13,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 181540,
@@ -441,6 +472,10 @@
         "disparity_20d_pct": -7.1,
         "disparity_60d_pct": -3.6,
         "ret_60d_pct": -5.97,
+        "ma_source": "ma_snapshots",
+        "ma_as_of": "2026-12-24",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -7.1% · 60일선 -3.6%)"
@@ -456,21 +491,26 @@
       "driver_strength": null,
       "foreign_flow_dir": "UNAVAILABLE",
       "inst_flow_dir": "UNAVAILABLE",
-      "flow_summary": "드라이버 매핑 없음 (개별 수급 데이터 대기)",
-      "flow_score": 50,
+      "flow_summary": "드라이버 매핑 없음 (개별 수급·거래량 스냅샷 기준)",
+      "flow_score": 60,
       "flow_grade": "NO_DRIVER_FLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": 0.92,
       "turnover_surge_flag": false,
       "technical": {
-        "ma20_price": null,
-        "ma60_price": null,
-        "high_52w": null,
-        "disparity_20d_pct": null,
-        "disparity_60d_pct": null,
-        "ret_60d_pct": null,
-        "trend_alignment_state": "MA_DATA_UNAVAILABLE",
+        "ma20_price": 25298,
+        "ma60_price": 21469,
+        "high_52w": 53100,
+        "disparity_20d_pct": 6.9,
+        "disparity_60d_pct": 26.0,
+        "ret_60d_pct": 23.23,
+        "ma_source": "ma_snapshots",
+        "ma_as_of": "2026-12-24",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
+        "trend_alignment_state": "ALIGNED_UP",
         "trend_candidate_flag": false,
-        "trend_note": "20일/60일 이동평균 스냅샷 미확보 (일봉 수집 대기)"
+        "trend_note": "정배열 진행(20일선 +6.9% · 60일선 +26.0%)"
       }
     },
     {
@@ -487,6 +527,7 @@
       "flow_score": 38,
       "flow_grade": "WEAK_OUTFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 1222100,
@@ -495,6 +536,10 @@
         "disparity_20d_pct": -3.9,
         "disparity_60d_pct": -9.9,
         "ret_60d_pct": -34.1,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -3.9% · 60일선 -9.9%)"
@@ -514,6 +559,7 @@
       "flow_score": 38,
       "flow_grade": "WEAK_OUTFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 183990,
@@ -522,6 +568,10 @@
         "disparity_20d_pct": -0.0,
         "disparity_60d_pct": -11.1,
         "ret_60d_pct": -31.76,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -0.0% · 60일선 -11.1%)"
@@ -541,6 +591,7 @@
       "flow_score": 38,
       "flow_grade": "WEAK_OUTFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 170120,
@@ -549,6 +600,10 @@
         "disparity_20d_pct": -3.2,
         "disparity_60d_pct": -12.2,
         "ret_60d_pct": -36.2,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -3.2% · 60일선 -12.2%)"
@@ -568,6 +623,7 @@
       "flow_score": 38,
       "flow_grade": "WEAK_OUTFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 77090,
@@ -576,6 +632,10 @@
         "disparity_20d_pct": -4.3,
         "disparity_60d_pct": -14.5,
         "ret_60d_pct": -36.05,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -4.3% · 60일선 -14.5%)"
@@ -595,6 +655,7 @@
       "flow_score": 38,
       "flow_grade": "WEAK_OUTFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 53370,
@@ -603,6 +664,10 @@
         "disparity_20d_pct": -1.6,
         "disparity_60d_pct": -10.4,
         "ret_60d_pct": -28.77,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -1.6% · 60일선 -10.4%)"
@@ -622,6 +687,7 @@
       "flow_score": 75,
       "flow_grade": "STRONG_INFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 527925,
@@ -630,6 +696,10 @@
         "disparity_20d_pct": 4.4,
         "disparity_60d_pct": 12.2,
         "ret_60d_pct": -17.39,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "ALIGNED_UP",
         "trend_candidate_flag": false,
         "trend_note": "정배열 진행(20일선 +4.4% · 60일선 +12.2%)"
@@ -649,6 +719,7 @@
       "flow_score": 80,
       "flow_grade": "STRONG_INFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 2133550,
@@ -657,6 +728,10 @@
         "disparity_20d_pct": 2.8,
         "disparity_60d_pct": 8.3,
         "ret_60d_pct": -21.31,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "ALIGNED_UP_EARLY",
         "trend_candidate_flag": true,
         "trend_note": "정배열 초기(20일선 +2.8% · 60일선 +8.3%)"
@@ -676,6 +751,7 @@
       "flow_score": 80,
       "flow_grade": "STRONG_INFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 150360,
@@ -684,6 +760,10 @@
         "disparity_20d_pct": 3.6,
         "disparity_60d_pct": 3.6,
         "ret_60d_pct": -24.18,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSAL_TO_ALIGNED",
         "trend_candidate_flag": true,
         "trend_note": "역배열→정배열 전환 시도(기준선 회복 +3.6% · 60일선 +3.6%)"
@@ -703,6 +783,7 @@
       "flow_score": 80,
       "flow_grade": "STRONG_INFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 50155,
@@ -711,6 +792,10 @@
         "disparity_20d_pct": 9.7,
         "disparity_60d_pct": 0.4,
         "ret_60d_pct": -32.84,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSAL_TO_ALIGNED",
         "trend_candidate_flag": true,
         "trend_note": "역배열→정배열 전환 시도(기준선 회복 +9.7% · 60일선 +0.4%)"
@@ -730,6 +815,7 @@
       "flow_score": 60,
       "flow_grade": "MIXED",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 699250,
@@ -738,6 +824,10 @@
         "disparity_20d_pct": 5.1,
         "disparity_60d_pct": -0.8,
         "ret_60d_pct": -27.16,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSAL_TO_ALIGNED",
         "trend_candidate_flag": true,
         "trend_note": "역배열→정배열 전환 시도(기준선 회복 +5.1% · 60일선 -0.8%)"
@@ -757,6 +847,7 @@
       "flow_score": 55,
       "flow_grade": "MIXED",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 69520,
@@ -765,6 +856,10 @@
         "disparity_20d_pct": 5.0,
         "disparity_60d_pct": -6.4,
         "ret_60d_pct": -35.51,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "BASE_LINE_RECOVERY",
         "trend_candidate_flag": false,
         "trend_note": "기준선(20일) 회복(+5.0%) · 60일선 하회(-6.4%)"
@@ -784,6 +879,7 @@
       "flow_score": 55,
       "flow_grade": "MIXED",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 428275,
@@ -792,6 +888,10 @@
         "disparity_20d_pct": 0.3,
         "disparity_60d_pct": -5.3,
         "ret_60d_pct": -37.02,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "BASE_LINE_RECOVERY",
         "trend_candidate_flag": false,
         "trend_note": "기준선(20일) 회복(+0.3%) · 60일선 하회(-5.3%)"
@@ -811,6 +911,7 @@
       "flow_score": 60,
       "flow_grade": "MIXED",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 105190,
@@ -819,6 +920,10 @@
         "disparity_20d_pct": 3.0,
         "disparity_60d_pct": 1.8,
         "ret_60d_pct": -14.52,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSAL_TO_ALIGNED",
         "trend_candidate_flag": true,
         "trend_note": "역배열→정배열 전환 시도(기준선 회복 +3.0% · 60일선 +1.8%)"
@@ -838,6 +943,7 @@
       "flow_score": 59,
       "flow_grade": "MIXED",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 145380,
@@ -846,6 +952,10 @@
         "disparity_20d_pct": -1.2,
         "disparity_60d_pct": -6.1,
         "ret_60d_pct": -15.37,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -1.2% · 60일선 -6.1%)"
@@ -865,6 +975,7 @@
       "flow_score": 64,
       "flow_grade": "MIXED",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 281800,
@@ -873,6 +984,10 @@
         "disparity_20d_pct": 15.7,
         "disparity_60d_pct": 12.8,
         "ret_60d_pct": -6.05,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSAL_TO_ALIGNED",
         "trend_candidate_flag": true,
         "trend_note": "역배열→정배열 전환 시도(기준선 회복 +15.7% · 60일선 +12.8%)"
@@ -892,6 +1007,7 @@
       "flow_score": 64,
       "flow_grade": "MIXED",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 99975,
@@ -900,6 +1016,10 @@
         "disparity_20d_pct": 11.9,
         "disparity_60d_pct": 10.5,
         "ret_60d_pct": -1.5,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSAL_TO_ALIGNED",
         "trend_candidate_flag": true,
         "trend_note": "역배열→정배열 전환 시도(기준선 회복 +11.9% · 60일선 +10.5%)"
@@ -919,6 +1039,7 @@
       "flow_score": 59,
       "flow_grade": "MIXED",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 86215,
@@ -927,6 +1048,10 @@
         "disparity_20d_pct": -0.4,
         "disparity_60d_pct": -4.0,
         "ret_60d_pct": -19.34,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -0.4% · 60일선 -4.0%)"
@@ -946,6 +1071,7 @@
       "flow_score": 59,
       "flow_grade": "MIXED",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 116750,
@@ -954,6 +1080,10 @@
         "disparity_20d_pct": -2.4,
         "disparity_60d_pct": -5.2,
         "ret_60d_pct": -12.85,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -2.4% · 60일선 -5.2%)"
@@ -973,6 +1103,7 @@
       "flow_score": 77,
       "flow_grade": "STRONG_INFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 1385700,
@@ -981,6 +1112,10 @@
         "disparity_20d_pct": 2.9,
         "disparity_60d_pct": 3.5,
         "ret_60d_pct": 2.3,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "ALIGNED_UP_EARLY",
         "trend_candidate_flag": true,
         "trend_note": "정배열 초기(20일선 +2.9% · 60일선 +3.5%)"
@@ -1000,6 +1135,7 @@
       "flow_score": 72,
       "flow_grade": "STRONG_INFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 182635,
@@ -1008,6 +1144,10 @@
         "disparity_20d_pct": -3.3,
         "disparity_60d_pct": -11.8,
         "ret_60d_pct": -30.88,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -3.3% · 60일선 -11.8%)"
@@ -1027,6 +1167,7 @@
       "flow_score": 72,
       "flow_grade": "STRONG_INFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 217375,
@@ -1035,6 +1176,10 @@
         "disparity_20d_pct": -2.5,
         "disparity_60d_pct": 4.0,
         "ret_60d_pct": 19.24,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "PULLBACK_ON_MA60",
         "trend_candidate_flag": true,
         "trend_note": "60일선 지지 눌림목(20일선 -2.5% · 60일선 +4.0%)"
@@ -1054,6 +1199,7 @@
       "flow_score": 72,
       "flow_grade": "STRONG_INFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 159785,
@@ -1062,6 +1208,10 @@
         "disparity_20d_pct": -0.6,
         "disparity_60d_pct": -7.2,
         "ret_60d_pct": -17.93,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSE_ALIGNED",
         "trend_candidate_flag": false,
         "trend_note": "역배열 구간(20일선 -0.6% · 60일선 -7.2%)"
@@ -1081,6 +1231,7 @@
       "flow_score": 20,
       "flow_grade": "WEAK_OUTFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 335000,
@@ -1089,6 +1240,10 @@
         "disparity_20d_pct": 0.9,
         "disparity_60d_pct": -3.3,
         "ret_60d_pct": -4.92,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSAL_TO_ALIGNED",
         "trend_candidate_flag": true,
         "trend_note": "역배열→정배열 전환 시도(기준선 회복 +0.9% · 60일선 -3.3%)"
@@ -1108,6 +1263,7 @@
       "flow_score": 20,
       "flow_grade": "WEAK_OUTFLOW",
       "volume_signal": "NORMAL_OR_UNAVAILABLE",
+      "volume_ratio_20d": null,
       "turnover_surge_flag": false,
       "technical": {
         "ma20_price": 273175,
@@ -1116,6 +1272,10 @@
         "disparity_20d_pct": 2.1,
         "disparity_60d_pct": 0.3,
         "ret_60d_pct": -8.97,
+        "ma_source": "valuation_data",
+        "ma_as_of": "2026-12-25",
+        "ma_stale_fallback": false,
+        "ma_fallback_reason": "",
         "trend_alignment_state": "REVERSAL_TO_ALIGNED",
         "trend_candidate_flag": true,
         "trend_note": "역배열→정배열 전환 시도(기준선 회복 +2.1% · 60일선 +0.3%)"
