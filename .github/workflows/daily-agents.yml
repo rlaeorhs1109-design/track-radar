@@ -1,0 +1,90 @@
+name: Daily Track Radar Agent Pipeline
+
+on:
+  schedule:
+    # 평일(월~금) 한국시간(KST) 오후 4시 55분 자동 실행 (UTC 07:55, 장마감 15:30 및 daily-radar 16:40 이후)
+    - cron: '55 7 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry-run 모드 (종가 네트워크 갱신·텔레그램 발송 생략, 로컬 스냅샷 검증)'
+        required: false
+        default: false
+        type: boolean
+      target_ticker:
+        description: '추가 진단 종목코드 (선택, 예: 005930 또는 347700,277810)'
+        required: false
+        default: ''
+        type: string
+      send_telegram:
+        description: '텔레그램 일간 브리핑 발송 (시크릿 TELEGRAM_BOT_TOKEN/CHAT_ID 설정 시에만 동작)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-track-radar-agents
+  cancel-in-progress: false
+
+jobs:
+  run-daily-agents:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run 6-Stage Daily Agent Pipeline
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TARGET_TICKER: ${{ inputs.target_ticker }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          if [ -n "$TARGET_TICKER" ]; then
+            ARGS="$ARGS --target-ticker $TARGET_TICKER"
+          fi
+          # 텔레그램 발송은 시크릿이 모두 존재하고 (수동 실행 send_telegram=true 또는 스케줄 실행) dry_run이 아닐 때만 활성화
+          if [ "${{ inputs.dry_run }}" != "true" ] && [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.send_telegram }}" = "true" ]; then
+              ARGS="$ARGS --send-telegram"
+            fi
+          fi
+          python scripts/run_daily_agents.py $ARGS
+
+      - name: Verify generated pipeline reports
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          run_log = json.loads(Path("reports/pipeline_last_run.json").read_text(encoding="utf-8"))
+          assert run_log.get("overall_status") in ("SUCCESS", "PARTIAL_FALLBACK"), f"Unexpected status: {run_log.get('overall_status')}"
+          assert Path("reports/daily_briefing_latest.md").exists(), "daily_briefing_latest.md missing"
+          assert Path("reports/daily_briefing_latest.json").exists(), "daily_briefing_latest.json missing"
+          assert Path("reports/prediction_ledger.jsonl").exists(), "prediction_ledger.jsonl missing"
+          assert Path("reports/learning_agent_latest.json").exists(), "learning_agent_latest.json missing"
+          print(f"✅ Agent pipeline verified: status={run_log['overall_status']}, ledger={run_log['ledger_summary']['total_records']}")
+          PY
+
+      - name: Commit and push updated reports and price data only
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "Track Radar Agent Bot"
+          git add reports/ data/krx_universe_index.json data/consensus_cache.json
+          if git diff --staged --quiet; then
+            echo "변경된 에이전트 리포트·종가 데이터가 없어 커밋을 건너뜁니다."
+            exit 0
+          fi
+          git commit -m "🤖 Daily agents briefing & ledger update: $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST') [skip ci]"
+          git push
