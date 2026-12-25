@@ -1,0 +1,519 @@
+#!/usr/bin/env python3
+"""
+Phase 3: 독립 수급·유동성·추세 에이전트 (agents/flow_agent.py)
+- data/driver_signals.json, data/driver_map.json, data/valuation_data.json,
+  reports/valuation_agent_latest.json을 읽어 종목별 수급·유동성·거래량 시그널과
+  '역배열→정배열 · 기준선(20일선) · 60일선' 후보 요약을 JSON으로 산출
+- 결과 저장: reports/flow_agent_latest.json
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+from datetime import datetime, timedelta, timezone
+
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(ROOT_DIR, "data")
+REPORTS_DIR = os.path.join(ROOT_DIR, "reports")
+
+DRIVER_SIGNALS_PATH = os.path.join(DATA_DIR, "driver_signals.json")
+DRIVER_MAP_PATH = os.path.join(DATA_DIR, "driver_map.json")
+VALUATION_DATA_PATH = os.path.join(DATA_DIR, "valuation_data.json")
+VALUATION_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
+LOCAL_MARKET_DATA_PATH = os.path.join(DATA_DIR, "market_data.json")
+DEFAULT_OUTPUT_PATH = os.path.join(REPORTS_DIR, "flow_agent_latest.json")
+
+DEFAULT_PORTFOLIO_TICKERS = ["440110", "353200", "003670", "347700"]
+
+KST = timezone(timedelta(hours=9))
+
+
+def _now_kst_str() -> str:
+    return datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
+
+
+def _pad_ticker(raw: str) -> str:
+    s = str(raw or "").strip()
+    if not s:
+        return ""
+    return s.zfill(6) if s.isdigit() else s.upper()
+
+
+def _to_float(val, default=None):
+    if val is None or val == "":
+        return default
+    try:
+        v = float(val)
+        return default if math.isnan(v) or math.isinf(v) else v
+    except Exception:
+        return default
+
+
+def _load_json(path: str, default=None):
+    if not os.path.exists(path):
+        return default if default is not None else {}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default if default is not None else {}
+
+
+def _score_to_macro_signal(score: float | None, phase: str | None = None) -> str:
+    if score is not None:
+        if score >= 70:
+            return "ALLOW"
+        if score >= 50:
+            return "REDUCE"
+        return "BLOCK"
+    ph = str(phase or "").upper()
+    if ph == "BULL":
+        return "ALLOW"
+    if ph == "TRANSITION":
+        return "REDUCE"
+    return "BLOCK"
+
+
+def _derive_macro_liquidity(driver_signals_doc: dict, local_market_doc: dict) -> dict:
+    """
+    로컬 market_data.json 스냅샷이 있으면 우선 사용하고,
+    없으면 driver_signals.json의 드라이버 강도·외인/기관 유입 폭으로 유동성 상태를 안전 추정.
+    """
+    briefing = local_market_doc.get("briefing") if isinstance(local_market_doc, dict) else None
+    if isinstance(briefing, dict) and _to_float(briefing.get("score")) is not None:
+        score = round(float(briefing["score"]), 1)
+        phase = briefing.get("phase")
+        sig = _score_to_macro_signal(score, phase)
+        return {
+            "source": "local_market_data",
+            "trade_date": local_market_doc.get("latest_trade_date") or "",
+            "liquidity_score": score,
+            "phase": phase or "",
+            "macro_signal": sig,
+            "macro_label": {"ALLOW": "진입 허용", "REDUCE": "비중 축소", "BLOCK": "신규 매수 보류"}[sig],
+            "summary": briefing.get("verdict_title") or f"유동성 {score}점 기준 {sig}",
+        }
+
+    signals = driver_signals_doc.get("signals") if isinstance(driver_signals_doc, dict) else []
+    if not isinstance(signals, list) or not signals:
+        return {
+            "source": "fallback_default",
+            "trade_date": "",
+            "liquidity_score": 50.0,
+            "phase": "TRANSITION",
+            "macro_signal": "REDUCE",
+            "macro_label": "비중 축소",
+            "summary": "수급 스냅샷 부재 — 보수적 비중 축소(REDUCE) 폴백 적용",
+        }
+
+    strengths = [_to_float(s.get("strength"), 50.0) for s in signals]
+    avg_str = sum(strengths) / len(strengths)
+    f_in = sum(1 for s in signals if str(s.get("foreign_flow_dir") or "").upper() == "INFLOW")
+    i_in = sum(1 for s in signals if str(s.get("inst_flow_dir") or "").upper() == "INFLOW")
+    f_out = sum(1 for s in signals if str(s.get("foreign_flow_dir") or "").upper() == "OUTFLOW")
+
+    # 드라이버 평균 강도 + 외인/기관 유입 폭 기반 추정 유동성 점수(0~100)
+    breadth_adj = (f_in - f_out) * 3.0 + (i_in / max(1, len(signals))) * 8.0
+    derived_score = round(max(10.0, min(95.0, avg_str + breadth_adj)), 1)
+    sig = _score_to_macro_signal(derived_score)
+    return {
+        "source": "derived_from_driver_signals",
+        "trade_date": str(driver_signals_doc.get("updated_at") or "")[:10],
+        "liquidity_score": derived_score,
+        "phase": "BULL" if sig == "ALLOW" else ("TRANSITION" if sig == "REDUCE" else "BEAR"),
+        "macro_signal": sig,
+        "macro_label": {"ALLOW": "진입 허용", "REDUCE": "비중 축소", "BLOCK": "신규 매수 보류"}[sig],
+        "avg_driver_strength": round(avg_str, 1),
+        "foreign_inflow_drivers": f_in,
+        "inst_inflow_drivers": i_in,
+        "total_drivers": len(signals),
+        "summary": f"드라이버 {len(signals)}개 평균 강도 {avg_str:.1f}점 (외인 유입 {f_in} · 기관 유입 {i_in}) → {sig}",
+    }
+
+
+def _classify_trend_alignment(
+    price: float | None,
+    ma20: float | None,
+    ma60: float | None,
+    disp20: float | None,
+    disp60: float | None,
+) -> tuple[str, bool, str]:
+    """
+    역배열→정배열 · 기준선(20일선) · 60일선 추세 상태 분류.
+    반환: (alignment_state, is_reversal_or_breakout_candidate, note)
+    """
+    if price is None or price <= 0:
+        return "MA_DATA_UNAVAILABLE", False, "종가 데이터 미확보"
+
+    if ma20 is not None and ma20 > 0 and ma60 is not None and ma60 > 0:
+        d20 = round(((price / ma20) - 1.0) * 100.0, 1)
+        d60 = round(((price / ma60) - 1.0) * 100.0, 1)
+        if price >= ma20 and ma20 >= ma60:
+            if d60 <= 12.0:
+                return "ALIGNED_UP_EARLY", True, f"정배열 초기(20일선 {d20:+.1f}% · 60일선 {d60:+.1f}%)"
+            return "ALIGNED_UP", False, f"정배열 진행(20일선 {d20:+.1f}% · 60일선 {d60:+.1f}%)"
+        if price >= ma20 and ma20 < ma60:
+            if price >= ma60 or d60 >= -5.0:
+                return "REVERSAL_TO_ALIGNED", True, f"역배열→정배열 전환 시도(기준선 회복 {d20:+.1f}% · 60일선 {d60:+.1f}%)"
+            return "BASE_LINE_RECOVERY", False, f"기준선(20일) 회복({d20:+.1f}%) · 60일선 하회({d60:+.1f}%)"
+        if price >= ma60 and price < ma20:
+            return "PULLBACK_ON_MA60", True, f"60일선 지지 눌림목(20일선 {d20:+.1f}% · 60일선 {d60:+.1f}%)"
+        return "REVERSE_ALIGNED", False, f"역배열 구간(20일선 {d20:+.1f}% · 60일선 {d60:+.1f}%)"
+
+    # ma20/ma60 원시 가격이 없고 이격률만 있는 경우 (driver_signals.leader_top3/derivatives)
+    if disp20 is not None and disp60 is not None:
+        if disp20 >= 0 and disp60 >= 0:
+            if disp60 <= 12.0:
+                return "ALIGNED_UP_EARLY", True, f"기준선·60일선 상회(이격 20D {disp20:+.1f}% · 60D {disp60:+.1f}%)"
+            return "ALIGNED_UP", False, f"정배열 진행(이격 20D {disp20:+.1f}% · 60D {disp60:+.1f}%)"
+        if disp20 >= 0 and disp60 >= -5.0:
+            return "REVERSAL_TO_ALIGNED", True, f"역배열→정배열 전환 시도(20D {disp20:+.1f}% · 60D {disp60:+.1f}%)"
+        if disp20 >= -2.0 and disp60 < -5.0:
+            return "BASE_LINE_RECOVERY", False, f"기준선(20일) 근접({disp20:+.1f}%) · 60일선 하회({disp60:+.1f}%)"
+        return "REVERSE_ALIGNED", False, f"역배열 구간(20D {disp20:+.1f}% · 60D {disp60:+.1f}%)"
+
+    return "MA_DATA_UNAVAILABLE", False, "20일/60일 이동평균 스냅샷 미확보 (일봉 수집 대기)"
+
+
+def _compute_flow_score(
+    driver_sig: dict | None,
+    turnover_surge: bool,
+    volume_ratio_20d: float | None,
+    trend_state: str,
+) -> tuple[int, str]:
+    if not driver_sig:
+        base = 50
+        if turnover_surge:
+            base += 15
+        elif volume_ratio_20d and volume_ratio_20d >= 1.3:
+            base += 8
+        if trend_state in ("REVERSAL_TO_ALIGNED", "ALIGNED_UP_EARLY", "ALIGNED_UP"):
+            base += 10
+        elif trend_state == "REVERSE_ALIGNED":
+            base -= 10
+        score = max(10, min(95, int(round(base))))
+        return score, "NO_DRIVER_FLOW"
+
+    strength = _to_float(driver_sig.get("strength"), 50.0) or 50.0
+    f_dir = str(driver_sig.get("foreign_flow_dir") or "MIXED").upper()
+    i_dir = str(driver_sig.get("inst_flow_dir") or "MIXED").upper()
+    score = strength * 0.65
+    score += 18 if f_dir == "INFLOW" else (8 if f_dir == "MIXED" else 0)
+    score += 12 if i_dir == "INFLOW" else (6 if i_dir == "MIXED" else 0)
+    if turnover_surge:
+        score += 8
+    if trend_state in ("REVERSAL_TO_ALIGNED", "ALIGNED_UP_EARLY"):
+        score += 5
+    score_int = max(5, min(99, int(round(score))))
+    if score_int >= 72:
+        grade = "STRONG_INFLOW"
+    elif score_int >= 50:
+        grade = "MIXED"
+    else:
+        grade = "WEAK_OUTFLOW"
+    return score_int, grade
+
+
+def _build_lookup_tables():
+    drv_sig_doc = _load_json(DRIVER_SIGNALS_PATH, {})
+    drv_map_doc = _load_json(DRIVER_MAP_PATH, {})
+    val_data_doc = _load_json(VALUATION_DATA_PATH, {})
+    val_rep_doc = _load_json(VALUATION_REPORT_PATH, {})
+    mkt_doc = _load_json(LOCAL_MARKET_DATA_PATH, {})
+
+    sig_by_driver: dict[str, dict] = {}
+    for s in drv_sig_doc.get("signals") or []:
+        if isinstance(s, dict) and s.get("driver_id"):
+            sig_by_driver[s["driver_id"]] = s
+
+    # ticker -> driver mapping (driver_map.json 기준)
+    ticker_to_driver: dict[str, dict] = {}
+    for drv in drv_map_doc.get("drivers") or []:
+        if not isinstance(drv, dict):
+            continue
+        did = drv.get("driver_id", "")
+        for ld in drv.get("leaders") or []:
+            tk = _pad_ticker(ld.get("ticker", ""))
+            if tk:
+                ticker_to_driver[tk] = {
+                    "driver_id": did,
+                    "driver_name": drv.get("name", ""),
+                    "role_type": "LEADER",
+                    "role": ld.get("role", "대장주"),
+                }
+        for dv in drv.get("derivatives") or []:
+            tk = _pad_ticker(dv.get("ticker", ""))
+            if tk and tk not in ticker_to_driver:
+                ticker_to_driver[tk] = {
+                    "driver_id": did,
+                    "driver_name": drv.get("name", ""),
+                    "role_type": "DERIVATIVE",
+                    "role": dv.get("role", "파생주"),
+                }
+
+    # ticker -> leader_top3 / derivative snapshot metrics in driver_signals.json
+    drv_stock_snap: dict[str, dict] = {}
+    for ld in drv_sig_doc.get("leader_top3") or []:
+        if not isinstance(ld, dict):
+            continue
+        tk = _pad_ticker(ld.get("ticker", ""))
+        if tk:
+            drv_stock_snap[tk] = ld
+        for dv in ld.get("derivatives") or []:
+            dtk = _pad_ticker(dv.get("ticker", ""))
+            if dtk and dtk not in drv_stock_snap:
+                drv_stock_snap[dtk] = {
+                    **dv,
+                    "driver_id": ld.get("driver_id"),
+                    "driver_name": ld.get("driver_name"),
+                }
+
+    # ticker -> valuation_data.json snapshot (ma20, ma60, high_52w, ret_60d_pct, chg_pct)
+    val_stock_snap: dict[str, dict] = {}
+    for st in ((val_data_doc.get("valuation") or {}).get("stocks") or []):
+        if isinstance(st, dict) and st.get("ticker"):
+            val_stock_snap[_pad_ticker(st["ticker"])] = st
+
+    # Phase 2 valuation_agent_latest.json portfolio + sector top10 stocks
+    p2_by_ticker: dict[str, dict] = {}
+    for row in val_rep_doc.get("portfolio_diagnostics") or []:
+        if isinstance(row, dict) and row.get("ticker"):
+            p2_by_ticker[_pad_ticker(row["ticker"])] = row
+    for arr in ((val_rep_doc.get("sector_undervalued_top10") or {}).get("by_sector") or {}).values():
+        if not isinstance(arr, list):
+            continue
+        for row in arr:
+            if isinstance(row, dict) and row.get("ticker"):
+                tk = _pad_ticker(row["ticker"])
+                if tk not in p2_by_ticker:
+                    p2_by_ticker[tk] = row
+
+    return {
+        "drv_sig_doc": drv_sig_doc,
+        "drv_map_doc": drv_map_doc,
+        "val_data_doc": val_data_doc,
+        "val_rep_doc": val_rep_doc,
+        "mkt_doc": mkt_doc,
+        "sig_by_driver": sig_by_driver,
+        "ticker_to_driver": ticker_to_driver,
+        "drv_stock_snap": drv_stock_snap,
+        "val_stock_snap": val_stock_snap,
+        "p2_by_ticker": p2_by_ticker,
+    }
+
+
+def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
+    tb = tables or _build_lookup_tables()
+    tk = _pad_ticker(ticker)
+
+    p2 = tb["p2_by_ticker"].get(tk) or {}
+    v_snap = tb["val_stock_snap"].get(tk) or {}
+    d_snap = tb["drv_stock_snap"].get(tk) or {}
+    d_map = tb["ticker_to_driver"].get(tk) or {}
+
+    driver_id = d_map.get("driver_id") or d_snap.get("driver_id") or ""
+    driver_sig = tb["sig_by_driver"].get(driver_id) if driver_id else None
+
+    name = str(p2.get("name") or v_snap.get("name") or d_snap.get("name") or tk)
+    price = _to_float(p2.get("current_price") or v_snap.get("price") or d_snap.get("price"))
+    ma20 = _to_float(v_snap.get("ma20_price"))
+    ma60 = _to_float(v_snap.get("ma60_price"))
+    high_52w = _to_float(v_snap.get("high_52w"))
+    disp20 = _to_float(d_snap.get("disparity_20d_pct"))
+    disp60 = _to_float(d_snap.get("disparity_60d_pct"))
+    if disp20 is None and price and ma20 and ma20 > 0:
+        disp20 = round(((price / ma20) - 1.0) * 100.0, 1)
+    if disp60 is None and price and ma60 and ma60 > 0:
+        disp60 = round(((price / ma60) - 1.0) * 100.0, 1)
+
+    ret_60d = _to_float(v_snap.get("ret_60d_pct") if v_snap.get("ret_60d_pct") is not None else d_snap.get("ret_60d_pct"))
+    turnover_surge = bool(d_snap.get("turnover_surge_flag") or v_snap.get("turnover_surge_flag"))
+    vol_ratio_20d = _to_float(v_snap.get("volume_ratio_20d") or d_snap.get("volume_ratio_20d"))
+
+    trend_state, trend_cand, trend_note = _classify_trend_alignment(price, ma20, ma60, disp20, disp60)
+    flow_score, flow_grade = _compute_flow_score(driver_sig, turnover_surge, vol_ratio_20d, trend_state)
+
+    if turnover_surge:
+        volume_signal = "SURGE"
+    elif vol_ratio_20d is not None and vol_ratio_20d >= 1.3:
+        volume_signal = "EXPANDING"
+    elif vol_ratio_20d is not None and vol_ratio_20d <= 0.7:
+        volume_signal = "DRY"
+    else:
+        volume_signal = "NORMAL_OR_UNAVAILABLE"
+
+    return {
+        "ticker": tk,
+        "name": name,
+        "current_price": int(round(price)) if price and price > 0 else 0,
+        "driver_id": driver_id or None,
+        "driver_name": (driver_sig or {}).get("name") or d_map.get("driver_name") or None,
+        "driver_role": d_map.get("role") or d_snap.get("role") or None,
+        "driver_strength": _to_float((driver_sig or {}).get("strength")),
+        "foreign_flow_dir": (driver_sig or {}).get("foreign_flow_dir") or "UNAVAILABLE",
+        "inst_flow_dir": (driver_sig or {}).get("inst_flow_dir") or "UNAVAILABLE",
+        "flow_summary": (driver_sig or {}).get("flow_summary") or "드라이버 매핑 없음 (개별 수급 데이터 대기)",
+        "flow_score": flow_score,
+        "flow_grade": flow_grade,
+        "volume_signal": volume_signal,
+        "turnover_surge_flag": turnover_surge,
+        "technical": {
+            "ma20_price": int(round(ma20)) if ma20 and ma20 > 0 else None,
+            "ma60_price": int(round(ma60)) if ma60 and ma60 > 0 else None,
+            "high_52w": int(round(high_52w)) if high_52w and high_52w > 0 else None,
+            "disparity_20d_pct": disp20,
+            "disparity_60d_pct": disp60,
+            "ret_60d_pct": ret_60d,
+            "trend_alignment_state": trend_state,
+            "trend_candidate_flag": trend_cand,
+            "trend_note": trend_note,
+        },
+    }
+
+
+def run_flow_agent(
+    portfolio_tickers: list[str] | None = None,
+    output_path: str = DEFAULT_OUTPUT_PATH,
+) -> dict:
+    tb = _build_lookup_tables()
+    macro_summary = _derive_macro_liquidity(tb["drv_sig_doc"], tb["mkt_doc"])
+
+    targets = [
+        _pad_ticker(t)
+        for t in (
+            portfolio_tickers
+            or tb["val_rep_doc"].get("portfolio_targets")
+            or DEFAULT_PORTFOLIO_TICKERS
+        )
+    ]
+
+    # 전체 분석 대상: 포트폴리오 + 드라이버 매핑 종목 + valuation_data 스냅샷 종목
+    universe_tickers: list[str] = []
+    seen: set[str] = set()
+    for tk in (
+        targets
+        + list(tb["ticker_to_driver"].keys())
+        + list(tb["val_stock_snap"].keys())
+    ):
+        ptk = _pad_ticker(tk)
+        if ptk and ptk not in seen:
+            seen.add(ptk)
+            universe_tickers.append(ptk)
+
+    all_flow_signals = [analyze_ticker_flow(tk, tables=tb) for tk in universe_tickers]
+    by_ticker = {row["ticker"]: row for row in all_flow_signals}
+    portfolio_flow = [by_ticker[tk] for tk in targets if tk in by_ticker]
+
+    # 역배열→정배열 · 기준선(20일) · 60일선 후보 추출
+    trend_candidates = [
+        {
+            "ticker": row["ticker"],
+            "name": row["name"],
+            "current_price": row["current_price"],
+            "driver_name": row["driver_name"],
+            "flow_score": row["flow_score"],
+            "flow_grade": row["flow_grade"],
+            "foreign_flow_dir": row["foreign_flow_dir"],
+            "inst_flow_dir": row["inst_flow_dir"],
+            "trend_alignment_state": row["technical"]["trend_alignment_state"],
+            "disparity_20d_pct": row["technical"]["disparity_20d_pct"],
+            "disparity_60d_pct": row["technical"]["disparity_60d_pct"],
+            "trend_note": row["technical"]["trend_note"],
+        }
+        for row in all_flow_signals
+        if row["technical"]["trend_candidate_flag"]
+    ]
+    trend_candidates.sort(key=lambda x: (-x["flow_score"], x["disparity_60d_pct"] or 999))
+
+    ma_unavailable_count = sum(
+        1 for row in all_flow_signals if row["technical"]["trend_alignment_state"] == "MA_DATA_UNAVAILABLE"
+    )
+    if trend_candidates:
+        cand_status = "CANDIDATES_FOUND"
+        cand_msg = (
+            f"역배열→정배열·기준선·60일선 조건 충족 후보 {len(trend_candidates)}종목 탐지 "
+            f"(이동평균 미확보 {ma_unavailable_count}종목 제외)"
+        )
+    else:
+        cand_status = "NO_CANDIDATES"
+        cand_msg = (
+            f"현재 스냅샷 기준 역배열→정배열·기준선·60일선 충족 후보 0건 "
+            f"(전체 {len(all_flow_signals)}종목 점검, 이동평균 미확보 {ma_unavailable_count}종목)"
+        )
+
+    driver_signals_clean = [
+        {
+            "driver_id": s.get("driver_id"),
+            "name": s.get("name"),
+            "strength": s.get("strength"),
+            "driver_confidence": s.get("driver_confidence"),
+            "regime": s.get("regime"),
+            "momentum_5d": s.get("momentum_5d"),
+            "foreign_flow_dir": s.get("foreign_flow_dir"),
+            "inst_flow_dir": s.get("inst_flow_dir"),
+            "flow_summary": s.get("flow_summary"),
+            "derivative_match_status": s.get("derivative_match_status"),
+        }
+        for s in (tb["drv_sig_doc"].get("signals") or [])
+        if isinstance(s, dict)
+    ]
+
+    report = {
+        "schema_version": "track-radar-flow-agent/1.0",
+        "generated_at": _now_kst_str(),
+        "source_driver_updated_at": tb["drv_sig_doc"].get("updated_at") or "",
+        "source_valuation_close_date": tb["val_rep_doc"].get("market_close_date") or "",
+        "macro_liquidity": macro_summary,
+        "driver_flow_signals": driver_signals_clean,
+        "portfolio_flow_signals": portfolio_flow,
+        "trend_reversal_summary": {
+            "criteria": "역배열→정배열 전환 / 기준선(20일선) 회복 / 60일선 지지·초기 돌파",
+            "status": cand_status,
+            "status_message": cand_msg,
+            "scanned_count": len(all_flow_signals),
+            "ma_unavailable_count": ma_unavailable_count,
+            "candidate_count": len(trend_candidates),
+            "candidates": trend_candidates,
+        },
+        "all_tracked_flow_signals": all_flow_signals,
+    }
+
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    tmp_path = f"{output_path}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_path, output_path)
+    return report
+
+
+if __name__ == "__main__":
+    cli_tickers = sys.argv[1:] if len(sys.argv) > 1 else None
+    rep = run_flow_agent(portfolio_tickers=cli_tickers, output_path=DEFAULT_OUTPUT_PATH)
+    summary = {
+        "generated_at": rep["generated_at"],
+        "output_path": DEFAULT_OUTPUT_PATH,
+        "macro_liquidity": rep["macro_liquidity"],
+        "portfolio_flow": [
+            {
+                "ticker": p["ticker"],
+                "name": p["name"],
+                "flow_score": p["flow_score"],
+                "flow_grade": p["flow_grade"],
+                "trend_state": p["technical"]["trend_alignment_state"],
+                "trend_note": p["technical"]["trend_note"],
+            }
+            for p in rep["portfolio_flow_signals"]
+        ],
+        "trend_reversal_summary": {
+            "status": rep["trend_reversal_summary"]["status"],
+            "status_message": rep["trend_reversal_summary"]["status_message"],
+            "top_candidates": [
+                f"{c['name']}({c['ticker']}, {c['trend_alignment_state']}, flow {c['flow_score']})"
+                for c in rep["trend_reversal_summary"]["candidates"][:5]
+            ],
+        },
+    }
+    print(json.dumps(summary, ensure_ascii=False, indent=2))

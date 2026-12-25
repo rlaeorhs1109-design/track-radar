@@ -1,0 +1,174 @@
+{
+  "schema_version": "track-radar-risk-agent/1.0",
+  "generated_at": "2026-12-25 09:02 KST",
+  "market_close_date": "2026-12-24",
+  "macro_brake": {
+    "signal": "REDUCE",
+    "label": "비중 축소",
+    "weight_multiplier": 0.5,
+    "liquidity_score": 56.5,
+    "source": "derived_from_driver_signals",
+    "guide": "유동성 혼조 — 최대 비중 50% 축소 및 선별적 분할 접근 권고"
+  },
+  "portfolio_concentration": {
+    "holding_count": 4,
+    "sector_distribution": [
+      {
+        "sector_key": "semi",
+        "sector_label": "반도체",
+        "count": 2,
+        "share_pct": 50.0,
+        "tickers": [
+          "440110",
+          "353200"
+        ]
+      },
+      {
+        "sector_key": "battery",
+        "sector_label": "2차전지",
+        "count": 1,
+        "share_pct": 25.0,
+        "tickers": [
+          "003670"
+        ]
+      },
+      {
+        "sector_key": "defense_space",
+        "sector_label": "방산·우주",
+        "count": 1,
+        "share_pct": 25.0,
+        "tickers": [
+          "347700"
+        ]
+      }
+    ],
+    "market_distribution": {
+      "KOSDAQ": 50.0,
+      "KOSPI": 50.0
+    },
+    "hhi": 0.375,
+    "max_sector_share_pct": 50.0,
+    "concentrated_sectors": [
+      "반도체(2/4, 50%)"
+    ],
+    "anomaly_tagged_count": 2,
+    "anomaly_density_pct": 50.0,
+    "concentration_level": "HIGH",
+    "concentration_flags": [
+      "SECTOR_CONCENTRATION_WARN",
+      "HIGH_ANOMALY_EXPOSURE",
+      "KOSDAQ_VOLATILITY_EXPOSURE"
+    ]
+  },
+  "action_summary": {
+    "보류": 1,
+    "관찰": 1,
+    "재검증": 1,
+    "분할 검토": 1
+  },
+  "stock_recommendations": [
+    {
+      "ticker": "440110",
+      "name": "파두",
+      "market": "KOSDAQ",
+      "screener_sector": "semi",
+      "sector_label": "반도체",
+      "current_price": 34300,
+      "tier1_fair_value": 3000,
+      "tier1_upside_pct": -91.3,
+      "tier2_3y_explosive": 65150,
+      "anomaly_tags": [
+        "EXTREME_GAP",
+        "TURNAROUND_CHECK",
+        "HARD_FILTER_WARN"
+      ],
+      "flow_score": 50,
+      "flow_grade": "NO_DRIVER_FLOW",
+      "trend_alignment_state": "MA_DATA_UNAVAILABLE",
+      "risk_score": 99,
+      "risk_level": "CRITICAL",
+      "action_code": "HOLD_OFF",
+      "action_label": "보류",
+      "suggested_weight_cap_pct": 0.0,
+      "reasons": [
+        "HARD_FILTER_WARN(적자·재무이상치) 감지 — 펀더멘털 정상화 전 신규 진입 보류",
+        "반도체 편중(50%) — 동일 섹터 합산 비중 상한 관리"
+      ]
+    },
+    {
+      "ticker": "353200",
+      "name": "대덕전자",
+      "market": "KOSPI",
+      "screener_sector": "semi",
+      "sector_label": "반도체",
+      "current_price": 79100,
+      "tier1_fair_value": 60870,
+      "tier1_upside_pct": -23.0,
+      "tier2_3y_explosive": 165490,
+      "anomaly_tags": [],
+      "flow_score": 38,
+      "flow_grade": "WEAK_OUTFLOW",
+      "trend_alignment_state": "REVERSE_ALIGNED",
+      "risk_score": 60,
+      "risk_level": "HIGH",
+      "action_code": "WATCH",
+      "action_label": "관찰",
+      "suggested_weight_cap_pct": 5.0,
+      "reasons": [
+        "이상치 없으나 1층 고평가 구간(-23.0%) — 눌림목·실적 상향 확인까지 관찰",
+        "반도체 편중(50%) — 동일 섹터 합산 비중 상한 관리",
+        "소속 드라이버 수급 약세(flow 38점)"
+      ]
+    },
+    {
+      "ticker": "003670",
+      "name": "포스코퓨처엠",
+      "market": "KOSPI",
+      "screener_sector": "battery",
+      "sector_label": "2차전지",
+      "current_price": 168600,
+      "tier1_fair_value": 26560,
+      "tier1_upside_pct": -84.2,
+      "tier2_3y_explosive": 320260,
+      "anomaly_tags": [
+        "EXTREME_GAP",
+        "TURNAROUND_CHECK"
+      ],
+      "flow_score": 15,
+      "flow_grade": "WEAK_OUTFLOW",
+      "trend_alignment_state": "REVERSE_ALIGNED",
+      "risk_score": 87,
+      "risk_level": "CRITICAL",
+      "action_code": "REVERIFY",
+      "action_label": "재검증",
+      "suggested_weight_cap_pct": 5.0,
+      "reasons": [
+        "1층 괴리율 극단치(-84.2%) + 2층 3Y 턴어라운드 괴리 동시 발생 — 실적 추정치 재검증 필요",
+        "소속 드라이버 수급 약세(flow 15점)"
+      ]
+    },
+    {
+      "ticker": "347700",
+      "name": "스피어",
+      "market": "KOSDAQ",
+      "screener_sector": "defense_space",
+      "sector_label": "방산·우주",
+      "current_price": 27050,
+      "tier1_fair_value": 27620,
+      "tier1_upside_pct": 2.1,
+      "tier2_3y_explosive": 80440,
+      "anomaly_tags": [],
+      "flow_score": 50,
+      "flow_grade": "NO_DRIVER_FLOW",
+      "trend_alignment_state": "MA_DATA_UNAVAILABLE",
+      "risk_score": 32,
+      "risk_level": "LOW",
+      "action_code": "STAGED_REVIEW",
+      "action_label": "분할 검토",
+      "suggested_weight_cap_pct": 10.0,
+      "reasons": [
+        "이상치 없음 + 1층 저평가(+2.1%) — 매크로 비중 축소(REDUCE) 기준 50% 축소 분할 검토"
+      ]
+    }
+  ]
+}
