@@ -23,7 +23,7 @@ DATA_DIR = os.path.join(ROOT_DIR, "data")
 UNIVERSE_INDEX_PATH = os.path.join(DATA_DIR, "krx_universe_index.json")
 CONSENSUS_CACHE_PATH = os.path.join(DATA_DIR, "consensus_cache.json")
 MA_SNAPSHOTS_PATH = os.path.join(DATA_DIR, "ma_snapshots.json")
-DEFAULT_MA_TICKERS = ["440110", "353200", "003670", "347700"]
+DEFAULT_MA_TICKERS = ["353200", "003670", "487240", "207940", "005930"]
 
 HEADERS = {
     "User-Agent": (
@@ -260,10 +260,11 @@ def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 4) -> dict | None:
 def update_ma_snapshots(
     tickers: list[str] | None = None,
     ma_path: str = MA_SNAPSHOTS_PATH,
+    sync_exact: bool = True,
 ) -> dict:
     """
-    보유·관심 종목(파두 440110, 스피어 347700 포함)의 일봉 20MA/60MA 스냅샷을
-    data/ma_snapshots.json에 갱신. 실패 시 직전 스냅샷 보존 + 사유·기준일 명시.
+    실보유 5종목(대덕전자·포스코퓨처엠·KODEX AI전력핵심설비·삼성바이오로직스·삼성전자) 기준
+    일봉 20MA/60MA 스냅샷을 data/ma_snapshots.json에 동기화. 실패 시 직전 스냅샷 보존 + 사유·기준일 명시.
     """
     now_kst = _now_kst_str()
     prev_doc = {}
@@ -280,9 +281,10 @@ def update_ma_snapshots(
         ptk = str(tk or "").strip().zfill(6)
         if len(ptk) == 6 and ptk.isdigit() and ptk not in target_list:
             target_list.append(ptk)
-    for ptk in prev_map.keys():
-        if ptk not in target_list:
-            target_list.append(ptk)
+    if not sync_exact:
+        for ptk in prev_map.keys():
+            if ptk not in target_list:
+                target_list.append(ptk)
 
     out_tickers: dict[str, dict] = {}
     stats = {"total": len(target_list), "live_ok": 0, "fallback_preserved": 0, "unavailable": 0}

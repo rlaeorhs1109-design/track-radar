@@ -29,7 +29,7 @@ LEDGER_PATH = os.path.join(REPORTS_DIR, "prediction_ledger.jsonl")
 LEARNING_REPORT_PATH = os.path.join(REPORTS_DIR, "learning_agent_latest.json")
 PIPELINE_LOG_PATH = os.path.join(REPORTS_DIR, "pipeline_last_run.json")
 
-DEFAULT_PORTFOLIO_TICKERS = ["440110", "353200", "003670", "347700"]
+DEFAULT_PORTFOLIO_TICKERS = ["353200", "003670", "487240", "207940", "005930"]
 
 KST = timezone(timedelta(hours=9))
 

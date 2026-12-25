@@ -27,7 +27,16 @@ VALUATION_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 LOCAL_MARKET_DATA_PATH = os.path.join(DATA_DIR, "market_data.json")
 DEFAULT_OUTPUT_PATH = os.path.join(REPORTS_DIR, "flow_agent_latest.json")
 
-DEFAULT_PORTFOLIO_TICKERS = ["440110", "353200", "003670", "347700"]
+DEFAULT_PORTFOLIO_TICKERS = ["353200", "003670", "487240", "207940", "005930"]
+
+KNOWN_ETF_DRIVERS = {
+    "487240": {
+        "driver_id": "power_grid_ai",
+        "driver_name": "AI 데이터센터 전력망 · 변압기",
+        "role_type": "ETF",
+        "role": "AI전력 핵심설비 테마 ETF",
+    }
+}
 
 KST = timezone(timedelta(hours=9))
 
@@ -255,6 +264,11 @@ def _build_lookup_tables():
                     "role_type": "DERIVATIVE",
                     "role": dv.get("role", "파생주"),
                 }
+
+    # ETF 전용 드라이버 매핑 병합 (예: 487240 KODEX AI전력핵심설비 -> power_grid_ai)
+    for etf_tk, etf_info in KNOWN_ETF_DRIVERS.items():
+        if etf_tk not in ticker_to_driver:
+            ticker_to_driver[etf_tk] = dict(etf_info)
 
     # ticker -> leader_top3 / derivative snapshot metrics in driver_signals.json
     drv_stock_snap: dict[str, dict] = {}

@@ -1,33 +1,15 @@
 {
   "schema_version": "track-radar-ma-snapshots/1.0",
-  "updated_at": "2026-12-25 09:32 KST",
+  "updated_at": "2026-12-25 09:40 KST",
   "ma_as_of": "2026-12-24",
   "source": "naver-mobile-daily-price",
   "stats": {
-    "total": 4,
-    "live_ok": 4,
+    "total": 5,
+    "live_ok": 5,
     "fallback_preserved": 0,
     "unavailable": 0
   },
   "tickers": {
-    "440110": {
-      "ticker": "440110",
-      "close_price": 34300,
-      "ma20_price": 32778,
-      "ma60_price": 43918,
-      "high_52w": 128300,
-      "disparity_20d_pct": 4.6,
-      "disparity_60d_pct": -21.9,
-      "ret_60d_pct": -58.37,
-      "volume_ratio_20d": 0.83,
-      "turnover_surge_flag": false,
-      "candles_count": 240,
-      "ma_as_of": "2026-12-24",
-      "ma_status": "OK",
-      "stale_fallback": false,
-      "fallback_reason": "",
-      "updated_at": "2026-12-25 09:32 KST"
-    },
     "353200": {
       "ticker": "353200",
       "close_price": 79100,
@@ -44,7 +26,7 @@
       "ma_status": "OK",
       "stale_fallback": false,
       "fallback_reason": "",
-      "updated_at": "2026-12-25 09:32 KST"
+      "updated_at": "2026-12-25 09:40 KST"
     },
     "003670": {
       "ticker": "003670",
@@ -62,25 +44,61 @@
       "ma_status": "OK",
       "stale_fallback": false,
       "fallback_reason": "",
-      "updated_at": "2026-12-25 09:32 KST"
+      "updated_at": "2026-12-25 09:40 KST"
     },
-    "347700": {
-      "ticker": "347700",
-      "close_price": 27050,
-      "ma20_price": 25298,
-      "ma60_price": 21469,
-      "high_52w": 53100,
-      "disparity_20d_pct": 6.9,
-      "disparity_60d_pct": 26.0,
-      "ret_60d_pct": 23.23,
-      "volume_ratio_20d": 0.92,
+    "487240": {
+      "ticker": "487240",
+      "close_price": 27750,
+      "ma20_price": 26776,
+      "ma60_price": 26483,
+      "high_52w": 63685,
+      "disparity_20d_pct": 3.6,
+      "disparity_60d_pct": 4.8,
+      "ret_60d_pct": -23.36,
+      "volume_ratio_20d": 0.48,
       "turnover_surge_flag": false,
       "candles_count": 240,
       "ma_as_of": "2026-12-24",
       "ma_status": "OK",
       "stale_fallback": false,
       "fallback_reason": "",
-      "updated_at": "2026-12-25 09:32 KST"
+      "updated_at": "2026-12-25 09:40 KST"
+    },
+    "207940": {
+      "ticker": "207940",
+      "close_price": 1426000,
+      "ma20_price": 1385700,
+      "ma60_price": 1378000,
+      "high_52w": 1965000,
+      "disparity_20d_pct": 2.9,
+      "disparity_60d_pct": 3.5,
+      "ret_60d_pct": 2.3,
+      "volume_ratio_20d": 0.55,
+      "turnover_surge_flag": false,
+      "candles_count": 240,
+      "ma_as_of": "2026-12-24",
+      "ma_status": "OK",
+      "stale_fallback": false,
+      "fallback_reason": "",
+      "updated_at": "2026-12-25 09:40 KST"
+    },
+    "005930": {
+      "ticker": "005930",
+      "close_price": 183900,
+      "ma20_price": 183990,
+      "ma60_price": 206750,
+      "high_52w": 362500,
+      "disparity_20d_pct": -0.0,
+      "disparity_60d_pct": -11.1,
+      "ret_60d_pct": -31.76,
+      "volume_ratio_20d": 1.12,
+      "turnover_surge_flag": false,
+      "candles_count": 240,
+      "ma_as_of": "2026-12-24",
+      "ma_status": "OK",
+      "stale_fallback": false,
+      "fallback_reason": "",
+      "updated_at": "2026-12-25 09:40 KST"
     }
   }
 }

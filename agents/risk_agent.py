@@ -23,20 +23,33 @@ VALUATION_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 FLOW_REPORT_PATH = os.path.join(REPORTS_DIR, "flow_agent_latest.json")
 DEFAULT_OUTPUT_PATH = os.path.join(REPORTS_DIR, "risk_agent_latest.json")
 
-DEFAULT_PORTFOLIO_TICKERS = ["440110", "353200", "003670", "347700"]
+DEFAULT_PORTFOLIO_TICKERS = ["353200", "003670", "487240", "207940", "005930"]
+
+# PROP-MACRO-CONCENTRATION 규칙 초안 (PROPOSAL_ONLY — 자동 매도/주문 실행 금지)
+CONCENTRATION_POLICY_DRAFT = {
+    "rule_id": "PROP-MACRO-CONCENTRATION",
+    "mode": "PROPOSAL_ONLY",
+    "auto_execute": False,
+    "etf_separated": True,
+    "by_macro": {
+        "ALLOW": {"max_single_sector_pct": 45.0, "max_single_stock_pct": 25.0},
+        "REDUCE": {"max_single_sector_pct": 35.0, "max_single_stock_pct": 20.0},
+        "BLOCK": {"max_single_sector_pct": 25.0, "max_single_stock_pct": 10.0},
+    },
+}
 
 MACRO_RULES = {
     "ALLOW": {
         "label": "진입 허용",
         "weight_multiplier": 1.0,
-        "base_max_weight_pct": 20.0,
+        "base_max_weight_pct": 25.0,
         "guide": "유동성 양호 — 계획된 최대 비중 내 분할 진입 검토 가능",
     },
     "REDUCE": {
         "label": "비중 축소",
         "weight_multiplier": 0.5,
-        "base_max_weight_pct": 10.0,
-        "guide": "유동성 혼조 — 최대 비중 50% 축소 및 선별적 분할 접근 권고",
+        "base_max_weight_pct": 20.0,
+        "guide": "유동성 혼조 — REDUCE 규칙 초안(단일 섹터 상한 35% · 단일 종목 상한 20%) 기준 선별 분할 접근",
     },
     "BLOCK": {
         "label": "보류",
@@ -52,6 +65,7 @@ SECTOR_LABELS = {
     "ai_power": "AI·전력",
     "bio": "바이오",
     "defense_space": "방산·우주",
+    "etf": "ETF(분산바스켓)",
     "other": "기타",
 }
 
@@ -90,65 +104,134 @@ def _load_json(path: str, default=None):
         return default if default is not None else {}
 
 
-def _analyze_concentration(portfolio_rows: list[dict]) -> dict:
+def _is_etf_row(row: dict) -> bool:
+    return bool(
+        row.get("is_etf")
+        or str(row.get("asset_type") or "").upper() == "ETF"
+        or str(row.get("screener_sector") or "").lower() == "etf"
+        or "ETF_ASSET" in (row.get("anomaly_tags") or [])
+    )
+
+
+def _analyze_concentration(portfolio_rows: list[dict], macro_signal: str = "REDUCE") -> dict:
     total = len(portfolio_rows)
+    policy = CONCENTRATION_POLICY_DRAFT["by_macro"].get(macro_signal, CONCENTRATION_POLICY_DRAFT["by_macro"]["REDUCE"])
+    max_sec_cap = float(policy["max_single_sector_pct"])
+    max_stk_cap = float(policy["max_single_stock_pct"])
+
     if total == 0:
         return {
             "holding_count": 0,
+            "equity_count": 0,
+            "etf_count": 0,
+            "etf_holdings": [],
             "sector_distribution": [],
             "market_distribution": {},
             "hhi": 0.0,
             "max_sector_share_pct": 0.0,
+            "concentrated_sectors": [],
             "concentration_level": "NONE",
             "concentration_flags": [],
             "anomaly_density_pct": 0.0,
+            "policy_draft_evaluation": {
+                "rule_id": CONCENTRATION_POLICY_DRAFT["rule_id"],
+                "mode": "PROPOSAL_ONLY",
+                "macro_signal": macro_signal,
+                "max_single_sector_pct": max_sec_cap,
+                "max_single_stock_pct": max_stk_cap,
+                "sector_limit_breached": False,
+                "breached_sectors": [],
+            },
         }
 
-    sec_counts = Counter(row.get("screener_sector") or "other" for row in portfolio_rows)
+    # ETF는 개별주 섹터 편중 집계에서 별도 태그("ETF(분산바스켓)")로 분리해 과대집계 방지
+    etf_rows = [r for r in portfolio_rows if _is_etf_row(r)]
+    equity_rows = [r for r in portfolio_rows if not _is_etf_row(r)]
+
+    sec_counts = Counter(row.get("screener_sector") or "other" for row in equity_rows)
     mkt_counts = Counter(row.get("market") or "KOSPI" for row in portfolio_rows)
 
     sector_dist = []
     hhi = 0.0
     max_share = 0.0
     concentrated_sectors = []
+    breached_sectors = []
     for sec_k, cnt in sec_counts.most_common():
+        # 전체 포트폴리오(개별주 + ETF) 대비 해당 단일 섹터 비중(%)
         share = round((cnt / total) * 100.0, 1)
         hhi += (cnt / total) ** 2
         if share > max_share:
             max_share = share
         label = SECTOR_LABELS.get(sec_k, sec_k)
+        breached = share > max_sec_cap
         sector_dist.append(
             {
                 "sector_key": sec_k,
                 "sector_label": label,
+                "asset_class": "EQUITY",
                 "count": cnt,
                 "share_pct": share,
-                "tickers": [r["ticker"] for r in portfolio_rows if (r.get("screener_sector") or "other") == sec_k],
+                "limit_pct": max_sec_cap,
+                "limit_breached": breached,
+                "tickers": [r["ticker"] for r in equity_rows if (r.get("screener_sector") or "other") == sec_k],
             }
         )
-        if share >= 40.0 and cnt >= 2:
-            concentrated_sectors.append(f"{label}({cnt}/{total}, {share:.0f}%)")
+        if breached:
+            excess = round(share - max_sec_cap, 1)
+            msg = f"{label}({cnt}/{total}, {share:.0f}% > 상한 {max_sec_cap:.0f}%, 초과 +{excess:.1f}%p)"
+            concentrated_sectors.append(msg)
+            breached_sectors.append(msg)
 
-    anomaly_tagged = sum(1 for r in portfolio_rows if r.get("anomaly_tags"))
+    # ETF는 별도 분리 버킷으로 기록 (단일 섹터 편중 초과 판정에서 제외)
+    etf_holdings = []
+    if etf_rows:
+        etf_share = round((len(etf_rows) / total) * 100.0, 1)
+        sector_dist.append(
+            {
+                "sector_key": "etf",
+                "sector_label": SECTOR_LABELS["etf"],
+                "asset_class": "ETF_SEPARATED",
+                "count": len(etf_rows),
+                "share_pct": etf_share,
+                "limit_pct": None,
+                "limit_breached": False,
+                "tickers": [r["ticker"] for r in etf_rows],
+            }
+        )
+        etf_holdings = [
+            {"ticker": r["ticker"], "name": r["name"], "sector": r.get("sector") or "ETF"}
+            for r in etf_rows
+        ]
+
+    # 정보성 ETF_ASSET 태그는 리스크 이상치 밀도 집계에서 제외
+    def _risk_tags(row: dict) -> list[str]:
+        return [t for t in (row.get("anomaly_tags") or []) if t != "ETF_ASSET"]
+
+    anomaly_tagged = sum(1 for r in portfolio_rows if _risk_tags(r))
     anomaly_density = round((anomaly_tagged / total) * 100.0, 1)
 
     flags = []
-    if concentrated_sectors:
+    if breached_sectors:
         flags.append("SECTOR_CONCENTRATION_WARN")
-    if anomaly_density >= 50.0:
+    if anomaly_density >= 40.0:
         flags.append("HIGH_ANOMALY_EXPOSURE")
     if (mkt_counts.get("KOSDAQ", 0) / total) >= 0.5:
         flags.append("KOSDAQ_VOLATILITY_EXPOSURE")
+    if etf_rows:
+        flags.append("ETF_SECTOR_SEPARATED")
 
-    if max_share >= 50.0 or anomaly_density >= 50.0:
+    if breached_sectors or anomaly_density >= 50.0:
         level = "HIGH"
-    elif max_share >= 40.0 or anomaly_density >= 25.0:
+    elif max_share >= max_sec_cap * 0.85 or anomaly_density >= 20.0:
         level = "MEDIUM"
     else:
         level = "LOW"
 
     return {
         "holding_count": total,
+        "equity_count": len(equity_rows),
+        "etf_count": len(etf_rows),
+        "etf_holdings": etf_holdings,
         "sector_distribution": sector_dist,
         "market_distribution": {k: round((v / total) * 100.0, 1) for k, v in mkt_counts.items()},
         "hhi": round(hhi, 3),
@@ -158,6 +241,18 @@ def _analyze_concentration(portfolio_rows: list[dict]) -> dict:
         "anomaly_density_pct": anomaly_density,
         "concentration_level": level,
         "concentration_flags": flags,
+        "policy_draft_evaluation": {
+            "rule_id": CONCENTRATION_POLICY_DRAFT["rule_id"],
+            "mode": "PROPOSAL_ONLY",
+            "auto_execute": False,
+            "macro_signal": macro_signal,
+            "max_single_sector_pct": max_sec_cap,
+            "max_single_stock_pct": max_stk_cap,
+            "equal_weight_per_position_pct": round(100.0 / total, 1),
+            "sector_limit_breached": bool(breached_sectors),
+            "breached_sectors": breached_sectors,
+            "etf_separated_tickers": [r["ticker"] for r in etf_rows],
+        },
     }
 
 
@@ -168,24 +263,30 @@ def _evaluate_single_risk(
     sector_share_pct: float,
 ) -> dict:
     macro_cfg = MACRO_RULES[macro_signal]
+    policy = CONCENTRATION_POLICY_DRAFT["by_macro"].get(macro_signal, CONCENTRATION_POLICY_DRAFT["by_macro"]["REDUCE"])
+    max_sec_cap = float(policy["max_single_sector_pct"])
+    max_stk_cap = float(policy["max_single_stock_pct"])
+
+    is_etf = _is_etf_row(val_row)
     tags = list(val_row.get("anomaly_tags") or [])
+    risk_tags = [t for t in tags if t != "ETF_ASSET"]
     t1 = val_row.get("tier1_current") or {}
     t1_upside = float(t1.get("upside_pct") or 0.0)
     t1_fair = int(t1.get("fair_value") or 0)
     t2_3y_exp = ((val_row.get("tier2_projection") or {}).get("3Y") or {}).get("explosive")
     price = int(val_row.get("current_price") or 0)
 
-    has_hf_warn = "HARD_FILTER_WARN" in tags
-    has_ext_gap = "EXTREME_GAP" in tags
-    has_turnaround = "TURNAROUND_CHECK" in tags
-    has_estimated = "DATA_ESTIMATED" in tags
+    has_hf_warn = "HARD_FILTER_WARN" in risk_tags
+    has_ext_gap = "EXTREME_GAP" in risk_tags
+    has_turnaround = "TURNAROUND_CHECK" in risk_tags
+    has_estimated = "DATA_ESTIMATED" in risk_tags
 
     flow_score = int((flow_row or {}).get("flow_score") or 50)
     flow_grade = (flow_row or {}).get("flow_grade") or "NO_DRIVER_FLOW"
     trend_state = ((flow_row or {}).get("technical") or {}).get("trend_alignment_state") or "MA_DATA_UNAVAILABLE"
 
     # 리스크 점수(0~100, 높을수록 고위험)
-    risk_score = 20
+    risk_score = 18 if is_etf else 20
     if macro_signal == "BLOCK":
         risk_score += 25
     elif macro_signal == "REDUCE":
@@ -198,7 +299,7 @@ def _evaluate_single_risk(
         risk_score += 15
     if has_estimated:
         risk_score += 8
-    if sector_share_pct >= 50.0:
+    if not is_etf and sector_share_pct > max_sec_cap:
         risk_score += 10
     if flow_grade == "WEAK_OUTFLOW":
         risk_score += 10
@@ -206,6 +307,8 @@ def _evaluate_single_risk(
         risk_score -= 6
     if trend_state == "REVERSE_ALIGNED":
         risk_score += 8
+    elif trend_state in ("ALIGNED_UP", "ALIGNED_UP_EARLY", "REVERSAL_TO_ALIGNED"):
+        risk_score -= 4
     risk_score = max(5, min(99, risk_score))
 
     if risk_score >= 75:
@@ -217,9 +320,21 @@ def _evaluate_single_risk(
     else:
         risk_level = "LOW"
 
-    # 행동 권고 판정: 보류 / 재검증 / 분할 검토 / 관찰
+    # 행동 권고 판정: 보류 / 재검증 / 분할 검토 / 관찰 (제안 전용, 자동 주문 없음)
     reasons: list[str] = []
-    if has_hf_warn:
+    if is_etf:
+        if macro_signal == "BLOCK":
+            action_code, action_label = "HOLD_OFF", "보류"
+            reasons.append("ETF 분산바스켓이나 매크로 브레이크(보류) 작동 — 신규 진입 대기")
+        elif trend_state in ("ALIGNED_UP", "ALIGNED_UP_EARLY", "REVERSAL_TO_ALIGNED") and flow_score >= 55:
+            action_code, action_label = "STAGED_REVIEW", "분할 검토"
+            reasons.append(
+                f"ETF(섹터 분리 집계) · 추세 양호({trend_state}) + 전력망 수급({flow_score}점) — 단일 종목 상한 {max_stk_cap:.0f}% 이내 분할 검토"
+            )
+        else:
+            action_code, action_label = "WATCH", "관찰"
+            reasons.append(f"ETF(섹터 분리 집계) · 추세/수급({trend_state}, flow {flow_score}점) 확인 구간 — 관찰")
+    elif has_hf_warn:
         action_code, action_label = "HOLD_OFF", "보류"
         reasons.append("HARD_FILTER_WARN(적자·재무이상치) 감지 — 펀더멘털 정상화 전 신규 진입 보류")
     elif has_ext_gap and has_turnaround:
@@ -229,7 +344,7 @@ def _evaluate_single_risk(
         )
     elif has_ext_gap or has_turnaround or has_estimated:
         action_code, action_label = "REVERIFY", "재검증"
-        reasons.append(f"이상치 태그({', '.join(tags)}) 확인 — 재무·컨센서스 전제 재검증 필요")
+        reasons.append(f"이상치 태그({', '.join(risk_tags)}) 확인 — 재무·컨센서스 전제 재검증 필요")
     elif macro_signal == "BLOCK":
         action_code, action_label = "HOLD_OFF", "보류"
         reasons.append("매크로 브레이크(보류) 작동 — 신규 매수 보류 및 신호등 전환 대기")
@@ -237,7 +352,7 @@ def _evaluate_single_risk(
         action_code, action_label = "STAGED_REVIEW", "분할 검토"
         if macro_signal == "REDUCE":
             reasons.append(
-                f"이상치 없음 + 1층 저평가({t1_upside:+.1f}%) — 매크로 비중 축소(REDUCE) 기준 50% 축소 분할 검토"
+                f"이상치 없음 + 1층 저평가({t1_upside:+.1f}%) — REDUCE 규칙 초안(단일 종목 상한 {max_stk_cap:.0f}%) 내 분할 검토"
             )
         else:
             reasons.append(f"이상치 없음 + 1층 저평가({t1_upside:+.1f}%) — 계획 비중 내 분할 검토")
@@ -245,33 +360,38 @@ def _evaluate_single_risk(
         action_code, action_label = "WATCH", "관찰"
         reasons.append(f"이상치 없으나 1층 고평가 구간({t1_upside:+.1f}%) — 눌림목·실적 상향 확인까지 관찰")
 
-    if sector_share_pct >= 40.0:
+    if not is_etf and sector_share_pct > max_sec_cap:
         sec_lbl = SECTOR_LABELS.get(val_row.get("screener_sector") or "other", "동일섹터")
-        reasons.append(f"{sec_lbl} 편중({sector_share_pct:.0f}%) — 동일 섹터 합산 비중 상한 관리")
+        reasons.append(
+            f"[PROP-MACRO-CONCENTRATION 제안] {sec_lbl} 편중({sector_share_pct:.0f}% > {macro_signal} 상한 {max_sec_cap:.0f}%) — 동일 섹터 합산 비중 조정 검토"
+        )
     if flow_grade == "WEAK_OUTFLOW":
         reasons.append(f"소속 드라이버 수급 약세(flow {flow_score}점)")
     elif trend_state == "REVERSE_ALIGNED":
         reasons.append("20일·60일 이동평균 역배열 구간 — 추세 전환 확인 병행")
 
-    # 권고 최대 비중(%) 계산
+    # 권고 최대 비중(%) 계산 — REDUCE 단일 종목 상한(20%) 준수 + 섹터 초과 시 보수적 축소
     if action_code == "HOLD_OFF":
         weight_cap = 0.0
     elif action_code == "REVERIFY":
-        weight_cap = round(min(5.0, macro_cfg["base_max_weight_pct"] * 0.5), 1)
+        weight_cap = round(min(5.0, max_stk_cap * 0.25), 1)
     elif action_code == "WATCH":
-        weight_cap = round(macro_cfg["base_max_weight_pct"] * 0.5, 1)
+        weight_cap = round(min(10.0, max_stk_cap * 0.5), 1)
     else:
-        base_cap = macro_cfg["base_max_weight_pct"]
-        if sector_share_pct >= 40.0:
-            base_cap *= 0.8
+        base_cap = min(max_stk_cap, macro_cfg["base_max_weight_pct"])
+        if not is_etf and sector_share_pct > max_sec_cap:
+            # 섹터 상한 35% 초과 시 해당 섹터 개별 종목 권고 상한 보수적 조정 (예: 17.5%)
+            base_cap = min(base_cap, round(max_sec_cap / 2.0, 1))
         weight_cap = round(base_cap, 1)
 
     return {
         "ticker": val_row["ticker"],
         "name": val_row["name"],
         "market": val_row.get("market") or "KOSPI",
-        "screener_sector": val_row.get("screener_sector") or "other",
-        "sector_label": SECTOR_LABELS.get(val_row.get("screener_sector") or "other", "기타"),
+        "asset_type": "ETF" if is_etf else "EQUITY",
+        "is_etf": is_etf,
+        "screener_sector": "etf" if is_etf else (val_row.get("screener_sector") or "other"),
+        "sector_label": SECTOR_LABELS["etf"] if is_etf else SECTOR_LABELS.get(val_row.get("screener_sector") or "other", "기타"),
         "current_price": price,
         "tier1_fair_value": t1_fair,
         "tier1_upside_pct": t1_upside,
@@ -285,6 +405,7 @@ def _evaluate_single_risk(
         "action_code": action_code,
         "action_label": action_label,
         "suggested_weight_cap_pct": weight_cap,
+        "single_stock_limit_pct": max_stk_cap,
         "reasons": reasons,
     }
 
@@ -311,7 +432,7 @@ def assess_portfolio_risk(
         if isinstance(r, dict) and r.get("ticker")
     }
 
-    concentration = _analyze_concentration(portfolio_vals)
+    concentration = _analyze_concentration(portfolio_vals, macro_signal=resolved_macro)
     sector_share_map = {
         d["sector_key"]: d["share_pct"] for d in concentration.get("sector_distribution") or []
     }
@@ -341,6 +462,7 @@ def assess_portfolio_risk(
             "source": "override" if macro_signal else ((flow_rep.get("macro_liquidity") or {}).get("source") or "fallback"),
             "guide": macro_cfg["guide"],
         },
+        "concentration_policy_draft": CONCENTRATION_POLICY_DRAFT,
         "portfolio_concentration": concentration,
         "action_summary": dict(action_counts),
         "stock_recommendations": recommendations,

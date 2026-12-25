@@ -40,6 +40,15 @@ GUARDRAIL_POLICY = {
     "auto_execute_orders": False,
 }
 
+CONCENTRATION_POLICY_DRAFT = {
+    "rule_id": "PROP-MACRO-CONCENTRATION",
+    "mode": "PROPOSAL_ONLY",
+    "auto_execute": False,
+    "reduce_max_single_sector_pct": 35.0,
+    "reduce_max_single_stock_pct": 20.0,
+    "etf_sector_separated": True,
+}
+
 
 def _now_kst_str() -> str:
     return datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
@@ -390,15 +399,16 @@ def _build_calibration_proposals(
             }
         )
 
-    # 3) 매크로 브레이크 및 편중도 기반 제안
+    # 3) 매크로 브레이크 및 편중도 기반 제안 (PROP-MACRO-CONCENTRATION 초안 반영)
     if str(macro.get("signal") or "").upper() in ("REDUCE", "BLOCK") or conc.get("level") == "HIGH":
         proposals.append(
             {
                 "id": "PROP-MACRO-CONCENTRATION",
                 "priority": "HIGH",
-                "target": "포트폴리오 비중·매크로 가중치 (제안만)",
+                "target": "REDUCE 구간 비중·편중 규칙 초안 (단일 섹터 35% · 단일 종목 20%, ETF 별도 분리 · 제안만)",
                 "observation": f"매크로 {macro.get('signal')}({macro.get('label')}) 구간에서 편중도 {conc.get('level')} ({', '.join(conc.get('concentrated_sectors') or ['집중 섹터 확인'])})",
-                "proposal": "REDUCE/BLOCK 구간 신규 분할 진입 시 단일 섹터 합산 상한 35% 이내 제한 및 이상치 태그 보유 종목의 신규 매수 배제 규칙 유지 제안",
+                "proposal": "REDUCE 구간 단일 섹터 합산 상한 35% · 단일 종목 상한 20% 규칙 초안을 제안하며(ETF는 분산바스켓 별도 태그 분리), 자동 매도/주문 없이 리밸런싱 수동 검토 기준으로만 활용",
+                "policy_draft": CONCENTRATION_POLICY_DRAFT,
                 "auto_applied": False,
             }
         )
@@ -514,6 +524,7 @@ def run_learning_agent(
         "generated_at": _now_kst_str(),
         "market_close_date": as_of_date,
         "guardrail_policy": GUARDRAIL_POLICY,
+        "concentration_policy_draft": CONCENTRATION_POLICY_DRAFT,
         "ledger_stats": ledger_stats,
         "latest_recorded_entries": today_records,
         "ex_post_status": "MATURED_DATA_EVALUATED" if real_ex_post["matured_count"] > 0 else "ACCUMULATING_HISTORY",

@@ -24,9 +24,21 @@ REPORTS_DIR = os.path.join(ROOT_DIR, "reports")
 
 UNIVERSE_INDEX_PATH = os.path.join(DATA_DIR, "krx_universe_index.json")
 CONSENSUS_CACHE_PATH = os.path.join(DATA_DIR, "consensus_cache.json")
+MA_SNAPSHOTS_PATH = os.path.join(DATA_DIR, "ma_snapshots.json")
 DEFAULT_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 
-DEFAULT_PORTFOLIO_TICKERS = ["440110", "353200", "003670", "347700"]
+DEFAULT_PORTFOLIO_TICKERS = ["353200", "003670", "487240", "207940", "005930"]
+
+KNOWN_ETFS = {
+    "487240": {
+        "ticker": "487240",
+        "name": "KODEX AI전력핵심설비",
+        "market": "KOSPI",
+        "sector": "ETF·AI전력",
+        "asset_type": "ETF",
+        "theme_driver_id": "power_grid_ai",
+    }
+}
 
 SECTOR_GROUPS = (
     ("all", "전체"),
@@ -93,6 +105,16 @@ def _load_data_bundle(force_reload: bool = False) -> dict:
         with open(CONSENSUS_CACHE_PATH, "r", encoding="utf-8") as f:
             cns_doc = json.load(f)
 
+    ma_doc = {}
+    if os.path.exists(MA_SNAPSHOTS_PATH):
+        with open(MA_SNAPSHOTS_PATH, "r", encoding="utf-8") as f:
+            ma_doc = json.load(f)
+    ma_by_ticker = {
+        _pad_ticker(row.get("ticker") or raw_tk): row
+        for raw_tk, row in (ma_doc.get("tickers") or {}).items()
+        if isinstance(row, dict)
+    }
+
     uni_stocks = uni_doc.get("stocks") if isinstance(uni_doc.get("stocks"), list) else []
     cns_tickers = cns_doc.get("tickers") if isinstance(cns_doc.get("tickers"), dict) else {}
 
@@ -130,7 +152,8 @@ def _load_data_bundle(force_reload: bool = False) -> dict:
         "uni_by_name": uni_by_name,
         "cns_by_ticker": cns_by_ticker,
         "cns_by_name": cns_by_name,
-        "market_close_date": uni_doc.get("market_close_date") or cns_doc.get("market_close_date") or "",
+        "ma_by_ticker": ma_by_ticker,
+        "market_close_date": uni_doc.get("market_close_date") or cns_doc.get("market_close_date") or ma_doc.get("ma_as_of") or "",
         "price_as_of": uni_doc.get("price_as_of") or cns_doc.get("price_as_of") or "",
     }
     return _DATA_CACHE
@@ -252,6 +275,69 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
         return None
 
     tk = _pad_ticker(raw)
+    # ETF 전용 평가 분기 (개별주 S-RIM/PER/PBR 모델 비적용, 별도 ETF 태그 부여)
+    etf_meta = KNOWN_ETFS.get(tk) or next(
+        (v for v in KNOWN_ETFS.values() if v["name"].lower() == raw.lower()),
+        None,
+    )
+    if etf_meta:
+        etf_tk = etf_meta["ticker"]
+        ma_rec = bundle["ma_by_ticker"].get(etf_tk) or {}
+        etf_price = int(round(float(ma_rec.get("close_price") or 0)))
+        if etf_price <= 0:
+            etf_price = 10000
+        close_dt = ma_rec.get("ma_as_of") or bundle["market_close_date"]
+        price_as_of = bundle["price_as_of"] or (f"{close_dt} 장종료" if close_dt else "")
+        tier2 = _compute_tier2_projection(
+            price=float(etf_price),
+            base_fair=float(etf_price),
+            roe=14.0,
+            consensus_eps_growth_2y=15.0,
+            upside_disabled=False,
+            macro_signal=macro_signal,
+        )
+        return {
+            "ticker": etf_tk,
+            "name": etf_meta["name"],
+            "market": etf_meta["market"],
+            "sector": etf_meta["sector"],
+            "asset_type": "ETF",
+            "is_etf": True,
+            "screener_sector": "etf",
+            "market_cap_eok": 0,
+            "current_price": etf_price,
+            "price_as_of": price_as_of,
+            "market_close_date": close_dt,
+            "valuation_source": "ETF_MARKET_NAV",
+            "data_completeness": "FULL" if ma_rec.get("ma_status") == "OK" else "PARTIAL",
+            "is_interpolated_estimate": False,
+            "fundamentals": {
+                "eps": None,
+                "bps": None,
+                "roe": None,
+                "target_per": None,
+                "forward_estimate_year": None,
+                "forward_basis": "ETF_BASKET",
+                "revision_trend": "FLAT",
+            },
+            "tier1_current": {
+                "fair_value": etf_price,
+                "upside_pct": 0.0,
+                "srim_price": None,
+                "per_price": None,
+                "pbr_price": None,
+                "note": "ETF 바스켓 상품 — 시장가(종가) 기준, 추세·수급으로 평가",
+            },
+            "tier2_projection": tier2,
+            "hard_filter": {
+                "safety_pass": True,
+                "excluded": False,
+                "exclusion_reasons": [],
+            },
+            "anomaly_tags": ["ETF_ASSET"],
+            "anomaly_reasons": ["ETF 상품 — 개별주 섹터 편중 집계에서 별도 태그로 분리"],
+        }
+
     cns = bundle["cns_by_ticker"].get(tk) or bundle["cns_by_name"].get(raw.lower())
     uni = bundle["uni_by_ticker"].get(tk) or bundle["uni_by_name"].get(raw.lower())
     if not cns and not uni:
@@ -413,6 +499,8 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
         "name": name,
         "market": market,
         "sector": sector,
+        "asset_type": "EQUITY",
+        "is_etf": False,
         "screener_sector": classify_screener_sector(name, sector),
         "market_cap_eok": market_cap_eok,
         "current_price": current_price,

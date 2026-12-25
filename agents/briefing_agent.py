@@ -254,7 +254,8 @@ def format_telegram_text(briefing: dict) -> str:
         )
 
     lines.append("")
-    lines.append("[보유·관심 4종목 행동 권고]")
+    p_cnt = len(briefing.get("portfolio_actions") or [])
+    lines.append(f"[실보유 {p_cnt}종목 행동 권고]")
     for p in briefing.get("portfolio_actions") or []:
         tags_str = f" [{','.join(p['anomaly_tags'])}]" if p.get("anomaly_tags") else ""
         lines.append(
@@ -314,7 +315,7 @@ def render_markdown_briefing(briefing: dict) -> str:
         f"{', '.join(conc.get('concentrated_sectors') or ['집중 섹터 없음'])} · "
         f"이상치 노출 `{conc.get('anomaly_density_pct', 0):.0f}%`)",
         "",
-        "## 2. 보유·관심 4종목 행동 권고",
+        f"## 2. 실보유 {len(briefing.get('portfolio_actions') or [])}종목 행동 권고",
         "| 종목 (코드) | 종가 | 1층 적정 (괴리율) | 2층 3Y 폭발 | 행동 권고 | 비중 상한 | 이상치 태그 |",
         "| :--- | ---: | ---: | ---: | :---: | ---: | :--- |",
     ]

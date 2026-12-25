@@ -1,90 +1,26 @@
 {
   "schema_version": "track-radar-valuation-agent/1.0",
-  "generated_at": "2026-12-25 09:33 KST",
+  "generated_at": "2026-12-25 09:41 KST",
   "market_close_date": "2026-12-24",
   "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
   "macro_signal": "ALLOW",
   "universe_count": 2711,
   "consensus_count": 27,
   "portfolio_targets": [
-    "440110",
     "353200",
     "003670",
-    "347700"
+    "487240",
+    "207940",
+    "005930"
   ],
   "portfolio_diagnostics": [
-    {
-      "ticker": "440110",
-      "name": "파두",
-      "market": "KOSDAQ",
-      "sector": "반도체 제조업",
-      "screener_sector": "semi",
-      "market_cap_eok": 17172,
-      "current_price": 34300,
-      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
-      "market_close_date": "2026-12-24",
-      "valuation_source": "KRX_UNIVERSE_INDEX",
-      "data_completeness": "FULL",
-      "is_interpolated_estimate": false,
-      "fundamentals": {
-        "eps": -850.0,
-        "bps": 5900.0,
-        "roe": -14.4,
-        "target_per": 16.4,
-        "forward_estimate_year": null,
-        "forward_basis": "FALLBACK",
-        "revision_trend": "FLAT"
-      },
-      "tier1_current": {
-        "fair_value": 3000,
-        "upside_pct": -91.3,
-        "srim_price": 2480,
-        "per_price": null,
-        "pbr_price": 3860
-      },
-      "tier2_projection": {
-        "upside_disabled": false,
-        "macro_signal": "ALLOW",
-        "1Y": {
-          "conservative": 20440,
-          "base": 23210,
-          "explosive": 42940,
-          "explosive_upside_pct": 25.2
-        },
-        "2Y": {
-          "conservative": 20130,
-          "base": 24880,
-          "explosive": 53140,
-          "explosive_upside_pct": 54.9
-        },
-        "3Y": {
-          "conservative": 19800,
-          "base": 26650,
-          "explosive": 65150,
-          "explosive_upside_pct": 89.9
-        }
-      },
-      "hard_filter": {
-        "safety_pass": true,
-        "excluded": false,
-        "exclusion_reasons": []
-      },
-      "anomaly_tags": [
-        "EXTREME_GAP",
-        "TURNAROUND_CHECK",
-        "HARD_FILTER_WARN"
-      ],
-      "anomaly_reasons": [
-        "1층 괴리율 극단치(-91.3%) — 펀더멘털·컨센서스 재점검 필요",
-        "1층 적정가 대비 2층 3Y 폭발 배수 과대(21.7x) — 턴어라운드 전제 검증 필요",
-        "적자/음수 EPS(-850.0)"
-      ]
-    },
     {
       "ticker": "353200",
       "name": "대덕전자",
       "market": "KOSPI",
       "sector": "PCB/AI기판",
+      "asset_type": "EQUITY",
+      "is_etf": false,
       "screener_sector": "semi",
       "market_cap_eok": 39089,
       "current_price": 79100,
@@ -144,6 +80,8 @@
       "name": "포스코퓨처엠",
       "market": "KOSPI",
       "sector": "배터리소재",
+      "asset_type": "EQUITY",
+      "is_etf": false,
       "screener_sector": "battery",
       "market_cap_eok": 149963,
       "current_price": 168600,
@@ -205,54 +143,189 @@
       ]
     },
     {
-      "ticker": "347700",
-      "name": "스피어",
-      "market": "KOSDAQ",
-      "sector": "우주항공·특수합금",
-      "screener_sector": "defense_space",
-      "market_cap_eok": 13945,
-      "current_price": 27050,
+      "ticker": "487240",
+      "name": "KODEX AI전력핵심설비",
+      "market": "KOSPI",
+      "sector": "ETF·AI전력",
+      "asset_type": "ETF",
+      "is_etf": true,
+      "screener_sector": "etf",
+      "market_cap_eok": 0,
+      "current_price": 27750,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24",
+      "valuation_source": "ETF_MARKET_NAV",
+      "data_completeness": "FULL",
+      "is_interpolated_estimate": false,
+      "fundamentals": {
+        "eps": null,
+        "bps": null,
+        "roe": null,
+        "target_per": null,
+        "forward_estimate_year": null,
+        "forward_basis": "ETF_BASKET",
+        "revision_trend": "FLAT"
+      },
+      "tier1_current": {
+        "fair_value": 27750,
+        "upside_pct": 0.0,
+        "srim_price": null,
+        "per_price": null,
+        "pbr_price": null,
+        "note": "ETF 바스켓 상품 — 시장가(종가) 기준, 추세·수급으로 평가"
+      },
+      "tier2_projection": {
+        "upside_disabled": false,
+        "macro_signal": "ALLOW",
+        "1Y": {
+          "conservative": 26160,
+          "base": 30630,
+          "explosive": 36500,
+          "explosive_upside_pct": 31.5
+        },
+        "2Y": {
+          "conservative": 26500,
+          "base": 34820,
+          "explosive": 47450,
+          "explosive_upside_pct": 71.0
+        },
+        "3Y": {
+          "conservative": 26800,
+          "base": 39560,
+          "explosive": 61100,
+          "explosive_upside_pct": 120.2
+        }
+      },
+      "hard_filter": {
+        "safety_pass": true,
+        "excluded": false,
+        "exclusion_reasons": []
+      },
+      "anomaly_tags": [
+        "ETF_ASSET"
+      ],
+      "anomaly_reasons": [
+        "ETF 상품 — 개별주 섹터 편중 집계에서 별도 태그로 분리"
+      ]
+    },
+    {
+      "ticker": "207940",
+      "name": "삼성바이오로직스",
+      "market": "KOSPI",
+      "sector": "글로벌 CDMO 대장주",
+      "asset_type": "EQUITY",
+      "is_etf": false,
+      "screener_sector": "bio",
+      "market_cap_eok": 692479,
+      "current_price": 1426000,
       "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
       "market_close_date": "2026-12-24",
       "valuation_source": "CONSENSUS_CACHE",
       "data_completeness": "FULL",
       "is_interpolated_estimate": false,
       "fundamentals": {
-        "eps": 1650.0,
-        "bps": 8200.0,
-        "roe": 20.1,
-        "target_per": 20.0,
+        "eps": 38107.3,
+        "bps": 206541.0,
+        "roe": 18.5,
+        "target_per": 36.4,
         "forward_estimate_year": "2027E",
         "forward_basis": "CONSENSUS",
-        "revision_trend": "UP"
+        "revision_trend": "FLAT"
       },
       "tier1_current": {
-        "fair_value": 27620,
-        "upside_pct": 2.1,
-        "srim_price": 16820,
-        "per_price": 38730,
-        "pbr_price": 21550
+        "fair_value": 483240,
+        "upside_pct": -66.1,
+        "srim_price": 386750,
+        "per_price": 779130,
+        "pbr_price": 486950
       },
       "tier2_projection": {
         "upside_disabled": false,
         "macro_signal": "ALLOW",
         "1Y": {
-          "conservative": 27230,
-          "base": 33340,
-          "explosive": 39870,
-          "explosive_upside_pct": 47.4
+          "conservative": 846690,
+          "base": 957190,
+          "explosive": 1785280,
+          "explosive_upside_pct": 25.2
         },
         "2Y": {
-          "conservative": 28830,
-          "base": 41450,
-          "explosive": 56900,
-          "explosive_upside_pct": 110.4
+          "conservative": 830720,
+          "base": 1018130,
+          "explosive": 2209430,
+          "explosive_upside_pct": 54.9
         },
         "3Y": {
-          "conservative": 30480,
-          "base": 51490,
-          "explosive": 80440,
-          "explosive_upside_pct": 197.4
+          "conservative": 814070,
+          "base": 1082030,
+          "explosive": 2708730,
+          "explosive_upside_pct": 90.0
+        }
+      },
+      "hard_filter": {
+        "safety_pass": true,
+        "excluded": false,
+        "exclusion_reasons": []
+      },
+      "anomaly_tags": [
+        "EXTREME_GAP",
+        "TURNAROUND_CHECK"
+      ],
+      "anomaly_reasons": [
+        "1층 괴리율 극단치(-66.1%) — 펀더멘털·컨센서스 재점검 필요",
+        "1층 적정가 대비 2층 3Y 폭발 배수 과대(5.6x) — 턴어라운드 전제 검증 필요"
+      ]
+    },
+    {
+      "ticker": "005930",
+      "name": "삼성전자",
+      "market": "KOSPI",
+      "sector": "반도체",
+      "asset_type": "EQUITY",
+      "is_etf": false,
+      "screener_sector": "semi",
+      "market_cap_eok": 10751306,
+      "current_price": 183900,
+      "price_as_of": "2026-12-24 장종료 (2026-12-25 08:56 KST)",
+      "market_close_date": "2026-12-24",
+      "valuation_source": "CONSENSUS_CACHE",
+      "data_completeness": "FULL",
+      "is_interpolated_estimate": false,
+      "fundamentals": {
+        "eps": 37932.2,
+        "bps": 110378.1,
+        "roe": 34.4,
+        "target_per": 4.1,
+        "forward_estimate_year": "2027E",
+        "forward_basis": "CONSENSUS",
+        "revision_trend": "UP"
+      },
+      "tier1_current": {
+        "fair_value": 287470,
+        "upside_pct": 56.3,
+        "srim_price": 308050,
+        "per_price": 160780,
+        "pbr_price": 420110
+      },
+      "tier2_projection": {
+        "upside_disabled": false,
+        "macro_signal": "ALLOW",
+        "1Y": {
+          "conservative": 271620,
+          "base": 318690,
+          "explosive": 349410,
+          "explosive_upside_pct": 90.0
+        },
+        "2Y": {
+          "conservative": 275650,
+          "base": 363910,
+          "explosive": 459750,
+          "explosive_upside_pct": 150.0
+        },
+        "3Y": {
+          "conservative": 279410,
+          "base": 415190,
+          "explosive": 588480,
+          "explosive_upside_pct": 220.0
         }
       },
       "hard_filter": {
