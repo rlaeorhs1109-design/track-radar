@@ -7,14 +7,14 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>추적 레이더 (Track Radar) v2.5</title>
+  <title>추적 레이더 (Track Radar) v2.6</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="./styles.css?v=2.5.4" />
+  <link rel="stylesheet" href="./styles.css?v=2.6.0" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -25,7 +25,7 @@
           <img src="./icon.svg" alt="Track Radar" class="brand-logo" />
           <div class="brand-text">
             <span>추적 레이더</span>
-            <span class="brand-ver">v2.5</span>
+            <span class="brand-ver">v2.6</span>
           </div>
         </div>
         <button type="button" class="sidebar-toggle-btn" id="btnSidebarToggle" title="사이드바 접기/펼치기" aria-label="사이드바 접기/펼치기">⟨</button>
@@ -44,6 +44,10 @@
         <button type="button" class="sidebar-nav-btn" data-tab="sector">
           <span class="nav-ico" aria-hidden="true">📊</span>
           <span class="nav-lbl">섹터별 저평가 Top10</span>
+        </button>
+        <button type="button" class="sidebar-nav-btn" data-tab="agent">
+          <span class="nav-ico" aria-hidden="true">🤖</span>
+          <span class="nav-lbl">에이전트</span>
         </button>
 
         <div class="sidebar-divider"></div>
@@ -82,7 +86,7 @@
               <img src="./icon.svg" alt="Track Radar" class="brand-logo" />
               <div class="brand-text">
                 <span>추적 레이더</span>
-                <span class="brand-ver">v2.5</span>
+                <span class="brand-ver">v2.6</span>
               </div>
             </div>
           </div>
@@ -103,6 +107,7 @@
           <button type="button" class="drawer-nav-btn active" data-tab="calc">🧮 주가계산</button>
           <button type="button" class="drawer-nav-btn" data-tab="leaders">🏆 대장주 Top3</button>
           <button type="button" class="drawer-nav-btn" data-tab="sector">📊 섹터별 저평가 Top10</button>
+          <button type="button" class="drawer-nav-btn" data-tab="agent">🤖 에이전트</button>
         </div>
         <div class="drawer-section-title">추적 · 연동</div>
         <div class="drawer-grid">
@@ -269,6 +274,68 @@
               <button type="button" class="filter-btn" data-sector-filter="other">기타</button>
             </div>
             <div class="sector-top10-list" id="undervaluedScanList"></div>
+          </div>
+        </section>
+
+        <!-- MAIN TAB 4: 에이전트 (Phase 2~5 + 일일 파이프라인 통합 뷰) -->
+        <section class="tab-pane" id="tab-agent">
+          <div class="agent-fallback-banner" id="agentFallbackBanner" style="display:none;"></div>
+
+          <!-- 상단 요약 KPI 4개 -->
+          <div class="agent-kpi-grid" id="agentSummaryGrid">
+            <div class="kpi-box">
+              <div class="kpi-label">종가 기준일</div>
+              <div class="kpi-val num" id="agCloseDate">-</div>
+              <div class="kpi-sub" id="agGeneratedAt">리포트 로딩 중</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">매크로 브레이크</div>
+              <div class="kpi-val num" id="agMacroSummary">-</div>
+              <div class="kpi-sub" id="agMacroGuide">신호등 동기화 중</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">파이프라인 상태</div>
+              <div class="kpi-val num" id="agPipelineSummary">-</div>
+              <div class="kpi-sub" id="agPipelineSub">6단계 에이전트 러너</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">예측 원장 누적</div>
+              <div class="kpi-val num" id="agLedgerCount">-</div>
+              <div class="kpi-sub" id="agConcentrationSub">prediction_ledger.jsonl</div>
+            </div>
+          </div>
+
+          <!-- 1) 보유·관심 4종목 권고 표 -->
+          <div class="card card-compact" id="agentPortfolioCard">
+            <div class="card-title">
+              <span>보유·관심 4종목 행동 권고</span>
+              <div class="meta-chip-row">
+                <span class="pill pill-neutral" id="agPortfolioMeta">클릭 시 계산기 이동</span>
+                <button type="button" class="btn-sm primary" id="btnRefreshAgentReports">↻ 새로고침</button>
+              </div>
+            </div>
+            <div class="agent-table-scroll" id="agentPortfolioTableWrap"></div>
+            <div class="agent-reason-list" id="agentPortfolioReasons"></div>
+          </div>
+
+          <!-- 2) 수급·추세 전환 상위 5선 -->
+          <div class="card card-compact" id="agentFlowCard">
+            <div class="card-title">
+              <span>수급·추세 전환 상위 5선</span>
+              <span class="pill pill-blue" id="agTrendStatusBadge">확인 중</span>
+            </div>
+            <div class="agent-table-scroll" id="agentTrendTableWrap"></div>
+            <div class="agent-flow-grid" id="agentPortfolioFlowGrid"></div>
+          </div>
+
+          <!-- 3) 학습·복기 제안 (PROPOSAL_ONLY) -->
+          <div class="card card-compact" id="agentLearningCard">
+            <div class="card-title">
+              <span>학습·복기 보정 제안</span>
+              <span class="pill pill-blue" id="agGuardrailBadge">PROPOSAL_ONLY</span>
+            </div>
+            <div class="agent-ledger-summary" id="agentLedgerSummary"></div>
+            <div class="agent-proposal-list" id="agentProposalsList"></div>
           </div>
         </section>
 
@@ -481,9 +548,9 @@
       <span class="ico">📊</span>
       <span>섹터 Top10</span>
     </button>
-    <button type="button" class="nav-btn" data-tab="board">
-      <span class="ico">🎯</span>
-      <span>추적 보드</span>
+    <button type="button" class="nav-btn" data-tab="agent">
+      <span class="ico">🤖</span>
+      <span>에이전트</span>
     </button>
   </nav>
 
@@ -789,7 +856,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=2.5.4"></script>
-  <script src="./app.js?v=2.5.4"></script>
+  <script src="./valuation.js?v=2.6.0"></script>
+  <script src="./app.js?v=2.6.0"></script>
 </body>
 </html>

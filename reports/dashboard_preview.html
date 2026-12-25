@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#141923" />
+  <title>추적 레이더 · 에이전트 통합 미리보기 (2026-12-24)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <style>
+    :root {
+      --bg: #141923;
+      --bg-elevated: #18202D;
+      --card: #1C2432;
+      --card-hover: #242F42;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #F2F5FA;
+      --text-soft: #C5CEDD;
+      --muted: #8492A6;
+      --accent: #2F6FED;
+      --accent-soft: #6EA0FF;
+      --accent-bg: rgba(47, 111, 237, 0.14);
+      --accent-bd: rgba(47, 111, 237, 0.36);
+      --pos: #1FB981;
+      --pos-soft: #34D399;
+      --pos-bg: rgba(31, 185, 129, 0.12);
+      --pos-bd: rgba(31, 185, 129, 0.30);
+      --neg: #F05252;
+      --neg-soft: #F87171;
+      --neg-bg: rgba(240, 82, 82, 0.12);
+      --neg-bd: rgba(240, 82, 82, 0.30);
+      --warn: #F59E0B;
+      --warn-soft: #FBBF24;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-bd: rgba(245, 158, 11, 0.30);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: clip;
+      background: var(--bg); color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      font-weight: 400; line-height: 1.45; -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, strong { font-weight: 600; }
+    .num { font-variant-numeric: tabular-nums; }
+    .right { text-align: right; }
+    .center { text-align: center; }
+    .txt-pos { color: var(--pos-soft); }
+    .txt-neg { color: var(--neg-soft); }
+    .txt-muted { color: var(--muted); }
+
+    .top-bar {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--bg); border-bottom: 1px solid var(--border);
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px));
+    }
+    .top-inner {
+      max-width: 1180px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .brand-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+    .cta-link {
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+      background: var(--accent); color: #fff; border: 1px solid var(--accent);
+      border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .cta-link:hover { background: #2560D8; }
+    .cta-secondary {
+      background: var(--card); color: var(--text); border: 1px solid var(--border-strong);
+    }
+    .cta-secondary:hover { background: var(--card-hover); }
+
+    .wrap {
+      max-width: 1180px; width: 100%; margin: 0 auto;
+      padding: 12px max(14px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+    }
+
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; min-width: 0;
+    }
+    .kpi-lbl { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .kpi-val { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .tabs-bar {
+      display: flex; align-items: center; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain; padding-bottom: 4px; margin-bottom: 12px; scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      background: var(--card); color: var(--text-soft); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 13px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-bottom: 12px; width: 100%; max-width: 100%; overflow-x: clip;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .card-head h2 { margin: 0; font-size: 14.5px; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .pill-pos { background: var(--pos-bg); color: var(--pos-soft); border: 1px solid var(--pos-bd); }
+    .pill-neg { background: var(--neg-bg); color: var(--neg-soft); border: 1px solid var(--neg-bd); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-soft); border: 1px solid var(--warn-bd); }
+    .pill-accent { background: var(--accent-bg); color: var(--accent-soft); border: 1px solid var(--accent-bd); }
+    .pill-neutral { background: var(--bg-elevated); color: var(--text-soft); border: 1px solid var(--border-strong); }
+
+    .table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 680px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 11px; color: var(--muted); font-weight: 600; text-align: left; background: var(--bg-elevated); }
+    tr:last-child td { border-bottom: none; }
+    .stock-cell { display: flex; align-items: baseline; gap: 5px; }
+    .code { font-size: 11px; color: var(--muted); }
+    .sub-num { font-size: 11px; font-weight: 600; }
+    .tag-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tag-chip {
+      font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 5px;
+      background: var(--neg-bg); color: var(--neg-soft); border: 1px solid var(--neg-bd); white-space: nowrap;
+    }
+
+    .reason-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .reason-row {
+      display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap;
+      background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 12px;
+    }
+    .reason-txt { color: var(--text-soft); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .mini-card, .sector-summary-item, .proposal-card {
+      background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 9px; padding: 10px 11px; min-width: 0;
+    }
+    .mini-head, .sec-head, .prop-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 6px;
+    }
+    .mini-line, .sec-picks, .prop-line { font-size: 12px; color: var(--text-soft); line-height: 1.5; }
+    .prop-title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+    .proposal-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .stage-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+    .stage-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 7px;
+      padding: 7px 10px; font-size: 12px;
+    }
+    .stage-right { display: flex; align-items: center; gap: 6px; }
+
+    .compare-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 10px; padding: 14px;
+    }
+    .compare-desc { font-size: 12.5px; color: var(--text-soft); margin: 4px 0 0; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    @media (max-width: 760px) {
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .stage-list { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-inner">
+      <div class="brand-title">
+        <span>추적 레이더 · 에이전트 통합 미리보기</span>
+        <span class="pill pill-accent">PREVIEW</span>
+        <span class="pill pill-neutral">본체 Freeze 유지</span>
+      </div>
+      <div class="btn-group">
+        <a class="cta-link" href="../index.html">기존 추적 레이더 열기 ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- 상단 요약 바 -->
+    <section class="summary-grid" aria-label="핵심 요약 지표">
+      <div class="kpi-card">
+        <div class="kpi-lbl">종가 기준일</div>
+        <div class="kpi-val num">2026-12-24</div>
+        <div class="kpi-sub">생성 2026-12-25 09:15 KST</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">매크로 브레이크</div>
+        <div class="kpi-val num">
+          <span class="pill pill-warn">REDUCE · 비중 축소</span>
+          <span>56.5점</span>
+        </div>
+        <div class="kpi-sub" title="유동성 혼조 — 최대 비중 50% 축소 및 선별적 분할 접근 권고">유동성 혼조 — 최대 비중 50% 축소 및 선별적 분할 접근 권고</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">파이프라인 상태</div>
+        <div class="kpi-val num">
+          <span class="pill pill-pos">SUCCESS</span>
+          <span>2.02초</span>
+        </div>
+        <div class="kpi-sub">6단계 일일 에이전트 러너</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">예측 원장 누적</div>
+        <div class="kpi-val num">4건</div>
+        <div class="kpi-sub">편중도 - · 이상치 50.0%</div>
+      </div>
+    </section>
+
+    <!-- 4개 뷰 탭 -->
+    <nav class="tabs-bar" role="tablist" aria-label="미리보기 섹션 탭">
+      <button type="button" class="tab-btn active" data-panel="briefing">에이전트 브리핑</button>
+      <button type="button" class="tab-btn" data-panel="flow">수급·추세 후보</button>
+      <button type="button" class="tab-btn" data-panel="learning">학습·복기 제안</button>
+      <button type="button" class="tab-btn" data-panel="compare">본체 비교 링크</button>
+    </nav>
+
+    <!-- TAB 1: 에이전트 브리핑 -->
+    <section class="panel active" id="panel-briefing">
+      <div class="card">
+        <div class="card-head">
+          <h2>보유·관심 4종목 행동 권고 (Phase 2~4 통합)</h2>
+          <span class="pill pill-neutral num">유니버스 2,711종목</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>종목 (코드)</th>
+                <th class="right">갱신 종가</th>
+                <th class="right">1층 적정 (괴리율)</th>
+                <th class="right">2층 3Y 폭발</th>
+                <th class="center">리스크 점수</th>
+                <th class="right">권고 비중</th>
+                <th class="center">행동 권고</th>
+                <th>이상치 태그</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+            <tr>
+              <td>
+                <div class="stock-cell">
+                  <strong>파두</strong>
+                  <span class="code num">440110</span>
+                </div>
+              </td>
+              <td class="num right">34,300원</td>
+              <td class="num right">
+                <div>3,000원</div>
+                <div class="sub-num txt-neg">-91.3%</div>
+              </td>
+              <td class="num right">65,150원</td>
+              <td class="num center"><span class="pill pill-neg">99 · CRITICAL</span></td>
+              <td class="num right">0.0%</td>
+              <td class="center"><span class="pill pill-neg">보류</span></td>
+              <td><div class="tag-wrap"><span class="tag-chip">EXTREME_GAP</span><span class="tag-chip">TURNAROUND_CHECK</span><span class="tag-chip">HARD_FILTER_WARN</span></div></td>
+            </tr>
+            
+            <tr>
+              <td>
+                <div class="stock-cell">
+                  <strong>대덕전자</strong>
+                  <span class="code num">353200</span>
+                </div>
+              </td>
+              <td class="num right">79,100원</td>
+              <td class="num right">
+                <div>60,870원</div>
+                <div class="sub-num txt-neg">-23.0%</div>
+              </td>
+              <td class="num right">165,490원</td>
+              <td class="num center"><span class="pill pill-neg">60 · HIGH</span></td>
+              <td class="num right">5.0%</td>
+              <td class="center"><span class="pill pill-accent">관찰</span></td>
+              <td><div class="tag-wrap"><span class="txt-muted">-</span></div></td>
+            </tr>
+            
+            <tr>
+              <td>
+                <div class="stock-cell">
+                  <strong>포스코퓨처엠</strong>
+                  <span class="code num">003670</span>
+                </div>
+              </td>
+              <td class="num right">168,600원</td>
+              <td class="num right">
+                <div>26,560원</div>
+                <div class="sub-num txt-neg">-84.2%</div>
+              </td>
+              <td class="num right">320,260원</td>
+              <td class="num center"><span class="pill pill-neg">87 · CRITICAL</span></td>
+              <td class="num right">5.0%</td>
+              <td class="center"><span class="pill pill-warn">재검증</span></td>
+              <td><div class="tag-wrap"><span class="tag-chip">EXTREME_GAP</span><span class="tag-chip">TURNAROUND_CHECK</span></div></td>
+            </tr>
+            
+            <tr>
+              <td>
+                <div class="stock-cell">
+                  <strong>스피어</strong>
+                  <span class="code num">347700</span>
+                </div>
+              </td>
+              <td class="num right">27,050원</td>
+              <td class="num right">
+                <div>27,620원</div>
+                <div class="sub-num txt-pos">+2.1%</div>
+              </td>
+              <td class="num right">80,440원</td>
+              <td class="num center"><span class="pill pill-pos">32 · LOW</span></td>
+              <td class="num right">10.0%</td>
+              <td class="center"><span class="pill pill-pos">분할 검토</span></td>
+              <td><div class="tag-wrap"><span class="txt-muted">-</span></div></td>
+            </tr>
+            
+            </tbody>
+          </table>
+        </div>
+        <div class="reason-list">
+          
+            <div class="reason-row">
+              <span class="pill pill-neg">보류</span>
+              <strong>파두</strong>
+              <span class="reason-txt">HARD_FILTER_WARN(적자·재무이상치) 감지 — 펀더멘털 정상화 전 신규 진입 보류</span>
+            </div>
+            
+            <div class="reason-row">
+              <span class="pill pill-accent">관찰</span>
+              <strong>대덕전자</strong>
+              <span class="reason-txt">이상치 없으나 1층 고평가 구간(-23.0%) — 눌림목·실적 상향 확인까지 관찰</span>
+            </div>
+            
+            <div class="reason-row">
+              <span class="pill pill-warn">재검증</span>
+              <strong>포스코퓨처엠</strong>
+              <span class="reason-txt">1층 괴리율 극단치(-84.2%) + 2층 3Y 턴어라운드 괴리 동시 발생 — 실적 추정치 재검증 필요</span>
+            </div>
+            
+            <div class="reason-row">
+              <span class="pill pill-pos">분할 검토</span>
+              <strong>스피어</strong>
+              <span class="reason-txt">이상치 없음 + 1층 저평가(+2.1%) — 매크로 비중 축소(REDUCE) 기준 50% 축소 분할 검토</span>
+            </div>
+            
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>섹터별 저평가 TOP10 요약</h2>
+          <span class="pill pill-pos num">전체 저평가 159건</span>
+        </div>
+        <div class="grid-2">
+          
+            <div class="sector-summary-item">
+              <div class="sec-head">
+                <strong>전체</strong>
+                <span class="pill pill-neutral num">159건</span>
+              </div>
+              <div class="sec-picks">삼성전자 <strong class="txt-pos num">+56.3%</strong> · POSCO홀딩스 <strong class="txt-pos num">+52.9%</strong> · SK하이닉스 <strong class="txt-pos num">+51.5%</strong></div>
+            </div>
+            
+            <div class="sector-summary-item">
+              <div class="sec-head">
+                <strong>반도체</strong>
+                <span class="pill pill-neutral num">2건</span>
+              </div>
+              <div class="sec-picks">삼성전자 <strong class="txt-pos num">+56.3%</strong> · SK하이닉스 <strong class="txt-pos num">+51.5%</strong></div>
+            </div>
+            
+            <div class="sector-summary-item">
+              <div class="sec-head">
+                <strong>2차전지</strong>
+                <span class="pill pill-neutral num">1건</span>
+              </div>
+              <div class="sec-picks">POSCO홀딩스 <strong class="txt-pos num">+52.9%</strong></div>
+            </div>
+            
+            <div class="sector-summary-item">
+              <div class="sec-head">
+                <strong>AI·전력</strong>
+                <span class="pill pill-neutral num">5건</span>
+              </div>
+              <div class="sec-picks">케이티 <strong class="txt-pos num">+20.5%</strong> · 크래프톤 <strong class="txt-pos num">+19.2%</strong> · 카카오뱅크 <strong class="txt-pos num">+17.8%</strong></div>
+            </div>
+            
+            <div class="sector-summary-item">
+              <div class="sec-head">
+                <strong>바이오</strong>
+                <span class="pill pill-neutral num">1건</span>
+              </div>
+              <div class="sec-picks">동아제약 <strong class="txt-pos num">+17.8%</strong></div>
+            </div>
+            
+            <div class="sector-summary-item">
+              <div class="sec-head">
+                <strong>방산·우주</strong>
+                <span class="pill pill-neutral num">3건</span>
+              </div>
+              <div class="sec-picks">현대로템 <strong class="txt-pos num">+5.3%</strong> · 스피어 <strong class="txt-pos num">+2.1%</strong> · 풍산홀딩스 <strong class="txt-pos num">+17.8%</strong></div>
+            </div>
+            
+            <div class="sector-summary-item">
+              <div class="sec-head">
+                <strong>기타</strong>
+                <span class="pill pill-neutral num">147건</span>
+              </div>
+              <div class="sec-picks">신한지주 <strong class="txt-pos num">+50.8%</strong> · 하나금융지주 <strong class="txt-pos num">+49.7%</strong> · 기아 <strong class="txt-pos num">+47.3%</strong></div>
+            </div>
+            
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 수급·추세 후보 -->
+    <section class="panel" id="panel-flow">
+      <div class="card">
+        <div class="card-head">
+          <h2>역배열→정배열 · 기준선 · 60일선 상위 5선</h2>
+          <span class="pill pill-accent">CANDIDATES_FOUND · 11종목</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th class="center">순위</th>
+                <th>종목 (코드)</th>
+                <th class="right">현재가</th>
+                <th class="center">수급 점수</th>
+                <th>추세 상태</th>
+                <th class="right">이격 (20D / 60D)</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+            <tr>
+              <td class="num center"><strong>1</strong></td>
+              <td>
+                <div class="stock-cell">
+                  <strong>두산에너빌리티</strong>
+                  <span class="code num">034020</span>
+                </div>
+              </td>
+              <td class="num right">55,000원</td>
+              <td class="num center"><span class="pill pill-pos">80점</span></td>
+              <td><span class="pill pill-accent">역배열→정배열 전환</span></td>
+              <td class="num right">+9.7% / +0.4%</td>
+            </tr>
+            
+            <tr>
+              <td class="num center"><strong>2</strong></td>
+              <td>
+                <div class="stock-cell">
+                  <strong>LS ELECTRIC</strong>
+                  <span class="code num">010120</span>
+                </div>
+              </td>
+              <td class="num right">155,800원</td>
+              <td class="num center"><span class="pill pill-pos">80점</span></td>
+              <td><span class="pill pill-accent">역배열→정배열 전환</span></td>
+              <td class="num right">+3.6% / +3.6%</td>
+            </tr>
+            
+            <tr>
+              <td class="num center"><strong>3</strong></td>
+              <td>
+                <div class="stock-cell">
+                  <strong>효성중공업</strong>
+                  <span class="code num">298040</span>
+                </div>
+              </td>
+              <td class="num right">2,193,000원</td>
+              <td class="num center"><span class="pill pill-pos">80점</span></td>
+              <td><span class="pill pill-accent">정배열 초기</span></td>
+              <td class="num right">+2.8% / +8.3%</td>
+            </tr>
+            
+            <tr>
+              <td class="num center"><strong>4</strong></td>
+              <td>
+                <div class="stock-cell">
+                  <strong>삼성바이오로직스</strong>
+                  <span class="code num">207940</span>
+                </div>
+              </td>
+              <td class="num right">1,426,000원</td>
+              <td class="num center"><span class="pill pill-pos">77점</span></td>
+              <td><span class="pill pill-accent">정배열 초기</span></td>
+              <td class="num right">+2.9% / +3.5%</td>
+            </tr>
+            
+            <tr>
+              <td class="num center"><strong>5</strong></td>
+              <td>
+                <div class="stock-cell">
+                  <strong>셀트리온</strong>
+                  <span class="code num">068270</span>
+                </div>
+              </td>
+              <td class="num right">212,000원</td>
+              <td class="num center"><span class="pill pill-pos">72점</span></td>
+              <td><span class="pill pill-accent">60일선 눌림목</span></td>
+              <td class="num right">-2.5% / +4.0%</td>
+            </tr>
+            
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>보유·관심 4종목 수급·이동평균 상태</h2>
+          <span class="pill pill-neutral">드라이버 6개 평균 강도 55.8점 (외인 유입 2 · 기관 유입 5) → REDUCE</span>
+        </div>
+        <div class="grid-2">
+          
+            <div class="mini-card">
+              <div class="mini-head">
+                <div class="stock-cell">
+                  <strong>파두</strong>
+                  <span class="code num">440110</span>
+                </div>
+                <span class="pill pill-neutral num">수급 50점 · NO_DRIVER_FLOW</span>
+              </div>
+              <div class="mini-line">드라이버 매핑 없음 (개별 수급 데이터 대기)</div>
+              <div class="mini-line txt-muted">추세: 20일/60일 이동평균 스냅샷 미확보 (일봉 수집 대기)</div>
+            </div>
+            
+            <div class="mini-card">
+              <div class="mini-head">
+                <div class="stock-cell">
+                  <strong>대덕전자</strong>
+                  <span class="code num">353200</span>
+                </div>
+                <span class="pill pill-neg num">수급 38점 · WEAK_OUTFLOW</span>
+              </div>
+              <div class="mini-line">외인 순매도 · 기관 순매수 (5일 평균 -5.8%)</div>
+              <div class="mini-line txt-muted">추세: 역배열 구간(20일선 -5.3% · 60일선 -22.8%)</div>
+            </div>
+            
+            <div class="mini-card">
+              <div class="mini-head">
+                <div class="stock-cell">
+                  <strong>포스코퓨처엠</strong>
+                  <span class="code num">003670</span>
+                </div>
+                <span class="pill pill-neg num">수급 15점 · WEAK_OUTFLOW</span>
+              </div>
+              <div class="mini-line">외인 순매도 · 기관 순매도 (5일 평균 -4.2%)</div>
+              <div class="mini-line txt-muted">추세: 역배열 구간(20일선 -7.1% · 60일선 -3.6%)</div>
+            </div>
+            
+            <div class="mini-card">
+              <div class="mini-head">
+                <div class="stock-cell">
+                  <strong>스피어</strong>
+                  <span class="code num">347700</span>
+                </div>
+                <span class="pill pill-neutral num">수급 50점 · NO_DRIVER_FLOW</span>
+              </div>
+              <div class="mini-line">드라이버 매핑 없음 (개별 수급 데이터 대기)</div>
+              <div class="mini-line txt-muted">추세: 20일/60일 이동평균 스냅샷 미확보 (일봉 수집 대기)</div>
+            </div>
+            
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 학습·복기 제안 -->
+    <section class="panel" id="panel-learning">
+      <div class="card">
+        <div class="card-head">
+          <h2>예측 원장 및 사후 오차 검증</h2>
+          <span class="pill pill-accent">PROPOSAL_ONLY · 자동 변경 금지</span>
+        </div>
+        <div class="grid-2">
+          <div class="mini-card">
+            <div class="mini-head">
+              <strong>prediction_ledger.jsonl 누적</strong>
+              <span class="pill pill-pos num">4건</span>
+            </div>
+            <div class="mini-line num">
+              고유 기준일 1일 · 고유 종목 4종목
+            </div>
+            <div class="mini-line txt-muted">
+              실측 30D/90D 경과 매칭: 0건 (ACCUMULATING_HISTORY)
+            </div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-head">
+              <strong>자체 테스트 스냅샷 검증 (원장 미오염)</strong>
+              <span class="pill pill-neutral num">30D+ 4건</span>
+            </div>
+            <div class="mini-line num">
+              괴리율 MAE 45.64%p · 가격 MAPE 50.17% · 적중률 75.0%
+            </div>
+            <div class="mini-line txt-muted">
+              오차 태그: {&quot;EXTREME_GAP_MISS&quot;: 2, &quot;TURNAROUND_LAG&quot;: 2, &quot;MACRO_REDUCE_HOLD&quot;: 1}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>보정 제안 (4건 · 제안 전용)</h2>
+          <span class="pill pill-accent">PROPOSAL_ONLY</span>
+        </div>
+        <div class="proposal-list">
+          
+            <div class="proposal-card">
+              <div class="prop-head">
+                <div class="prop-title-wrap">
+                  <span class="pill pill-neg">HIGH</span>
+                  <strong>1. 1층 저평가·과대괴리 가드레일 (제안만)</strong>
+                  <span class="code num">PROP-EXTREME-GAP-CAP</span>
+                </div>
+                <span class="pill pill-accent">PROPOSAL_ONLY</span>
+              </div>
+              <div class="prop-line"><strong>관측:</strong> 보유·관심 종목 중 2건(파두, 포스코퓨처엠)에서 1층 괴리율 -60% 이하 극단 하향 발생</div>
+              <div class="prop-line"><strong>제안:</strong> 일시적 실적 저점(저ROE/적자) 종목은 1층 모델에서 순자산(BPS·PBR) 하한 앵커 비중 확대 또는 27E/28E 컨센서스 보완 여부를 수동 검토할 것을 제안</div>
+            </div>
+            
+            <div class="proposal-card">
+              <div class="prop-head">
+                <div class="prop-title-wrap">
+                  <span class="pill pill-warn">MEDIUM</span>
+                  <strong>2. Flow Agent 이동평균·수급 커버리지 (제안만)</strong>
+                  <span class="code num">PROP-MA-COVERAGE</span>
+                </div>
+                <span class="pill pill-accent">PROPOSAL_ONLY</span>
+              </div>
+              <div class="prop-line"><strong>관측:</strong> 파두, 스피어의 20일/60일 이동평균 및 드라이버 수급 스냅샷 미확보</div>
+              <div class="prop-line"><strong>제안:</strong> 포트폴리오 종목을 일간 스냅샷(data/valuation_data.json) 수집 대상에 포함하면 역배열→정배열 추세 판정 및 FLOW_DIVERGENCE 학습 정확도가 향상됨</div>
+            </div>
+            
+            <div class="proposal-card">
+              <div class="prop-head">
+                <div class="prop-title-wrap">
+                  <span class="pill pill-neg">HIGH</span>
+                  <strong>3. 포트폴리오 비중·매크로 가중치 (제안만)</strong>
+                  <span class="code num">PROP-MACRO-CONCENTRATION</span>
+                </div>
+                <span class="pill pill-accent">PROPOSAL_ONLY</span>
+              </div>
+              <div class="prop-line"><strong>관측:</strong> 매크로 REDUCE(비중 축소) 구간에서 편중도 HIGH (반도체(2/4, 50%))</div>
+              <div class="prop-line"><strong>제안:</strong> REDUCE/BLOCK 구간 신규 분할 진입 시 단일 섹터 합산 상한 35% 이내 제한 및 이상치 태그 보유 종목의 신규 매수 배제 규칙 유지 제안</div>
+            </div>
+            
+            <div class="proposal-card">
+              <div class="prop-head">
+                <div class="prop-title-wrap">
+                  <span class="pill pill-warn">MEDIUM</span>
+                  <strong>4. 사후 오차 피드백 루프 (제안만)</strong>
+                  <span class="code num">PROP-EXPOST-ERROR-TAGS</span>
+                </div>
+                <span class="pill pill-accent">PROPOSAL_ONLY</span>
+              </div>
+              <div class="prop-line"><strong>관측:</strong> [테스트 스냅샷 검증] 집계된 오차 태그: EXTREME_GAP_MISS(2건), TURNAROUND_LAG(2건), MACRO_REDUCE_HOLD(1건)</div>
+              <div class="prop-line"><strong>제안:</strong> 실측 30일·90일 원장이 최소 20건 이상 누적된 시점에 EXTREME_GAP_MISS·FLOW_DIVERGENCE 빈도가 높은 섹터의 목표PER·수급 가중치 보정안을 재산출할 것을 제안</div>
+            </div>
+            
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>일일 파이프라인 6단계 실행 로그</h2>
+          <span class="pill pill-pos num">SUCCESS · 2.02초</span>
+        </div>
+        <div class="stage-list">
+          
+            <div class="stage-row num">
+              <span>#1 <strong>update_close_prices</strong></span>
+              <span class="stage-right">
+                <span class="txt-muted">0.000s</span>
+                <span class="pill pill-neutral">SKIPPED</span>
+              </span>
+            </div>
+            
+            <div class="stage-row num">
+              <span>#2 <strong>valuation_agent</strong></span>
+              <span class="stage-right">
+                <span class="txt-muted">1.060s</span>
+                <span class="pill pill-pos">SUCCESS</span>
+              </span>
+            </div>
+            
+            <div class="stage-row num">
+              <span>#3 <strong>flow_agent</strong></span>
+              <span class="stage-right">
+                <span class="txt-muted">0.172s</span>
+                <span class="pill pill-pos">SUCCESS</span>
+              </span>
+            </div>
+            
+            <div class="stage-row num">
+              <span>#4 <strong>risk_agent</strong></span>
+              <span class="stage-right">
+                <span class="txt-muted">0.188s</span>
+                <span class="pill pill-pos">SUCCESS</span>
+              </span>
+            </div>
+            
+            <div class="stage-row num">
+              <span>#5 <strong>briefing_agent</strong></span>
+              <span class="stage-right">
+                <span class="txt-muted">0.316s</span>
+                <span class="pill pill-pos">SUCCESS</span>
+              </span>
+            </div>
+            
+            <div class="stage-row num">
+              <span>#6 <strong>learning_agent</strong></span>
+              <span class="stage-right">
+                <span class="txt-muted">0.281s</span>
+                <span class="pill pill-pos">SUCCESS</span>
+              </span>
+            </div>
+            
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 본체 비교 링크 -->
+    <section class="panel" id="panel-compare">
+      <div class="card">
+        <div class="card-head">
+          <h2>추적 레이더 본체 비교 열기</h2>
+          <span class="pill pill-pos">본체 5개 파일 Freeze 유지</span>
+        </div>
+        <div class="compare-box">
+          <div>
+            <strong>기존 추적 레이더 웹/PWA 앱 (../index.html)</strong>
+            <p class="compare-desc">
+              본체(<code>index.html</code>, <code>app.js</code>, <code>styles.css</code>, <code>sw.js</code>, <code>valuation.js</code>)는 수정 없이 동결된 상태로,
+              2,711종목 실시간 적정주가 계산기·대장주 Top3·섹터별 저평가 Top10을 바로 비교할 수 있습니다.
+            </p>
+          </div>
+          <div class="btn-group">
+            <a class="cta-link" href="../index.html">기존 추적 레이더 열기</a>
+            <a class="cta-link cta-secondary" href="../index.html" target="_blank" rel="noopener">새 탭에서 열기 ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var btns = document.querySelectorAll('.tab-btn[data-panel]');
+      var panels = document.querySelectorAll('.panel');
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-panel');
+          btns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          panels.forEach(function (p) { p.classList.toggle('active', p.id === 'panel-' + target); });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

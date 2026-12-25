@@ -304,6 +304,19 @@
       leaderTop3: { updated_at: '', drivers: [], top3: [], hard_filter_excluded_count: 0 },
       lastQuickCalc: null
     },
+    agent: {
+      loaded: false,
+      loading: false,
+      subView: 'all', // 'all' | 'portfolio' | 'flow' | 'learning'
+      fallback: false,
+      fallbackReason: '',
+      briefing: null,
+      valuation: null,
+      flow: null,
+      risk: null,
+      learning: null,
+      pipeline: null
+    },
     modalValuation: null,
     paperMode: false,
     activeTab: 'calc',
@@ -1730,6 +1743,343 @@
     }
   }
 
+  // --- Agent Tab (Phase 2~5 + 일일 파이프라인 정적 리포트 연동) ---
+  async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      clearTimeout(timer);
+      return null;
+    }
+  }
+
+  async function fetchAgentReports(showNotice = false) {
+    if (state.agent.loading) return;
+    state.agent.loading = true;
+    const ts = Date.now();
+    const [briefing, valuation, flow, risk, learning, pipeline] = await Promise.all([
+      fetchJsonWithTimeout(`./reports/daily_briefing_latest.json?t=${ts}`),
+      fetchJsonWithTimeout(`./reports/valuation_agent_latest.json?t=${ts}`),
+      fetchJsonWithTimeout(`./reports/flow_agent_latest.json?t=${ts}`),
+      fetchJsonWithTimeout(`./reports/risk_agent_latest.json?t=${ts}`),
+      fetchJsonWithTimeout(`./reports/learning_agent_latest.json?t=${ts}`),
+      fetchJsonWithTimeout(`./reports/pipeline_last_run.json?t=${ts}`)
+    ]);
+    state.agent.loading = false;
+    state.agent.loaded = true;
+
+    const loadedCount = [briefing, valuation, flow, risk, learning, pipeline].filter(Boolean).length;
+    if (loadedCount > 0) {
+      state.agent.briefing = briefing || state.agent.briefing;
+      state.agent.valuation = valuation || state.agent.valuation;
+      state.agent.flow = flow || state.agent.flow;
+      state.agent.risk = risk || state.agent.risk;
+      state.agent.learning = learning || state.agent.learning;
+      state.agent.pipeline = pipeline || state.agent.pipeline;
+      state.agent.fallback = loadedCount < 6;
+      state.agent.fallbackReason = loadedCount < 6
+        ? `일부 에이전트 리포트(${6 - loadedCount}건) 로드 실패 — 확보된 리포트 기준으로 표시합니다.`
+        : '';
+    } else {
+      state.agent.fallback = true;
+      state.agent.fallbackReason = '오프라인 또는 reports/*.json 미생성 상태입니다. (python scripts/run_daily_agents.py 실행 후 갱신)';
+    }
+
+    renderAgentTab();
+    if (showNotice) {
+      showToast(loadedCount > 0 ? `에이전트 리포트 ${loadedCount}/6건 최신 동기화 완료` : '에이전트 리포트 로드 실패 — 안전 폴백 표시 중');
+    }
+  }
+
+  function agentActionPillClass(actionCode) {
+    const code = String(actionCode || '').toUpperCase();
+    if (code === 'STAGED_REVIEW') return 'pill-green';
+    if (code === 'HOLD_OFF') return 'pill-red';
+    if (code === 'REVERIFY') return 'pill-amber';
+    return 'pill-blue';
+  }
+
+  function agentRiskPillClass(level) {
+    const lv = String(level || '').toUpperCase();
+    if (lv === 'LOW') return 'pill-green';
+    if (lv === 'CRITICAL' || lv === 'HIGH') return 'pill-red';
+    return 'pill-amber';
+  }
+
+  function renderAgentTab() {
+    const ag = state.agent;
+    const banner = $('agentFallbackBanner');
+    if (banner) {
+      if (ag.fallback && ag.fallbackReason) {
+        banner.style.display = 'block';
+        banner.textContent = ag.fallbackReason;
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    const briefing = ag.briefing || {};
+    const valuation = ag.valuation || {};
+    const flow = ag.flow || {};
+    const risk = ag.risk || {};
+    const learning = ag.learning || {};
+    const pipeline = ag.pipeline || {};
+
+    const hasAnyReport = Boolean(ag.briefing || ag.valuation || ag.flow || ag.risk || ag.learning || ag.pipeline);
+
+    const closeDate = briefing.market_close_date || valuation.market_close_date || risk.market_close_date || '-';
+    const genAt = briefing.generated_at || pipeline.finished_at || (ag.loading ? '리포트 로딩 중' : '미생성');
+    if ($('agCloseDate')) $('agCloseDate').textContent = closeDate;
+    if ($('agGeneratedAt')) $('agGeneratedAt').textContent = hasAnyReport ? `생성 ${genAt}` : '로컬/오프라인 대기';
+
+    const macro = risk.macro_brake || briefing.macro_brake || {};
+    const mSig = String(macro.signal || '').toUpperCase();
+    const mLbl = macro.label || '-';
+    const mScore = macro.liquidity_score !== undefined && macro.liquidity_score !== null ? `${macro.liquidity_score}점` : '-';
+    if ($('agMacroSummary')) {
+      $('agMacroSummary').textContent = mSig ? `${mSig} · ${mScore}` : '-';
+      $('agMacroSummary').className = `kpi-val num ${mSig === 'ALLOW' ? 'ok' : mSig === 'BLOCK' ? 'neg' : 'warn-txt'}`;
+    }
+    if ($('agMacroGuide')) $('agMacroGuide').textContent = mSig ? `${mLbl} · ${macro.guide || ''}` : '매크로 리포트 없음';
+
+    const pStatus = String(pipeline.overall_status || '').toUpperCase();
+    const pDur = pipeline.total_duration_sec !== undefined && pipeline.total_duration_sec !== null
+      ? `${Number(pipeline.total_duration_sec).toFixed(2)}s`
+      : '';
+    if ($('agPipelineSummary')) {
+      $('agPipelineSummary').textContent = pStatus ? `${pStatus}${pDur ? ` · ${pDur}` : ''}` : '-';
+      $('agPipelineSummary').className = `kpi-val num ${pStatus === 'SUCCESS' ? 'ok' : pStatus === 'FAILED' ? 'neg' : 'warn-txt'}`;
+    }
+    if ($('agPipelineSub')) {
+      const sc = pipeline.stage_counts;
+      $('agPipelineSub').textContent = sc
+        ? `6단계 (성공 ${sc.success} · 생략 ${sc.skipped} · 실패 ${sc.failed})`
+        : '6단계 일일 에이전트 러너';
+    }
+
+    const lStats = learning.ledger_stats || pipeline.ledger_summary || {};
+    const conc = risk.portfolio_concentration || briefing.portfolio_concentration || {};
+    if ($('agLedgerCount')) {
+      $('agLedgerCount').textContent = lStats.total_records !== undefined ? `${lStats.total_records}건` : '-';
+    }
+    if ($('agConcentrationSub')) {
+      $('agConcentrationSub').textContent = conc.level
+        ? `편중 ${conc.level} · 이상치 ${num(conc.anomaly_density_pct, 0)}%`
+        : 'prediction_ledger.jsonl';
+    }
+
+    // 서브뷰 필터 토글
+    const subView = ag.subView || 'all';
+    if ($('agentPortfolioCard')) $('agentPortfolioCard').style.display = (subView === 'all' || subView === 'portfolio') ? '' : 'none';
+    if ($('agentFlowCard')) $('agentFlowCard').style.display = (subView === 'all' || subView === 'flow') ? '' : 'none';
+    if ($('agentLearningCard')) $('agentLearningCard').style.display = (subView === 'all' || subView === 'learning') ? '' : 'none';
+
+    // 1) 보유·관심 4종목 행동 권고 표
+    const pWrap = $('agentPortfolioTableWrap');
+    const pReasons = $('agentPortfolioReasons');
+    const actions = Array.isArray(briefing.portfolio_actions) && briefing.portfolio_actions.length
+      ? briefing.portfolio_actions
+      : (Array.isArray(risk.stock_recommendations) ? risk.stock_recommendations : []);
+
+    if (pWrap) {
+      if (!actions.length) {
+        pWrap.innerHTML = `<div class="empty-box" style="padding:14px;"><p>에이전트 종목 권고 데이터가 없습니다. 일일 파이프라인 실행 후 자동 표시됩니다.</p></div>`;
+      } else {
+        const rowsHtml = actions.map((r) => {
+          const up = num(r.tier1_upside_pct, 0);
+          const upCls = up > 0 ? 'ok' : up < 0 ? 'neg' : 'muted-txt';
+          const tags = Array.isArray(r.anomaly_tags) ? r.anomaly_tags : [];
+          const tagsHtml = tags.length
+            ? tags.map((t) => `<span class="agent-tag-chip">${escapeHtml(t)}</span>`).join('')
+            : '<span class="muted-txt">-</span>';
+          const riskDisp = `${num(r.risk_score, 0)} · ${escapeHtml(r.risk_level || '-')}`;
+          return `
+            <tr class="agent-row-clickable" role="button" tabindex="0" data-agent-ticker="${escapeHtml(r.ticker)}" data-agent-name="${escapeHtml(r.name)}" title="클릭하면 주가계산 > 적정주가 계산기에서 즉시 분석합니다">
+              <td>
+                <div class="agent-stock-cell">
+                  <strong>${escapeHtml(r.name)}</strong>
+                  <span class="leader-code num">${escapeHtml(r.ticker)}</span>
+                </div>
+              </td>
+              <td class="num right">${fmtKRW(r.current_price)}</td>
+              <td class="num right">
+                <div>${fmtKRW(r.tier1_fair_value)}</div>
+                <div class="agent-sub-num ${upCls}">${fmtPct(up, 1)}</div>
+              </td>
+              <td class="num right">${r.tier2_3y_explosive ? fmtKRW(r.tier2_3y_explosive) : '-'}</td>
+              <td class="num center"><span class="pill ${agentRiskPillClass(r.risk_level)}">${riskDisp}</span></td>
+              <td class="num right">${num(r.suggested_weight_cap_pct, 0)}%</td>
+              <td class="center"><span class="pill ${agentActionPillClass(r.action_code)}">${escapeHtml(r.action_label || '-')}</span></td>
+              <td><div class="agent-tag-wrap">${tagsHtml}</div></td>
+            </tr>
+          `;
+        }).join('');
+        pWrap.innerHTML = `
+          <table class="agent-table">
+            <thead>
+              <tr>
+                <th>종목</th>
+                <th class="right">종가</th>
+                <th class="right">1층 적정(괴리)</th>
+                <th class="right">3Y 폭발</th>
+                <th class="center">리스크</th>
+                <th class="right">비중상한</th>
+                <th class="center">권고</th>
+                <th>이상치 태그</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+      }
+    }
+
+    if (pReasons) {
+      pReasons.innerHTML = actions.map((r) => {
+        const reason = r.primary_reason || (Array.isArray(r.reasons) ? r.reasons[0] : '') || '-';
+        return `
+          <div class="agent-reason-row">
+            <span class="pill ${agentActionPillClass(r.action_code)}">${escapeHtml(r.action_label || '-')}</span>
+            <strong>${escapeHtml(r.name)}</strong>
+            <span class="agent-reason-txt">${escapeHtml(reason)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 2) 수급·추세 전환 상위 5선 + 4종목 수급 상태
+    const trendSum = flow.trend_reversal_summary || briefing.trend_candidates_status || {};
+    const topTrend = Array.isArray(briefing.top_trend_candidates) && briefing.top_trend_candidates.length
+      ? briefing.top_trend_candidates.slice(0, 5)
+      : (Array.isArray(flow.trend_reversal_summary?.candidates) ? flow.trend_reversal_summary.candidates.slice(0, 5) : []);
+
+    if ($('agTrendStatusBadge')) {
+      const cnt = trendSum.candidate_count ?? trendSum.total_candidates ?? topTrend.length;
+      $('agTrendStatusBadge').textContent = topTrend.length ? `상위 5선 (총 ${cnt}건)` : (trendSum.status || '후보 없음');
+    }
+
+    const tWrap = $('agentTrendTableWrap');
+    if (tWrap) {
+      if (!topTrend.length) {
+        tWrap.innerHTML = `<div class="empty-box" style="padding:14px;"><p>${escapeHtml(trendSum.status_message || '수급·추세 전환 충족 후보가 없습니다.')}</p></div>`;
+      } else {
+        const tRows = topTrend.map((c, idx) => {
+          const stLabel = c.trend_state_ko || c.trend_alignment_state || '-';
+          const d20 = c.disparity_20d_pct !== undefined && c.disparity_20d_pct !== null ? fmtPct(c.disparity_20d_pct, 1) : '-';
+          const d60 = c.disparity_60d_pct !== undefined && c.disparity_60d_pct !== null ? fmtPct(c.disparity_60d_pct, 1) : '-';
+          return `
+            <tr class="agent-row-clickable" role="button" tabindex="0" data-agent-ticker="${escapeHtml(c.ticker)}" data-agent-name="${escapeHtml(c.name)}" title="클릭하면 적정주가 계산기에서 즉시 분석합니다">
+              <td class="num center"><strong>${idx + 1}</strong></td>
+              <td>
+                <div class="agent-stock-cell">
+                  <strong>${escapeHtml(c.name)}</strong>
+                  <span class="leader-code num">${escapeHtml(c.ticker)}</span>
+                </div>
+              </td>
+              <td class="num right">${fmtKRW(c.current_price)}</td>
+              <td class="num center"><span class="pill pill-green">${num(c.flow_score, 0)}점</span></td>
+              <td><span class="pill pill-blue">${escapeHtml(stLabel)}</span></td>
+              <td class="num right">${d20} / ${d60}</td>
+            </tr>
+          `;
+        }).join('');
+        tWrap.innerHTML = `
+          <table class="agent-table">
+            <thead>
+              <tr>
+                <th class="center">순위</th>
+                <th>종목</th>
+                <th class="right">현재가</th>
+                <th class="center">수급점수</th>
+                <th>추세 상태</th>
+                <th class="right">이격 (20D/60D)</th>
+              </tr>
+            </thead>
+            <tbody>${tRows}</tbody>
+          </table>
+        `;
+      }
+    }
+
+    const pfGrid = $('agentPortfolioFlowGrid');
+    if (pfGrid) {
+      const pFlows = Array.isArray(flow.portfolio_flow_signals) ? flow.portfolio_flow_signals : [];
+      pfGrid.innerHTML = pFlows.map((pf) => {
+        const fg = String(pf.flow_grade || 'NO_DRIVER_FLOW');
+        const fgCls = fg === 'STRONG_INFLOW' ? 'pill-green' : fg === 'WEAK_OUTFLOW' ? 'pill-red' : 'pill-neutral';
+        return `
+          <div class="agent-mini-card">
+            <div class="agent-mini-head">
+              <div class="agent-stock-cell">
+                <strong>${escapeHtml(pf.name)}</strong>
+                <span class="leader-code num">${escapeHtml(pf.ticker)}</span>
+              </div>
+              <span class="pill ${fgCls} num">수급 ${num(pf.flow_score, 0)}점</span>
+            </div>
+            <div class="agent-mini-line">${escapeHtml(pf.flow_summary || '-')}</div>
+            <div class="agent-mini-line muted-txt">${escapeHtml(pf.technical?.trend_note || '-')}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 3) 학습·복기 제안 (PROPOSAL_ONLY — 자동 적용 버튼 없음)
+    const guardMode = learning.guardrail_policy?.mode || 'PROPOSAL_ONLY';
+    if ($('agGuardrailBadge')) $('agGuardrailBadge').textContent = `${guardMode} · 제안 전용`;
+
+    const lSum = $('agentLedgerSummary');
+    if (lSum) {
+      const realCnt = num(learning.ex_post_evaluation?.matured_count, 0);
+      const test30 = learning.self_test_snapshot_verification?.horizon_30d || {};
+      lSum.innerHTML = `
+        <div class="agent-mini-card">
+          <div class="agent-mini-head">
+            <strong>prediction_ledger.jsonl</strong>
+            <span class="pill pill-green num">${num(lStats.total_records, 0)}건 누적</span>
+          </div>
+          <div class="agent-mini-line num">
+            고유 기준일 ${num(lStats.unique_dates, 0)}일 · 고유 종목 ${num(lStats.unique_tickers, 0)}종목 · 실측 30D/90D 경과 ${realCnt}건
+          </div>
+          <div class="agent-mini-line muted-txt">
+            자체 테스트 검증: 괴리율 MAE ${test30.upside_mae_pp ?? '-'}%p · 적중률 ${test30.direction_hit_rate_pct ?? '-'}% (자동 가중치·필터 변경 없음)
+          </div>
+        </div>
+      `;
+    }
+
+    const pList = $('agentProposalsList');
+    if (pList) {
+      const proposals = Array.isArray(learning.calibration_proposals) ? learning.calibration_proposals : [];
+      if (!proposals.length) {
+        pList.innerHTML = `<div class="empty-box" style="padding:14px;"><p>표시할 학습·복기 보정 제안이 없습니다.</p></div>`;
+      } else {
+        pList.innerHTML = proposals.map((p, idx) => {
+          const prio = String(p.priority || 'MEDIUM').toUpperCase();
+          const pCls = prio === 'HIGH' ? 'pill-red' : 'pill-amber';
+          return `
+            <article class="agent-proposal-card">
+              <div class="agent-prop-head">
+                <div class="agent-prop-title">
+                  <span class="pill ${pCls}">${escapeHtml(prio)}</span>
+                  <strong>${idx + 1}. ${escapeHtml(p.target || p.id)}</strong>
+                  <span class="leader-code num">${escapeHtml(p.id || '')}</span>
+                </div>
+                <span class="pill pill-blue">${escapeHtml(guardMode)}</span>
+              </div>
+              <div class="agent-mini-line"><strong>관측:</strong> ${escapeHtml(p.observation || '-')}</div>
+              <div class="agent-mini-line"><strong>제안:</strong> ${escapeHtml(p.proposal || '-')}</div>
+            </article>
+          `;
+        }).join('');
+      }
+    }
+  }
+
   function renderSubTabBar() {
     const bar = $('subTabBar');
     if (!bar) return;
@@ -1751,6 +2101,17 @@
       const curSec = state.valuation.sectorFilter || 'all';
       bar.innerHTML = groups.map((g) => `
         <button type="button" class="subtab-pill ${curSec === g.key ? 'active' : ''}" role="tab" aria-selected="${curSec === g.key ? 'true' : 'false'}" data-subtab-sector="${escapeHtml(g.key)}">${escapeHtml(g.label)}</button>
+      `).join('');
+    } else if (tab === 'agent') {
+      const curView = state.agent.subView || 'all';
+      const agentViews = [
+        { key: 'all', label: '전체 브리핑' },
+        { key: 'portfolio', label: '종목 권고' },
+        { key: 'flow', label: '수급·추세 5선' },
+        { key: 'learning', label: '학습·복기 제안' }
+      ];
+      bar.innerHTML = agentViews.map((v) => `
+        <button type="button" class="subtab-pill ${curView === v.key ? 'active' : ''}" role="tab" aria-selected="${curView === v.key ? 'true' : 'false'}" data-subtab-agent="${escapeHtml(v.key)}">${escapeHtml(v.label)}</button>
       `).join('');
     } else if (tab === 'board') {
       bar.innerHTML = `<button type="button" class="subtab-pill active" role="tab" aria-selected="true">추적 보드 · 모의투자</button>`;
@@ -1833,6 +2194,7 @@
     renderBoardKPIs();
     renderCards();
     renderValuationTab();
+    renderAgentTab();
     renderLogs();
     renderSyncTab();
   }
@@ -1851,6 +2213,10 @@
     renderSubTabBar();
     if (normalized === 'sector') renderScreenerList();
     if (normalized === 'leaders') renderLeaderTop3Section();
+    if (normalized === 'agent') {
+      renderAgentTab();
+      if (!state.agent.loaded && !state.agent.loading) fetchAgentReports(false);
+    }
   }
 
   function openModal(id) {
@@ -3080,6 +3446,29 @@
         setSectorFilter(secBtn.dataset.subtabSector);
         return;
       }
+      const agBtn = e.target.closest('[data-subtab-agent]');
+      if (agBtn) {
+        state.agent.subView = agBtn.dataset.subtabAgent || 'all';
+        renderSubTabBar();
+        renderAgentTab();
+      }
+    });
+
+    $('btnRefreshAgentReports')?.addEventListener('click', () => fetchAgentReports(true));
+
+    ['agentPortfolioTableWrap', 'agentTrendTableWrap'].forEach((wrapId) => {
+      $(wrapId)?.addEventListener('click', (e) => {
+        const row = e.target.closest('[data-agent-ticker]');
+        if (!row) return;
+        selectStockIntoQuickCalc(row.dataset.agentTicker, row.dataset.agentName);
+      });
+      $(wrapId)?.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const row = e.target.closest('[data-agent-ticker]');
+        if (!row) return;
+        e.preventDefault();
+        selectStockIntoQuickCalc(row.dataset.agentTicker, row.dataset.agentName);
+      });
     });
 
     $('btnAddTarget')?.addEventListener('click', () => openTargetModal(-1));
@@ -3659,6 +4048,7 @@
     bindEvents();
     renderAll();
     initValuationEngine();
+    fetchAgentReports(false);
     fetchMacroData(false);
     registerServiceWorker();
   }
