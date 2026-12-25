@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-risk-agent/1.0",
-  "generated_at": "2026-12-25 09:41 KST",
+  "generated_at": "2026-12-25 09:47 KST",
   "market_close_date": "2026-12-24",
   "macro_brake": {
     "signal": "REDUCE",
