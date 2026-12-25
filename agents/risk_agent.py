@@ -410,6 +410,118 @@ def _evaluate_single_risk(
     }
 
 
+def _build_rebalance_priority_hints(
+    concentration: dict,
+    recommendations: list[dict],
+    macro_signal: str,
+) -> list[dict]:
+    """
+    PROP-MACRO-CONCENTRATION (제안 전용):
+    초과 섹터(예: REDUCE 상한 35% 초과 반도체 40%) 내에서
+    1층 저평가·관찰 유지 우선 후보 vs 1층 고평가·역배열 축소 검토 우선 후보를 산출.
+    (실제 자동 매도·리밸런싱 실행 절대 금지)
+    """
+    hints: list[dict] = []
+    rec_by_tk = {_pad_ticker(r["ticker"]): r for r in recommendations}
+
+    for sec in concentration.get("sector_distribution") or []:
+        if sec.get("asset_class") == "ETF_SEPARATED" or not sec.get("limit_breached"):
+            continue
+        members = [rec_by_tk[tk] for tk in (sec.get("tickers") or []) if tk in rec_by_tk]
+        if len(members) < 2:
+            continue
+
+        # 유지/관찰 우선(1층 상승여력 높고, 리스크 낮고, 추세 양호할수록 상위)
+        ranked = sorted(
+            members,
+            key=lambda m: (
+                -float(m.get("tier1_upside_pct") or 0.0),
+                1 if m.get("trend_alignment_state") == "REVERSE_ALIGNED" else 0,
+                int(m.get("risk_score") or 50),
+            ),
+        )
+        hold_candidates = []
+        trim_candidates = []
+        for idx, m in enumerate(ranked):
+            up = float(m.get("tier1_upside_pct") or 0.0)
+            tr = str(m.get("trend_alignment_state") or "")
+            entry = {
+                "ticker": m["ticker"],
+                "name": m["name"],
+                "tier1_upside_pct": up,
+                "trend_alignment_state": tr,
+                "action_label": m.get("action_label"),
+                "suggested_weight_cap_pct": m.get("suggested_weight_cap_pct"),
+            }
+            if up > 0 and idx == 0:
+                entry["role_hint"] = "1층 저평가·유지/관찰 우선 후보"
+                hold_candidates.append(entry)
+            elif up <= 0 or tr == "REVERSE_ALIGNED":
+                entry["role_hint"] = (
+                    "1층 고평가·역배열 축소 검토 우선 후보"
+                    if (up <= 0 and tr == "REVERSE_ALIGNED")
+                    else "상대 매력 열위·축소 검토 후보"
+                )
+                trim_candidates.append(entry)
+            else:
+                entry["role_hint"] = "유지·관찰 후보"
+                hold_candidates.append(entry)
+
+        # 만약 전원 동등 분류로 한쪽이 비면 상대 순위 기준 최상위=유지, 최하위=축소검토로 보완
+        if not hold_candidates and ranked:
+            top = ranked[0]
+            hold_candidates.append(
+                {
+                    "ticker": top["ticker"],
+                    "name": top["name"],
+                    "tier1_upside_pct": float(top.get("tier1_upside_pct") or 0.0),
+                    "trend_alignment_state": top.get("trend_alignment_state"),
+                    "action_label": top.get("action_label"),
+                    "suggested_weight_cap_pct": top.get("suggested_weight_cap_pct"),
+                    "role_hint": "상대 우선 유지/관찰 후보",
+                }
+            )
+        if not trim_candidates and len(ranked) >= 2:
+            tail = ranked[-1]
+            trim_candidates.append(
+                {
+                    "ticker": tail["ticker"],
+                    "name": tail["name"],
+                    "tier1_upside_pct": float(tail.get("tier1_upside_pct") or 0.0),
+                    "trend_alignment_state": tail.get("trend_alignment_state"),
+                    "action_label": tail.get("action_label"),
+                    "suggested_weight_cap_pct": tail.get("suggested_weight_cap_pct"),
+                    "role_hint": "상대 우선 축소 검토 후보",
+                }
+            )
+
+        hold_names = ", ".join(f"{x['name']}({x['tier1_upside_pct']:+.1f}%)" for x in hold_candidates)
+        trim_names = ", ".join(
+            f"{x['name']}({x['tier1_upside_pct']:+.1f}%·{x['trend_alignment_state']})" for x in trim_candidates
+        )
+        excess = round(float(sec.get("share_pct") or 0.0) - float(sec.get("limit_pct") or 35.0), 1)
+        hints.append(
+            {
+                "rule_id": "PROP-MACRO-CONCENTRATION",
+                "mode": "PROPOSAL_ONLY",
+                "auto_execute": False,
+                "macro_signal": macro_signal,
+                "sector_key": sec.get("sector_key"),
+                "sector_label": sec.get("sector_label"),
+                "current_share_pct": sec.get("share_pct"),
+                "limit_pct": sec.get("limit_pct"),
+                "excess_pct": excess,
+                "hold_or_watch_priority": hold_candidates,
+                "trim_review_priority": trim_candidates,
+                "summary_hint": (
+                    f"[{sec.get('sector_label')} {sec.get('share_pct'):.0f}% > 상한 {sec.get('limit_pct'):.0f}% (+{excess:.1f}%p)] "
+                    f"유지 우선: {hold_names} / 축소 검토 우선: {trim_names} (수동 검토 제안 · 자동매도 금지)"
+                ),
+            }
+        )
+    return hints
+
+
 def assess_portfolio_risk(
     macro_signal: str | None = None,
     valuation_report_path: str = VALUATION_REPORT_PATH,
@@ -449,6 +561,9 @@ def assess_portfolio_risk(
         )
         recommendations.append(rec)
 
+    rebalance_hints = _build_rebalance_priority_hints(concentration, recommendations, resolved_macro)
+    concentration["policy_draft_evaluation"]["rebalance_priority_hint"] = rebalance_hints
+
     action_counts = Counter(r["action_label"] for r in recommendations)
     return {
         "schema_version": "track-radar-risk-agent/1.0",
@@ -464,6 +579,7 @@ def assess_portfolio_risk(
         },
         "concentration_policy_draft": CONCENTRATION_POLICY_DRAFT,
         "portfolio_concentration": concentration,
+        "rebalance_priority_hint": rebalance_hints,
         "action_summary": dict(action_counts),
         "stock_recommendations": recommendations,
     }

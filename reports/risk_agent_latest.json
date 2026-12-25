@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-risk-agent/1.0",
-  "generated_at": "2026-12-25 10:03 KST",
+  "generated_at": "2026-12-25 10:05 KST",
   "market_close_date": "2026-12-24",
   "macro_brake": {
     "signal": "REDUCE",
@@ -122,9 +122,81 @@
       ],
       "etf_separated_tickers": [
         "487240"
+      ],
+      "rebalance_priority_hint": [
+        {
+          "rule_id": "PROP-MACRO-CONCENTRATION",
+          "mode": "PROPOSAL_ONLY",
+          "auto_execute": false,
+          "macro_signal": "REDUCE",
+          "sector_key": "semi",
+          "sector_label": "반도체",
+          "current_share_pct": 40.0,
+          "limit_pct": 35.0,
+          "excess_pct": 5.0,
+          "hold_or_watch_priority": [
+            {
+              "ticker": "005930",
+              "name": "삼성전자",
+              "tier1_upside_pct": 56.3,
+              "trend_alignment_state": "REVERSE_ALIGNED",
+              "action_label": "분할 검토",
+              "suggested_weight_cap_pct": 17.5,
+              "role_hint": "1층 저평가·유지/관찰 우선 후보"
+            }
+          ],
+          "trim_review_priority": [
+            {
+              "ticker": "353200",
+              "name": "대덕전자",
+              "tier1_upside_pct": -23.0,
+              "trend_alignment_state": "REVERSE_ALIGNED",
+              "action_label": "관찰",
+              "suggested_weight_cap_pct": 10.0,
+              "role_hint": "1층 고평가·역배열 축소 검토 우선 후보"
+            }
+          ],
+          "summary_hint": "[반도체 40% > 상한 35% (+5.0%p)] 유지 우선: 삼성전자(+56.3%) / 축소 검토 우선: 대덕전자(-23.0%·REVERSE_ALIGNED) (수동 검토 제안 · 자동매도 금지)"
+        }
       ]
     }
   },
+  "rebalance_priority_hint": [
+    {
+      "rule_id": "PROP-MACRO-CONCENTRATION",
+      "mode": "PROPOSAL_ONLY",
+      "auto_execute": false,
+      "macro_signal": "REDUCE",
+      "sector_key": "semi",
+      "sector_label": "반도체",
+      "current_share_pct": 40.0,
+      "limit_pct": 35.0,
+      "excess_pct": 5.0,
+      "hold_or_watch_priority": [
+        {
+          "ticker": "005930",
+          "name": "삼성전자",
+          "tier1_upside_pct": 56.3,
+          "trend_alignment_state": "REVERSE_ALIGNED",
+          "action_label": "분할 검토",
+          "suggested_weight_cap_pct": 17.5,
+          "role_hint": "1층 저평가·유지/관찰 우선 후보"
+        }
+      ],
+      "trim_review_priority": [
+        {
+          "ticker": "353200",
+          "name": "대덕전자",
+          "tier1_upside_pct": -23.0,
+          "trend_alignment_state": "REVERSE_ALIGNED",
+          "action_label": "관찰",
+          "suggested_weight_cap_pct": 10.0,
+          "role_hint": "1층 고평가·역배열 축소 검토 우선 후보"
+        }
+      ],
+      "summary_hint": "[반도체 40% > 상한 35% (+5.0%p)] 유지 우선: 삼성전자(+56.3%) / 축소 검토 우선: 대덕전자(-23.0%·REVERSE_ALIGNED) (수동 검토 제안 · 자동매도 금지)"
+    }
+  ],
   "action_summary": {
     "관찰": 1,
     "재검증": 2,

@@ -494,6 +494,44 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
         hard_filter=hf,
     )
 
+    # PROP-EXTREME-GAP-CAP (제안 전용 수동 점검 메모 — 계산식 자동 변경·자동 캡 금지)
+    manual_review_note = None
+    if float(tier1_upside) <= -60.0:
+        ratio_3y_to_1f = (
+            round(float(tier2_3y_exp) / float(tier1_fair), 2)
+            if (tier2_3y_exp and tier1_fair > 0)
+            else None
+        )
+        cns_updated_at = (cns or {}).get("updated_at") or (bundle.get("cns_doc") or {}).get("updated_at") or ""
+        cns_stale = bool((cns or {}).get("stale_fallback"))
+        needs_source_check = bool(
+            valuation_source != "CONSENSUS_CACHE" or not cns_updated_at or cns_stale
+        )
+        pbr_now = round(float(current_price) / float(bps), 2) if (bps and float(bps) > 0) else None
+        bps_txt = (
+            f"현재가 {current_price:,}원 대비 BPS {int(round(float(bps))):,}원(PBR {pbr_now}x)"
+            if (bps and float(bps) > 0)
+            else "BPS 미확보"
+        )
+        manual_review_note = {
+            "rule_id": "PROP-EXTREME-GAP-CAP",
+            "mode": "PROPOSAL_ONLY",
+            "auto_cap_applied": False,
+            "tier1_upside_pct": float(tier1_upside),
+            "tier2_3y_to_tier1_multiple": ratio_3y_to_1f,
+            "valuation_source": valuation_source,
+            "consensus_updated_at": cns_updated_at or "미확인",
+            "needs_source_check": needs_source_check,
+            "source_check_note": (
+                "컨센서스 캐시 최신 기준 확인 필요 (stale 또는 비컨센서스 소스)"
+                if needs_source_check
+                else f"컨센서스 캐시 기준일({cns_updated_at}) 정상 — 추정치(27E/28E) 최신성 수동 대조 권장"
+            ),
+            "bps_anchor_proposal": (
+                f"{bps_txt} · ROE {round(roe, 1)}% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (계산식 미변경)"
+            ),
+        }
+
     return {
         "ticker": final_tk,
         "name": name,
@@ -533,6 +571,7 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
         },
         "anomaly_tags": tags,
         "anomaly_reasons": reasons,
+        "manual_review_note": manual_review_note,
     }
 
 

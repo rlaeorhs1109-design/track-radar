@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-valuation-agent/1.0",
-  "generated_at": "2026-12-25 10:03 KST",
+  "generated_at": "2026-12-25 10:05 KST",
   "market_close_date": "2026-12-24",
   "price_as_of": "2026-12-24 장종료 (2026-12-25 09:46 KST)",
   "macro_signal": "ALLOW",
@@ -73,7 +73,8 @@
         "exclusion_reasons": []
       },
       "anomaly_tags": [],
-      "anomaly_reasons": []
+      "anomaly_reasons": [],
+      "manual_review_note": null
     },
     {
       "ticker": "003670",
@@ -140,7 +141,19 @@
       "anomaly_reasons": [
         "1층 괴리율 극단치(-84.2%) — 펀더멘털·컨센서스 재점검 필요",
         "1층 적정가 대비 2층 3Y 폭발 배수 과대(12.1x) — 턴어라운드 전제 검증 필요"
-      ]
+      ],
+      "manual_review_note": {
+        "rule_id": "PROP-EXTREME-GAP-CAP",
+        "mode": "PROPOSAL_ONLY",
+        "auto_cap_applied": false,
+        "tier1_upside_pct": -84.2,
+        "tier2_3y_to_tier1_multiple": 12.06,
+        "valuation_source": "CONSENSUS_CACHE",
+        "consensus_updated_at": "2026-12-25 00:11 KST",
+        "needs_source_check": false,
+        "source_check_note": "컨센서스 캐시 기준일(2026-12-25 00:11 KST) 정상 — 추정치(27E/28E) 최신성 수동 대조 권장",
+        "bps_anchor_proposal": "현재가 168,600원 대비 BPS 45,048원(PBR 3.74x) · ROE 1.1% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (계산식 미변경)"
+      }
     },
     {
       "ticker": "487240",
@@ -273,7 +286,19 @@
       "anomaly_reasons": [
         "1층 괴리율 극단치(-66.1%) — 펀더멘털·컨센서스 재점검 필요",
         "1층 적정가 대비 2층 3Y 폭발 배수 과대(5.6x) — 턴어라운드 전제 검증 필요"
-      ]
+      ],
+      "manual_review_note": {
+        "rule_id": "PROP-EXTREME-GAP-CAP",
+        "mode": "PROPOSAL_ONLY",
+        "auto_cap_applied": false,
+        "tier1_upside_pct": -66.1,
+        "tier2_3y_to_tier1_multiple": 5.61,
+        "valuation_source": "CONSENSUS_CACHE",
+        "consensus_updated_at": "2026-12-25 00:11 KST",
+        "needs_source_check": false,
+        "source_check_note": "컨센서스 캐시 기준일(2026-12-25 00:11 KST) 정상 — 추정치(27E/28E) 최신성 수동 대조 권장",
+        "bps_anchor_proposal": "현재가 1,426,000원 대비 BPS 206,541원(PBR 6.9x) · ROE 18.5% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (계산식 미변경)"
+      }
     },
     {
       "ticker": "005930",
@@ -334,7 +359,8 @@
         "exclusion_reasons": []
       },
       "anomaly_tags": [],
-      "anomaly_reasons": []
+      "anomaly_reasons": [],
+      "manual_review_note": null
     }
   ],
   "sector_undervalued_top10": {

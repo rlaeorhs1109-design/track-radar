@@ -87,4 +87,18 @@ jobs:
             exit 0
           fi
           git commit -m "🤖 Daily agents briefing & ledger update: $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST') [skip ci]"
-          git push
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git pull --rebase --autostash -X theirs origin main; then
+              git rebase --abort || true
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "✅ Push succeeded (attempt $attempt)"
+              exit 0
+            fi
+            echo "⚠️ Push rejected (attempt $attempt/3), retrying after fetch+rebase..."
+            sleep 2
+          done
+          echo "❌ Push failed after 3 attempts"
+          exit 1

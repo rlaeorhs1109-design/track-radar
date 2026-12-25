@@ -1,8 +1,8 @@
 {
   "schema_version": "track-radar-daily-pipeline/1.0",
-  "started_at": "2026-12-25 10:03:47 KST",
-  "finished_at": "2026-12-25 10:03:49 KST",
-  "total_duration_sec": 1.779,
+  "started_at": "2026-12-25 10:05:49 KST",
+  "finished_at": "2026-12-25 10:05:51 KST",
+  "total_duration_sec": 1.695,
   "options": {
     "dry_run": true,
     "target_ticker": "",
@@ -46,7 +46,7 @@
       "script": "scripts/update_close_prices.py",
       "status": "SKIPPED",
       "skip_reason": "dry-run 모드 (네트워크 종가 갱신 생략 · 기존 종가 스냅샷 유지)",
-      "started_at": "2026-12-25 10:03:47 KST",
+      "started_at": "2026-12-25 10:05:49 KST",
       "duration_sec": 0.0,
       "return_code": 0,
       "error": ""
@@ -57,8 +57,8 @@
       "script": "agents/valuation_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-25 10:03:47 KST",
-      "duration_sec": 1.177,
+      "started_at": "2026-12-25 10:05:49 KST",
+      "duration_sec": 0.941,
       "return_code": 0,
       "error": "",
       "stdout_tail": "\"TURNAROUND_CHECK\"\n      ]\n    },\n    {\n      \"ticker\": \"005930\",\n      \"name\": \"삼성전자\",\n      \"current_price\": 183900,\n      \"tier1_fair\": 287470,\n      \"tier1_upside_pct\": 56.3,\n      \"tier2_3y_explosive\": 588480,\n      \"anomaly_tags\": []\n    }\n  ],\n  \"sector_counts\": {\n    \"all\": 159,\n    \"semi\": 2,\n    \"battery\": 1,\n    \"ai_power\": 5,\n    \"bio\": 1,\n    \"defense_space\": 3,\n    \"other\": 147\n  }\n}"
@@ -69,8 +69,8 @@
       "script": "agents/flow_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-25 10:03:48 KST",
-      "duration_sec": 0.121,
+      "started_at": "2026-12-25 10:05:50 KST",
+      "duration_sec": 0.134,
       "return_code": 0,
       "error": "",
       "stdout_tail": "ATES_FOUND\",\n    \"status_message\": \"역배열→정배열·기준선·60일선 조건 충족 후보 12종목 탐지 (이동평균 미확보 0종목 제외)\",\n    \"top_candidates\": [\n      \"두산에너빌리티(034020, REVERSAL_TO_ALIGNED, flow 80)\",\n      \"LS ELECTRIC(010120, REVERSAL_TO_ALIGNED, flow 80)\",\n      \"KODEX AI전력핵심설비(487240, ALIGNED_UP_EARLY, flow 80)\",\n      \"효성중공업(298040, ALIGNED_UP_EARLY, flow 80)\",\n      \"삼성바이오로직스(207940, ALIGNED_UP_EARLY, flow 77)\"\n    ]\n  }\n}"
@@ -81,8 +81,8 @@
       "script": "agents/risk_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-25 10:03:48 KST",
-      "duration_sec": 0.106,
+      "started_at": "2026-12-25 10:05:50 KST",
+      "duration_sec": 0.137,
       "return_code": 0,
       "error": "",
       "stdout_tail": "     \"tags\": [\n        \"EXTREME_GAP\",\n        \"TURNAROUND_CHECK\"\n      ],\n      \"reason\": \"1층 괴리율 극단치(-66.1%) + 2층 3Y 턴어라운드 괴리 동시 발생 — 실적 추정치 재검증 필요\"\n    },\n    {\n      \"ticker\": \"005930\",\n      \"name\": \"삼성전자\",\n      \"action\": \"분할 검토\",\n      \"risk\": \"60(HIGH)\",\n      \"weight_cap_pct\": 17.5,\n      \"tags\": [],\n      \"reason\": \"이상치 없음 + 1층 저평가(+56.3%) — REDUCE 규칙 초안(단일 종목 상한 20%) 내 분할 검토\"\n    }\n  ]\n}"
@@ -93,8 +93,8 @@
       "script": "agents/briefing_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-25 10:03:48 KST",
-      "duration_sec": 0.208,
+      "started_at": "2026-12-25 10:05:50 KST",
+      "duration_sec": 0.289,
       "return_code": 0,
       "error": "",
       "stdout_tail": " +17.8%)\n- **바이오** (`1건`): **동아제약**(`000640`, +17.8%)\n- **방산·우주** (`3건`): **현대로템**(`064350`, +5.3%) · **스피어**(`347700`, +2.1%) · **풍산홀딩스**(`005810`, +17.8%)\n- **기타** (`147건`): **신한지주**(`055550`, +50.8%) · **하나금융지주**(`086790`, +49.7%) · **기아**(`000270`, +47.3%)\n\n--- TELEGRAM DISPATCH ---\n{\"mode\": \"dry_run\", \"sent\": false, \"credentials_present\": false, \"char_length\": 1094, \"reason\": \"dry-run 기본 모드\"}"
@@ -105,8 +105,8 @@
       "script": "agents/learning_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-25 10:03:49 KST",
-      "duration_sec": 0.166,
+      "started_at": "2026-12-25 10:05:50 KST",
+      "duration_sec": 0.193,
       "return_code": 0,
       "error": "",
       "stdout_tail": "tured_count\": 0,\n  \"self_test_30d\": {\n    \"count\": 5,\n    \"upside_mae_pp\": 45.87,\n    \"price_mape_pct\": 45.95,\n    \"direction_hit_rate_pct\": 80.0\n  },\n  \"self_test_error_tags\": {\n    \"EXTREME_GAP_MISS\": 3,\n    \"MACRO_REDUCE_HOLD\": 1,\n    \"TURNAROUND_LAG\": 1\n  },\n  \"proposal_count\": 3,\n  \"proposal_ids\": [\n    \"PROP-EXTREME-GAP-CAP\",\n    \"PROP-MACRO-CONCENTRATION\",\n    \"PROP-EXPOST-ERROR-TAGS\"\n  ]\n}"
