@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-risk-agent/1.0",
-  "generated_at": "2026-12-25 10:06 KST",
+  "generated_at": "2026-12-25 10:24 KST",
   "market_close_date": "2026-12-24",
   "macro_brake": {
     "signal": "REDUCE",
@@ -214,7 +214,7 @@
       "current_price": 79100,
       "tier1_fair_value": 60870,
       "tier1_upside_pct": -23.0,
-      "tier2_3y_explosive": 165490,
+      "tier2_3y_explosive": 139580,
       "anomaly_tags": [],
       "flow_score": 38,
       "flow_grade": "WEAK_OUTFLOW",
@@ -242,7 +242,7 @@
       "current_price": 168600,
       "tier1_fair_value": 26560,
       "tier1_upside_pct": -84.2,
-      "tier2_3y_explosive": 320260,
+      "tier2_3y_explosive": 141490,
       "anomaly_tags": [
         "EXTREME_GAP",
         "TURNAROUND_CHECK"
@@ -272,7 +272,7 @@
       "current_price": 27750,
       "tier1_fair_value": 27750,
       "tier1_upside_pct": 0.0,
-      "tier2_3y_explosive": 61100,
+      "tier2_3y_explosive": 45480,
       "anomaly_tags": [
         "ETF_ASSET"
       ],
@@ -300,22 +300,21 @@
       "current_price": 1426000,
       "tier1_fair_value": 483240,
       "tier1_upside_pct": -66.1,
-      "tier2_3y_explosive": 2708730,
+      "tier2_3y_explosive": 1523950,
       "anomaly_tags": [
-        "EXTREME_GAP",
-        "TURNAROUND_CHECK"
+        "EXTREME_GAP"
       ],
       "flow_score": 77,
       "flow_grade": "STRONG_INFLOW",
       "trend_alignment_state": "ALIGNED_UP_EARLY",
-      "risk_score": 59,
-      "risk_level": "HIGH",
+      "risk_score": 44,
+      "risk_level": "MEDIUM",
       "action_code": "REVERIFY",
       "action_label": "재검증",
       "suggested_weight_cap_pct": 5.0,
       "single_stock_limit_pct": 20.0,
       "reasons": [
-        "1층 괴리율 극단치(-66.1%) + 2층 3Y 턴어라운드 괴리 동시 발생 — 실적 추정치 재검증 필요"
+        "이상치 태그(EXTREME_GAP) 확인 — 재무·컨센서스 전제 재검증 필요"
       ]
     },
     {
@@ -329,7 +328,7 @@
       "current_price": 183900,
       "tier1_fair_value": 287470,
       "tier1_upside_pct": 56.3,
-      "tier2_3y_explosive": 588480,
+      "tier2_3y_explosive": 505720,
       "anomaly_tags": [],
       "flow_score": 38,
       "flow_grade": "WEAK_OUTFLOW",

@@ -12,7 +12,7 @@ on:
         default: false
         type: boolean
       target_ticker:
-        description: '특정 종목코드 즉시 27E/28E 컨센서스·DART 수집 후 누적 저장 (예: 347700 또는 277810)'
+        description: '특정 종목코드 즉시 롤링 선행(FY+1E/FY+2E) 컨센서스·DART 수집 후 누적 저장 (예: 347700 또는 277810)'
         required: false
         default: ''
         type: string

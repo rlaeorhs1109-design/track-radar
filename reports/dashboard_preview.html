@@ -196,7 +196,7 @@
       <div class="kpi-card">
         <div class="kpi-lbl">종가 기준일</div>
         <div class="kpi-val num">2026-12-24</div>
-        <div class="kpi-sub">생성 2026-12-25 09:41 KST</div>
+        <div class="kpi-sub">생성 2026-12-25 10:24 KST</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-lbl">매크로 브레이크</div>
@@ -210,7 +210,7 @@
         <div class="kpi-lbl">파이프라인 상태</div>
         <div class="kpi-val num">
           <span class="pill pill-pos">SUCCESS</span>
-          <span>1.99초</span>
+          <span>2.62초</span>
         </div>
         <div class="kpi-sub">6단계 일일 에이전트 러너</div>
       </div>
@@ -264,7 +264,7 @@
                 <div>60,870원</div>
                 <div class="sub-num txt-neg">-23.0%</div>
               </td>
-              <td class="num right">165,490원</td>
+              <td class="num right">139,580원</td>
               <td class="num center"><span class="pill pill-neg">60 · HIGH</span></td>
               <td class="num right">10.0%</td>
               <td class="center"><span class="pill pill-accent">관찰</span></td>
@@ -283,7 +283,7 @@
                 <div>26,560원</div>
                 <div class="sub-num txt-neg">-84.2%</div>
               </td>
-              <td class="num right">320,260원</td>
+              <td class="num right">141,490원</td>
               <td class="num center"><span class="pill pill-neg">87 · CRITICAL</span></td>
               <td class="num right">5.0%</td>
               <td class="center"><span class="pill pill-warn">재검증</span></td>
@@ -302,7 +302,7 @@
                 <div>27,750원</div>
                 <div class="sub-num txt-muted">+0.0%</div>
               </td>
-              <td class="num right">61,100원</td>
+              <td class="num right">45,480원</td>
               <td class="num center"><span class="pill pill-pos">20 · LOW</span></td>
               <td class="num right">20.0%</td>
               <td class="center"><span class="pill pill-pos">분할 검토</span></td>
@@ -321,11 +321,11 @@
                 <div>483,240원</div>
                 <div class="sub-num txt-neg">-66.1%</div>
               </td>
-              <td class="num right">2,708,730원</td>
-              <td class="num center"><span class="pill pill-neg">59 · HIGH</span></td>
+              <td class="num right">1,523,950원</td>
+              <td class="num center"><span class="pill pill-warn">44 · MEDIUM</span></td>
               <td class="num right">5.0%</td>
               <td class="center"><span class="pill pill-warn">재검증</span></td>
-              <td><div class="tag-wrap"><span class="tag-chip">EXTREME_GAP</span><span class="tag-chip">TURNAROUND_CHECK</span></div></td>
+              <td><div class="tag-wrap"><span class="tag-chip">EXTREME_GAP</span></div></td>
             </tr>
             
             <tr>
@@ -340,7 +340,7 @@
                 <div>287,470원</div>
                 <div class="sub-num txt-pos">+56.3%</div>
               </td>
-              <td class="num right">588,480원</td>
+              <td class="num right">505,720원</td>
               <td class="num center"><span class="pill pill-neg">60 · HIGH</span></td>
               <td class="num right">17.5%</td>
               <td class="center"><span class="pill pill-pos">분할 검토</span></td>
@@ -373,7 +373,7 @@
             <div class="reason-row">
               <span class="pill pill-warn">재검증</span>
               <strong>삼성바이오로직스</strong>
-              <span class="reason-txt">1층 괴리율 극단치(-66.1%) + 2층 3Y 턴어라운드 괴리 동시 발생 — 실적 추정치 재검증 필요</span>
+              <span class="reason-txt">이상치 태그(EXTREME_GAP) 확인 — 재무·컨센서스 전제 재검증 필요</span>
             </div>
             
             <div class="reason-row">
@@ -636,7 +636,7 @@
               고유 기준일 1일 · 고유 종목 5종목
             </div>
             <div class="mini-line txt-muted">
-              실측 30D/90D 경과 매칭: 0건 (ACCUMULATING_HISTORY)
+              실측 30D/90D 경과 매칭: 0건 (INSUFFICIENT_SAMPLE)
             </div>
           </div>
           <div class="mini-card">
@@ -648,7 +648,7 @@
               괴리율 MAE 45.87%p · 가격 MAPE 45.95% · 적중률 80.0%
             </div>
             <div class="mini-line txt-muted">
-              오차 태그: {&quot;EXTREME_GAP_MISS&quot;: 3, &quot;MACRO_REDUCE_HOLD&quot;: 1, &quot;TURNAROUND_LAG&quot;: 1}
+              오차 태그: {&quot;EXTREME_GAP_MISS&quot;: 3, &quot;MACRO_REDUCE_HOLD&quot;: 1}
             </div>
           </div>
         </div>
@@ -665,39 +665,39 @@
               <div class="prop-head">
                 <div class="prop-title-wrap">
                   <span class="pill pill-neg">HIGH</span>
-                  <strong>1. 1층 저평가·과대괴리 가드레일 (제안만)</strong>
+                  <strong>1. 1층 과대괴리 수동 점검 메모 (manual_review_note · 계산식 미변경 · 제안만)</strong>
                   <span class="code num">PROP-EXTREME-GAP-CAP</span>
                 </div>
                 <span class="pill pill-accent">PROPOSAL_ONLY</span>
               </div>
-              <div class="prop-line"><strong>관측:</strong> 보유·관심 종목 중 2건(포스코퓨처엠, 삼성바이오로직스)에서 1층 괴리율 -60% 이하 극단 하향 발생</div>
-              <div class="prop-line"><strong>제안:</strong> 일시적 실적 저점(저ROE/적자) 종목은 1층 모델에서 순자산(BPS·PBR) 하한 앵커 비중 확대 또는 27E/28E 컨센서스 보완 여부를 수동 검토할 것을 제안</div>
+              <div class="prop-line"><strong>관측:</strong> 실보유 종목 중 2건(포스코퓨처엠, 삼성바이오로직스)에서 1층 괴리율 -60% 이하 극단 하향 발생</div>
+              <div class="prop-line"><strong>제안:</strong> 일시적 이익 저점·고밸류 구간 종목의 컨센서스 기준일·3Y 배수·순자산(BPS) 하한 앵커를 수동 대조 점검할 것을 제안 (계산식 자동 변경·자동 캡 금지)</div>
             </div>
             
             <div class="proposal-card">
               <div class="prop-head">
                 <div class="prop-title-wrap">
                   <span class="pill pill-neg">HIGH</span>
-                  <strong>2. REDUCE 구간 비중·편중 규칙 초안 (단일 섹터 35% · 단일 종목 20%, ETF 별도 분리 · 제안만)</strong>
+                  <strong>2. REDUCE 구간 비중·편중 규칙 초안 &amp; 리밸런싱 우선순위 힌트 (단일 섹터 35% · 단일 종목 20% · 제안만)</strong>
                   <span class="code num">PROP-MACRO-CONCENTRATION</span>
                 </div>
                 <span class="pill pill-accent">PROPOSAL_ONLY</span>
               </div>
               <div class="prop-line"><strong>관측:</strong> 매크로 REDUCE(비중 축소) 구간에서 편중도 HIGH (반도체(2/5, 40% &gt; 상한 35%, 초과 +5.0%p))</div>
-              <div class="prop-line"><strong>제안:</strong> REDUCE 구간 단일 섹터 합산 상한 35% · 단일 종목 상한 20% 규칙 초안을 제안하며(ETF는 분산바스켓 별도 태그 분리), 자동 매도/주문 없이 리밸런싱 수동 검토 기준으로만 활용</div>
+              <div class="prop-line"><strong>제안:</strong> [반도체 40% &gt; 상한 35% (+5.0%p)] 유지 우선: 삼성전자(+56.3%) / 축소 검토 우선: 대덕전자(-23.0%·REVERSE_ALIGNED) (수동 검토 제안 · 자동매도 금지)</div>
             </div>
             
             <div class="proposal-card">
               <div class="prop-head">
                 <div class="prop-title-wrap">
                   <span class="pill pill-warn">MEDIUM</span>
-                  <strong>3. 사후 오차 피드백 루프 (제안만)</strong>
+                  <strong>3. 사후 오차 피드백 루프 (LOCKED_WAITING_DATA · 제안만)</strong>
                   <span class="code num">PROP-EXPOST-ERROR-TAGS</span>
                 </div>
                 <span class="pill pill-accent">PROPOSAL_ONLY</span>
               </div>
-              <div class="prop-line"><strong>관측:</strong> [테스트 스냅샷 검증] 집계된 오차 태그: EXTREME_GAP_MISS(3건), MACRO_REDUCE_HOLD(1건), TURNAROUND_LAG(1건)</div>
-              <div class="prop-line"><strong>제안:</strong> 실측 30일·90일 원장이 최소 20건 이상 누적된 시점에 EXTREME_GAP_MISS·FLOW_DIVERGENCE 빈도가 높은 섹터의 목표PER·수급 가중치 보정안을 재산출할 것을 제안</div>
+              <div class="prop-line"><strong>관측:</strong> 실측 30D/90D 매칭 표본 0/20건 (0.0%, INSUFFICIENT_SAMPLE) · [테스트 스냅샷 검증] 오차 태그: EXTREME_GAP_MISS(3건), MACRO_REDUCE_HOLD(1건)</div>
+              <div class="prop-line"><strong>제안:</strong> 실측 30D/90D 매칭 표본이 20건 미만으로 가중치 재산출 제안을 잠금(LOCKED_WAITING_DATA) 유지합니다. 20건 도달 후 EXTREME_GAP_MISS·FLOW_DIVERGENCE 기반 보정안을 활성화합니다.</div>
             </div>
             
         </div>
@@ -706,7 +706,7 @@
       <div class="card">
         <div class="card-head">
           <h2>일일 파이프라인 6단계 실행 로그</h2>
-          <span class="pill pill-pos num">SUCCESS · 1.99초</span>
+          <span class="pill pill-pos num">SUCCESS · 2.62초</span>
         </div>
         <div class="stage-list">
           
@@ -721,7 +721,7 @@
             <div class="stage-row num">
               <span>#2 <strong>valuation_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">1.069s</span>
+                <span class="txt-muted">1.556s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>
@@ -729,7 +729,7 @@
             <div class="stage-row num">
               <span>#3 <strong>flow_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">0.247s</span>
+                <span class="txt-muted">0.248s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>
@@ -737,7 +737,7 @@
             <div class="stage-row num">
               <span>#4 <strong>risk_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">0.181s</span>
+                <span class="txt-muted">0.236s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>
@@ -745,7 +745,7 @@
             <div class="stage-row num">
               <span>#5 <strong>briefing_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">0.315s</span>
+                <span class="txt-muted">0.378s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>
@@ -753,7 +753,7 @@
             <div class="stage-row num">
               <span>#6 <strong>learning_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">0.183s</span>
+                <span class="txt-muted">0.203s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>

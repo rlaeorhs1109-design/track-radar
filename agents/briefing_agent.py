@@ -136,16 +136,29 @@ def build_briefing_payload(
         v_row = val_by_tk.get(tk) or {}
         f_row = flow_by_tk.get(tk) or {}
         t1 = v_row.get("tier1_current") or {}
-        t2_3y = ((v_row.get("tier2_projection") or {}).get("3Y") or {})
+        t2_proj = v_row.get("tier2_projection") or {}
+        t2_3y = t2_proj.get("3Y") or {}
+        t2_detail = t2_proj.get("explosive_3y_detail") or {}
+        t2_range = t2_detail.get("range") or {}
         portfolio_actions.append(
             {
                 "ticker": tk,
                 "name": rec.get("name") or v_row.get("name") or tk,
+                "asset_type": v_row.get("asset_type") or "EQUITY",
                 "sector_label": rec.get("sector_label") or "",
                 "current_price": rec.get("current_price") or v_row.get("current_price") or 0,
                 "tier1_fair_value": rec.get("tier1_fair_value") or t1.get("fair_value") or 0,
                 "tier1_upside_pct": rec.get("tier1_upside_pct") if rec.get("tier1_upside_pct") is not None else t1.get("upside_pct"),
                 "tier2_3y_explosive": rec.get("tier2_3y_explosive") or t2_3y.get("explosive"),
+                "tier2_3y_range": {
+                    "low": t2_range.get("low"),
+                    "base": t2_range.get("base"),
+                    "high": t2_range.get("high"),
+                } if t2_range else None,
+                "tier2_3y_confidence_score": t2_detail.get("confidence_score"),
+                "tier2_3y_confidence_grade": t2_detail.get("confidence_grade"),
+                "tier2_3y_model_path": t2_detail.get("model_path") or t2_proj.get("model_path"),
+                "tier2_3y_note": t2_detail.get("summary_note") or "",
                 "action_code": rec.get("action_code"),
                 "action_label": rec.get("action_label"),
                 "risk_score": rec.get("risk_score"),
@@ -214,6 +227,8 @@ def build_briefing_payload(
         "market_close_date": market_close_date,
         "price_as_of": price_as_of,
         "universe_count": val_rep.get("universe_count", 0),
+        "rolling_estimate_years": val_rep.get("rolling_estimate_years") or [],
+        "consensus_cache_status": val_rep.get("consensus_cache_status") or {},
         "macro_brake": macro_brake,
         "portfolio_concentration": {
             "level": concentration.get("concentration_level", "NONE"),
@@ -258,10 +273,12 @@ def format_telegram_text(briefing: dict) -> str:
     lines.append(f"[실보유 {p_cnt}종목 행동 권고]")
     for p in briefing.get("portfolio_actions") or []:
         tags_str = f" [{','.join(p['anomaly_tags'])}]" if p.get("anomaly_tags") else ""
+        conf_g = p.get("tier2_3y_confidence_grade")
+        conf_str = f"/{conf_g}" if conf_g else ""
         lines.append(
             f"- {p['name']}({p['ticker']}): {p['action_label']}(상한 {p['suggested_weight_cap_pct']}%) | "
             f"종가 {_fmt_krw(p['current_price'])} · 1층 {_fmt_krw(p['tier1_fair_value'])}({_fmt_pct(p['tier1_upside_pct'])}) · "
-            f"3Y폭발 {_fmt_krw(p['tier2_3y_explosive'])}{tags_str}"
+            f"3Y폭발 {_fmt_krw(p['tier2_3y_explosive'])}{conf_str}{tags_str}"
         )
 
     lines.append("")
@@ -316,23 +333,34 @@ def render_markdown_briefing(briefing: dict) -> str:
         f"이상치 노출 `{conc.get('anomaly_density_pct', 0):.0f}%`)",
         "",
         f"## 2. 실보유 {len(briefing.get('portfolio_actions') or [])}종목 행동 권고",
-        "| 종목 (코드) | 종가 | 1층 적정 (괴리율) | 2층 3Y 폭발 | 행동 권고 | 비중 상한 | 이상치 태그 |",
+        "| 종목 (코드) | 종가 | 1층 적정 (괴리율) | 2층 3Y 폭발 (하단~상단 · 신뢰도) | 행동 권고 | 비중 상한 | 이상치 태그 |",
         "| :--- | ---: | ---: | ---: | :---: | ---: | :--- |",
     ]
 
     for p in briefing.get("portfolio_actions") or []:
         tags = ", ".join(f"`{t}`" for t in p.get("anomaly_tags") or []) or "-"
+        rng = p.get("tier2_3y_range") or {}
+        conf_g = p.get("tier2_3y_confidence_grade") or ""
+        conf_s = p.get("tier2_3y_confidence_score")
+        if rng.get("low") and rng.get("high") and conf_g:
+            exp_cell = (
+                f"{_fmt_krw(p['tier2_3y_explosive'])} "
+                f"({_fmt_krw(rng['low'])}~{_fmt_krw(rng['high'])} · `{conf_g}` {conf_s})"
+            )
+        else:
+            exp_cell = _fmt_krw(p["tier2_3y_explosive"])
         md.append(
             f"| **{p['name']}** (`{p['ticker']}`) | {_fmt_krw(p['current_price'])} | "
             f"{_fmt_krw(p['tier1_fair_value'])} ({_fmt_pct(p['tier1_upside_pct'])}) | "
-            f"{_fmt_krw(p['tier2_3y_explosive'])} | **{p['action_label']}** | "
+            f"{exp_cell} | **{p['action_label']}** | "
             f"{p['suggested_weight_cap_pct']}% | {tags} |"
         )
 
     md.append("")
-    md.append("### 종목별 핵심 근거")
+    md.append("### 종목별 핵심 근거 및 3Y 보정 요약")
     for p in briefing.get("portfolio_actions") or []:
-        md.append(f"- **{p['name']} (`{p['action_label']}`)**: {p.get('primary_reason') or '-'}")
+        t3_note = f" | 3Y: {p['tier2_3y_note']}" if p.get("tier2_3y_note") else ""
+        md.append(f"- **{p['name']} (`{p['action_label']}`)**: {p.get('primary_reason') or '-'}{t3_note}")
 
     md.append("")
     md.append("## 3. 수급·추세 전환 상위 후보 5선")

@@ -1,9 +1,31 @@
 {
   "schema_version": "track-radar-daily-briefing/1.0",
-  "generated_at": "2026-12-25 10:06 KST",
+  "generated_at": "2026-12-25 10:24 KST",
   "market_close_date": "2026-12-24",
   "price_as_of": "2026-12-24 장종료 (2026-12-25 09:46 KST)",
   "universe_count": 2711,
+  "rolling_estimate_years": [
+    "2026E",
+    "2027E",
+    "2028E"
+  ],
+  "consensus_cache_status": {
+    "status": "FRESH",
+    "is_stale": false,
+    "needs_refresh": false,
+    "stale_reason": "",
+    "base_year": 2026,
+    "cache_base_year": 2026,
+    "rolling_estimate_years": [
+      "2026E",
+      "2027E",
+      "2028E"
+    ],
+    "preferred_forward_year": "2027E",
+    "ttl_days": 7,
+    "age_days": 0.43,
+    "expires_at": "2027-01-01 00:11 KST"
+  },
   "macro_brake": {
     "signal": "REDUCE",
     "label": "비중 축소",
@@ -34,11 +56,21 @@
     {
       "ticker": "353200",
       "name": "대덕전자",
+      "asset_type": "EQUITY",
       "sector_label": "반도체",
       "current_price": 79100,
       "tier1_fair_value": 60870,
       "tier1_upside_pct": -23.0,
-      "tier2_3y_explosive": 165490,
+      "tier2_3y_explosive": 139580,
+      "tier2_3y_range": {
+        "low": 115850,
+        "base": 139580,
+        "high": 160940
+      },
+      "tier2_3y_confidence_score": 63,
+      "tier2_3y_confidence_grade": "MEDIUM",
+      "tier2_3y_model_path": "EQUITY_CALIBRATED",
+      "tier2_3y_note": "매크로 REDUCE(0.90x) · 추세·수급(REVERSE_ALIGNED, 0.92x) · BPS 하한 앵커 25,190원(PBR 1.15x)",
       "action_code": "WATCH",
       "action_label": "관찰",
       "risk_score": 60,
@@ -52,11 +84,21 @@
     {
       "ticker": "003670",
       "name": "포스코퓨처엠",
+      "asset_type": "EQUITY",
       "sector_label": "2차전지",
       "current_price": 168600,
       "tier1_fair_value": 26560,
       "tier1_upside_pct": -84.2,
-      "tier2_3y_explosive": 320260,
+      "tier2_3y_explosive": 141490,
+      "tier2_3y_range": {
+        "low": 106120,
+        "base": 141490,
+        "high": 173330
+      },
+      "tier2_3y_confidence_score": 41,
+      "tier2_3y_confidence_grade": "LOW",
+      "tier2_3y_model_path": "EQUITY_CALIBRATED",
+      "tier2_3y_note": "매크로 REDUCE(0.90x) · 추세·수급(REVERSE_ALIGNED, 0.92x) · BPS 하한 앵커 47,300원(PBR 1.05x) · EXTREME_GAP 감쇄(0.76x)",
       "action_code": "REVERIFY",
       "action_label": "재검증",
       "risk_score": 87,
@@ -73,11 +115,21 @@
     {
       "ticker": "487240",
       "name": "KODEX AI전력핵심설비",
+      "asset_type": "ETF",
       "sector_label": "ETF(분산바스켓)",
       "current_price": 27750,
       "tier1_fair_value": 27750,
       "tier1_upside_pct": 0.0,
-      "tier2_3y_explosive": 61100,
+      "tier2_3y_explosive": 45480,
+      "tier2_3y_range": {
+        "low": 39110,
+        "base": 45480,
+        "high": 50890
+      },
+      "tier2_3y_confidence_score": 81,
+      "tier2_3y_confidence_grade": "HIGH",
+      "tier2_3y_model_path": "ETF_THEME_BASKET",
+      "tier2_3y_note": "ETF 테마 바스켓 경로(AI 데이터센터 전력망 · 변압기 강도 69 · ALIGNED_UP_EARLY · 매크로 REDUCE) — 개별주 S-RIM/BPS 비혼합",
       "action_code": "STAGED_REVIEW",
       "action_label": "분할 검토",
       "risk_score": 20,
@@ -93,32 +145,51 @@
     {
       "ticker": "207940",
       "name": "삼성바이오로직스",
+      "asset_type": "EQUITY",
       "sector_label": "바이오",
       "current_price": 1426000,
       "tier1_fair_value": 483240,
       "tier1_upside_pct": -66.1,
-      "tier2_3y_explosive": 2708730,
+      "tier2_3y_explosive": 1523950,
+      "tier2_3y_range": {
+        "low": 1188680,
+        "base": 1523950,
+        "high": 1825690
+      },
+      "tier2_3y_confidence_score": 63,
+      "tier2_3y_confidence_grade": "MEDIUM",
+      "tier2_3y_model_path": "EQUITY_CALIBRATED",
+      "tier2_3y_note": "매크로 REDUCE(0.90x) · 추세·수급(ALIGNED_UP_EARLY, 1.06x) · BPS 하한 앵커 309,810원(PBR 1.5x) · EXTREME_GAP 감쇄(0.84x)",
       "action_code": "REVERIFY",
       "action_label": "재검증",
-      "risk_score": 59,
-      "risk_level": "HIGH",
+      "risk_score": 44,
+      "risk_level": "MEDIUM",
       "suggested_weight_cap_pct": 5.0,
       "flow_score": 77,
       "trend_state": "ALIGNED_UP_EARLY",
       "anomaly_tags": [
-        "EXTREME_GAP",
-        "TURNAROUND_CHECK"
+        "EXTREME_GAP"
       ],
-      "primary_reason": "1층 괴리율 극단치(-66.1%) + 2층 3Y 턴어라운드 괴리 동시 발생 — 실적 추정치 재검증 필요"
+      "primary_reason": "이상치 태그(EXTREME_GAP) 확인 — 재무·컨센서스 전제 재검증 필요"
     },
     {
       "ticker": "005930",
       "name": "삼성전자",
+      "asset_type": "EQUITY",
       "sector_label": "반도체",
       "current_price": 183900,
       "tier1_fair_value": 287470,
       "tier1_upside_pct": 56.3,
-      "tier2_3y_explosive": 588480,
+      "tier2_3y_explosive": 505720,
+      "tier2_3y_range": {
+        "low": 419750,
+        "base": 505720,
+        "high": 566410
+      },
+      "tier2_3y_confidence_score": 63,
+      "tier2_3y_confidence_grade": "MEDIUM",
+      "tier2_3y_model_path": "EQUITY_CALIBRATED",
+      "tier2_3y_note": "매크로 REDUCE(0.90x) · 추세·수급(REVERSE_ALIGNED, 0.92x) · BPS 하한 앵커 126,930원(PBR 1.15x)",
       "action_code": "STAGED_REVIEW",
       "action_label": "분할 검토",
       "risk_score": 60,
@@ -402,12 +473,12 @@
       ]
     }
   ],
-  "telegram_text": "[추적 레이더 일간 브리핑 | 2026-12-24 종가]\n• 매크로: 비중 축소 (REDUCE, 유동성 56.5점, 비중 50%)\n• 편중도: HIGH (반도체(2/5, 40% > 상한 35%, 초과 +5.0%p), 이상치 40%)\n\n[실보유 5종목 행동 권고]\n- 대덕전자(353200): 관찰(상한 10.0%) | 종가 79,100원 · 1층 60,870원(-23.0%) · 3Y폭발 165,490원\n- 포스코퓨처엠(003670): 재검증(상한 5.0%) | 종가 168,600원 · 1층 26,560원(-84.2%) · 3Y폭발 320,260원 [EXTREME_GAP,TURNAROUND_CHECK]\n- KODEX AI전력핵심설비(487240): 분할 검토(상한 20.0%) | 종가 27,750원 · 1층 27,750원(+0.0%) · 3Y폭발 61,100원 [ETF_ASSET]\n- 삼성바이오로직스(207940): 재검증(상한 5.0%) | 종가 1,426,000원 · 1층 483,240원(-66.1%) · 3Y폭발 2,708,730원 [EXTREME_GAP,TURNAROUND_CHECK]\n- 삼성전자(005930): 분할 검토(상한 17.5%) | 종가 183,900원 · 1층 287,470원(+56.3%) · 3Y폭발 588,480원\n\n[수급·추세 전환 상위 5선]\n1. 두산에너빌리티(034020) · 역배열→정배열 전환 · 수급 80점\n2. LS ELECTRIC(010120) · 역배열→정배열 전환 · 수급 80점\n3. KODEX AI전력핵심설비(487240) · 정배열 초기 · 수급 80점\n4. 효성중공업(298040) · 정배열 초기 · 수급 80점\n5. 삼성바이오로직스(207940) · 정배열 초기 · 수급 77점\n\n[섹터별 저평가 TOP 요약]\n- 전체(159건): 삼성전자(+56.3%), POSCO홀딩스(+52.9%), SK하이닉스(+51.5%)\n- 반도체(2건): 삼성전자(+56.3%)\n- 2차전지(1건): POSCO홀딩스(+52.9%)\n- AI·전력(5건): 케이티(+20.5%)\n- 바이오(1건): 동아제약(+17.8%)\n- 방산·우주(3건): 현대로템(+5.3%)\n- 기타(147건): 신한지주(+50.8%)",
+  "telegram_text": "[추적 레이더 일간 브리핑 | 2026-12-24 종가]\n• 매크로: 비중 축소 (REDUCE, 유동성 56.5점, 비중 50%)\n• 편중도: HIGH (반도체(2/5, 40% > 상한 35%, 초과 +5.0%p), 이상치 40%)\n\n[실보유 5종목 행동 권고]\n- 대덕전자(353200): 관찰(상한 10.0%) | 종가 79,100원 · 1층 60,870원(-23.0%) · 3Y폭발 139,580원/MEDIUM\n- 포스코퓨처엠(003670): 재검증(상한 5.0%) | 종가 168,600원 · 1층 26,560원(-84.2%) · 3Y폭발 141,490원/LOW [EXTREME_GAP,TURNAROUND_CHECK]\n- KODEX AI전력핵심설비(487240): 분할 검토(상한 20.0%) | 종가 27,750원 · 1층 27,750원(+0.0%) · 3Y폭발 45,480원/HIGH [ETF_ASSET]\n- 삼성바이오로직스(207940): 재검증(상한 5.0%) | 종가 1,426,000원 · 1층 483,240원(-66.1%) · 3Y폭발 1,523,950원/MEDIUM [EXTREME_GAP]\n- 삼성전자(005930): 분할 검토(상한 17.5%) | 종가 183,900원 · 1층 287,470원(+56.3%) · 3Y폭발 505,720원/MEDIUM\n\n[수급·추세 전환 상위 5선]\n1. 두산에너빌리티(034020) · 역배열→정배열 전환 · 수급 80점\n2. LS ELECTRIC(010120) · 역배열→정배열 전환 · 수급 80점\n3. KODEX AI전력핵심설비(487240) · 정배열 초기 · 수급 80점\n4. 효성중공업(298040) · 정배열 초기 · 수급 80점\n5. 삼성바이오로직스(207940) · 정배열 초기 · 수급 77점\n\n[섹터별 저평가 TOP 요약]\n- 전체(159건): 삼성전자(+56.3%), POSCO홀딩스(+52.9%), SK하이닉스(+51.5%)\n- 반도체(2건): 삼성전자(+56.3%)\n- 2차전지(1건): POSCO홀딩스(+52.9%)\n- AI·전력(5건): 케이티(+20.5%)\n- 바이오(1건): 동아제약(+17.8%)\n- 방산·우주(3건): 현대로템(+5.3%)\n- 기타(147건): 신한지주(+50.8%)",
   "telegram_dispatch": {
     "mode": "dry_run",
     "sent": false,
     "credentials_present": false,
-    "char_length": 1094,
+    "char_length": 1107,
     "reason": "dry-run 기본 모드"
   }
 }

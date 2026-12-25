@@ -25,9 +25,28 @@ REPORTS_DIR = os.path.join(ROOT_DIR, "reports")
 UNIVERSE_INDEX_PATH = os.path.join(DATA_DIR, "krx_universe_index.json")
 CONSENSUS_CACHE_PATH = os.path.join(DATA_DIR, "consensus_cache.json")
 MA_SNAPSHOTS_PATH = os.path.join(DATA_DIR, "ma_snapshots.json")
+DRIVER_SIGNALS_PATH = os.path.join(DATA_DIR, "driver_signals.json")
+DRIVER_MAP_PATH = os.path.join(DATA_DIR, "driver_map.json")
+LOCAL_MARKET_DATA_PATH = os.path.join(DATA_DIR, "market_data.json")
 DEFAULT_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 
 DEFAULT_PORTFOLIO_TICKERS = ["353200", "003670", "487240", "207940", "005930"]
+CONSENSUS_CACHE_TTL_DAYS = 7
+
+SECTOR_PBR_FLOOR = {
+    "semi": 1.15,
+    "battery": 1.05,
+    "ai_power": 1.25,
+    "bio": 1.50,
+    "defense_space": 1.30,
+    "other": 0.95,
+}
+
+MACRO_3Y_FACTOR = {
+    "ALLOW": 1.00,
+    "REDUCE": 0.90,
+    "BLOCK": 0.78,
+}
 
 KNOWN_ETFS = {
     "487240": {
@@ -83,6 +102,169 @@ def _now_kst_str() -> str:
     return datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
 
 
+def _get_rolling_estimate_years(ref_dt: datetime | None = None) -> dict:
+    dt = ref_dt if isinstance(ref_dt, datetime) else datetime.now(KST)
+    y = int(dt.year)
+    return {
+        "base_year": y,
+        "estimate_keys": [f"{y}E", f"{y + 1}E", f"{y + 2}E"],
+        "fy0": f"{y}E",
+        "fy1": f"{y + 1}E",
+        "fy2": f"{y + 2}E",
+    }
+
+
+def _parse_kst_ts(raw: str) -> datetime | None:
+    s = str(raw or "").strip()
+    if not s:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M KST", "%Y-%m-%d %H:%M:%S KST", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(s, fmt).replace(tzinfo=KST)
+        except Exception:
+            continue
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", s)
+    if m:
+        try:
+            return datetime.strptime(m.group(1), "%Y-%m-%d").replace(tzinfo=KST)
+        except Exception:
+            return None
+    return None
+
+
+def evaluate_consensus_cache_freshness(
+    cns_doc: dict,
+    ttl_days: int = CONSENSUS_CACHE_TTL_DAYS,
+    ref_dt: datetime | None = None,
+) -> dict:
+    now_dt = ref_dt if isinstance(ref_dt, datetime) else datetime.now(KST)
+    ry = _get_rolling_estimate_years(now_dt)
+    if not isinstance(cns_doc, dict) or not cns_doc.get("tickers"):
+        return {
+            "status": "MISSING",
+            "is_stale": True,
+            "needs_refresh": True,
+            "stale_reason": "컨센서스 캐시 미존재",
+            "base_year": ry["base_year"],
+            "cache_base_year": None,
+            "rolling_estimate_years": ry["estimate_keys"],
+            "preferred_forward_year": ry["fy1"],
+            "ttl_days": ttl_days,
+            "age_days": None,
+            "expires_at": (now_dt + timedelta(days=ttl_days)).strftime("%Y-%m-%d %H:%M KST"),
+        }
+
+    updated_dt = _parse_kst_ts(str(cns_doc.get("updated_at") or ""))
+    cache_base_year = cns_doc.get("base_year")
+    if cache_base_year is None and updated_dt is not None:
+        cache_base_year = int(updated_dt.year)
+    elif cache_base_year is not None:
+        try:
+            cache_base_year = int(cache_base_year)
+        except Exception:
+            cache_base_year = updated_dt.year if updated_dt else None
+
+    age_days = round((now_dt - updated_dt).total_seconds() / 86400.0, 2) if updated_dt else None
+    expires_at = (
+        (updated_dt + timedelta(days=ttl_days)).strftime("%Y-%m-%d %H:%M KST")
+        if updated_dt
+        else (now_dt + timedelta(days=ttl_days)).strftime("%Y-%m-%d %H:%M KST")
+    )
+
+    if cache_base_year is not None and cache_base_year < ry["base_year"]:
+        return {
+            "status": "STALE_YEAR_ROLLOVER",
+            "is_stale": True,
+            "needs_refresh": True,
+            "stale_reason": f"기준연도 롤오버({cache_base_year} → {ry['base_year']} KST) — 재수집 필요",
+            "base_year": ry["base_year"],
+            "cache_base_year": cache_base_year,
+            "rolling_estimate_years": ry["estimate_keys"],
+            "preferred_forward_year": ry["fy1"],
+            "ttl_days": ttl_days,
+            "age_days": age_days,
+            "expires_at": expires_at,
+        }
+    if age_days is None or age_days > float(ttl_days):
+        return {
+            "status": "STALE_TTL_EXCEEDED",
+            "is_stale": True,
+            "needs_refresh": True,
+            "stale_reason": (
+                f"컨센서스 캐시 TTL 초과({age_days:.1f}일 > {ttl_days}일) — 직전 스냅샷 보존"
+                if age_days is not None
+                else "컨센서스 캐시 갱신시각 누락"
+            ),
+            "base_year": ry["base_year"],
+            "cache_base_year": cache_base_year,
+            "rolling_estimate_years": ry["estimate_keys"],
+            "preferred_forward_year": ry["fy1"],
+            "ttl_days": ttl_days,
+            "age_days": age_days,
+            "expires_at": expires_at,
+        }
+    return {
+        "status": "FRESH",
+        "is_stale": False,
+        "needs_refresh": False,
+        "stale_reason": "",
+        "base_year": ry["base_year"],
+        "cache_base_year": cache_base_year,
+        "rolling_estimate_years": ry["estimate_keys"],
+        "preferred_forward_year": ry["fy1"],
+        "ttl_days": ttl_days,
+        "age_days": age_days,
+        "expires_at": expires_at,
+    }
+
+
+def _classify_ma_trend(ma_rec: dict | None) -> str:
+    if not isinstance(ma_rec, dict) or ma_rec.get("ma_status") == "MA_DATA_UNAVAILABLE":
+        return "MA_DATA_UNAVAILABLE"
+    price = ma_rec.get("close_price")
+    ma20 = ma_rec.get("ma20_price")
+    ma60 = ma_rec.get("ma60_price")
+    if not price or not ma20 or not ma60:
+        return "MA_DATA_UNAVAILABLE"
+    p, m20, m60 = float(price), float(ma20), float(ma60)
+    disp20 = ((p / m20) - 1.0) * 100.0
+    disp60 = ((p / m60) - 1.0) * 100.0
+    if p >= m20 and m20 >= m60:
+        if disp20 <= 6.0 and disp60 <= 12.0:
+            return "ALIGNED_UP_EARLY"
+        return "ALIGNED_UP"
+    if p >= m20 and m20 < m60:
+        if disp60 >= -3.0:
+            return "REVERSAL_TO_ALIGNED"
+        return "BASE_LINE_RECOVERY"
+    if p < m20 and p >= m60 * 0.985 and m20 >= m60:
+        return "PULLBACK_ON_MA60"
+    return "REVERSE_ALIGNED"
+
+
+def _derive_macro_from_bundle(driver_signals_doc: dict, local_market_doc: dict) -> tuple[str, float | None]:
+    briefing = local_market_doc.get("briefing") if isinstance(local_market_doc, dict) else None
+    if isinstance(briefing, dict) and briefing.get("score") is not None:
+        try:
+            sc = round(float(briefing["score"]), 1)
+            sig = "ALLOW" if sc >= 70 else ("REDUCE" if sc >= 50 else "BLOCK")
+            return sig, sc
+        except Exception:
+            pass
+    signals = driver_signals_doc.get("signals") if isinstance(driver_signals_doc, dict) else []
+    if isinstance(signals, list) and signals:
+        strengths = [float(s.get("strength") or 50.0) for s in signals if isinstance(s, dict)]
+        avg_str = sum(strengths) / max(1, len(strengths))
+        f_in = sum(1 for s in signals if str(s.get("foreign_flow_dir") or "").upper() == "INFLOW")
+        i_in = sum(1 for s in signals if str(s.get("inst_flow_dir") or "").upper() == "INFLOW")
+        f_out = sum(1 for s in signals if str(s.get("foreign_flow_dir") or "").upper() == "OUTFLOW")
+        breadth_adj = (f_in - f_out) * 3.0 + (i_in / max(1, len(signals))) * 8.0
+        sc = round(max(10.0, min(95.0, avg_str + breadth_adj)), 1)
+        sig = "ALLOW" if sc >= 70 else ("REDUCE" if sc >= 50 else "BLOCK")
+        return sig, sc
+    return "REDUCE", 50.0
+
+
 def _pad_ticker(raw: str) -> str:
     s = str(raw or "").strip()
     if not s:
@@ -114,6 +296,82 @@ def _load_data_bundle(force_reload: bool = False) -> dict:
         for raw_tk, row in (ma_doc.get("tickers") or {}).items()
         if isinstance(row, dict)
     }
+
+    driver_signals_doc = {}
+    if os.path.exists(DRIVER_SIGNALS_PATH):
+        with open(DRIVER_SIGNALS_PATH, "r", encoding="utf-8") as f:
+            driver_signals_doc = json.load(f)
+
+    driver_map_doc = {}
+    if os.path.exists(DRIVER_MAP_PATH):
+        with open(DRIVER_MAP_PATH, "r", encoding="utf-8") as f:
+            driver_map_doc = json.load(f)
+
+    local_market_doc = {}
+    if os.path.exists(LOCAL_MARKET_DATA_PATH):
+        with open(LOCAL_MARKET_DATA_PATH, "r", encoding="utf-8") as f:
+            local_market_doc = json.load(f)
+
+    sig_by_driver = {
+        str(s.get("driver_id")): s
+        for s in (driver_signals_doc.get("signals") or [])
+        if isinstance(s, dict) and s.get("driver_id")
+    }
+    driver_by_ticker: dict[str, dict] = {}
+    for drv in driver_map_doc.get("drivers") or []:
+        if not isinstance(drv, dict):
+            continue
+        did = str(drv.get("id") or drv.get("driver_id") or "")
+        s_row = sig_by_driver.get(did) or {}
+        d_strength = float(s_row.get("strength") or 50.0)
+        d_conf = float(s_row.get("driver_confidence") or 65.0)
+        f_dir = str(s_row.get("foreign_flow_dir") or "NEUTRAL").upper()
+        i_dir = str(s_row.get("inst_flow_dir") or "NEUTRAL").upper()
+        f_bonus = (8 if f_dir == "INFLOW" else (-8 if f_dir == "OUTFLOW" else 0)) + (
+            6 if i_dir == "INFLOW" else (-6 if i_dir == "OUTFLOW" else 0)
+        )
+        flow_score = int(round(max(10.0, min(95.0, d_strength + f_bonus))))
+        for grp in ("leaders", "derivatives"):
+            for m in drv.get(grp) or []:
+                tk = _pad_ticker(m.get("ticker", ""))
+                if not tk:
+                    continue
+                if tk not in driver_by_ticker or flow_score > driver_by_ticker[tk]["flow_score"]:
+                    driver_by_ticker[tk] = {
+                        "driver_id": did,
+                        "driver_name": drv.get("name") or s_row.get("name") or did,
+                        "strength": d_strength,
+                        "driver_confidence": d_conf,
+                        "flow_score": flow_score,
+                        "foreign_flow_dir": f_dir,
+                        "inst_flow_dir": i_dir,
+                        "spec_upgrade_active": bool(s_row.get("spec_upgrade_active")),
+                    }
+
+    for etf_tk, meta in KNOWN_ETFS.items():
+        did = meta.get("theme_driver_id") or ""
+        s_row = sig_by_driver.get(did) or {}
+        if s_row:
+            d_strength = float(s_row.get("strength") or 60.0)
+            d_conf = float(s_row.get("driver_confidence") or 75.0)
+            f_dir = str(s_row.get("foreign_flow_dir") or "NEUTRAL").upper()
+            i_dir = str(s_row.get("inst_flow_dir") or "NEUTRAL").upper()
+            f_bonus = (8 if f_dir == "INFLOW" else (-8 if f_dir == "OUTFLOW" else 0)) + (
+                6 if i_dir == "INFLOW" else (-6 if i_dir == "OUTFLOW" else 0)
+            )
+            driver_by_ticker[etf_tk] = {
+                "driver_id": did,
+                "driver_name": s_row.get("name") or meta["sector"],
+                "strength": d_strength,
+                "driver_confidence": d_conf,
+                "flow_score": int(round(max(10.0, min(95.0, d_strength + f_bonus)))),
+                "foreign_flow_dir": f_dir,
+                "inst_flow_dir": i_dir,
+                "spec_upgrade_active": bool(s_row.get("spec_upgrade_active")),
+            }
+
+    auto_macro_signal, auto_liquidity_score = _derive_macro_from_bundle(driver_signals_doc, local_market_doc)
+    cns_freshness = evaluate_consensus_cache_freshness(cns_doc, ttl_days=CONSENSUS_CACHE_TTL_DAYS)
 
     uni_stocks = uni_doc.get("stocks") if isinstance(uni_doc.get("stocks"), list) else []
     cns_tickers = cns_doc.get("tickers") if isinstance(cns_doc.get("tickers"), dict) else {}
@@ -153,6 +411,10 @@ def _load_data_bundle(force_reload: bool = False) -> dict:
         "cns_by_ticker": cns_by_ticker,
         "cns_by_name": cns_by_name,
         "ma_by_ticker": ma_by_ticker,
+        "driver_by_ticker": driver_by_ticker,
+        "auto_macro_signal": auto_macro_signal,
+        "auto_liquidity_score": auto_liquidity_score,
+        "consensus_cache_status": cns_freshness,
         "market_close_date": uni_doc.get("market_close_date") or cns_doc.get("market_close_date") or ma_doc.get("ma_as_of") or "",
         "price_as_of": uni_doc.get("price_as_of") or cns_doc.get("price_as_of") or "",
     }
@@ -178,42 +440,301 @@ def _is_non_equity_name(name: str) -> bool:
     return bool(re.search(r"(\bETF\b|\bETN\b|스팩|액티브|레버리지|인버스|^TIME\s)", str(name or "").strip(), re.I))
 
 
+def _r10(v: float) -> int:
+    return max(10, int(round(v / 10.0) * 10))
+
+
+def _compute_trend_flow_factor(trend_state: str, flow_score: float | None) -> tuple[float, float, float]:
+    t_map = {
+        "REVERSAL_TO_ALIGNED": 0.05,
+        "ALIGNED_UP_EARLY": 0.03,
+        "ALIGNED_UP": 0.02,
+        "BASE_LINE_RECOVERY": 0.01,
+        "PULLBACK_ON_MA60": 0.01,
+        "REVERSE_ALIGNED": -0.04,
+        "MA_DATA_UNAVAILABLE": -0.02,
+    }
+    t_adj = t_map.get(str(trend_state or "MA_DATA_UNAVAILABLE"), 0.0)
+    f_adj = 0.0
+    if flow_score is not None:
+        fs = float(flow_score)
+        if fs >= 70.0:
+            f_adj = 0.03
+        elif fs >= 55.0:
+            f_adj = 0.01
+        elif fs < 40.0:
+            f_adj = -0.04
+        elif fs < 50.0:
+            f_adj = -0.02
+    factor = round(max(0.90, min(1.08, 1.0 + t_adj + f_adj)), 3)
+    return factor, round(t_adj, 3), round(f_adj, 3)
+
+
+def _confidence_grade(score: int) -> str:
+    if score >= 72:
+        return "HIGH"
+    if score >= 50:
+        return "MEDIUM"
+    return "LOW"
+
+
+def _compute_etf_tier2_projection(
+    price: float,
+    macro_signal: str = "REDUCE",
+    trend_state: str = "MA_DATA_UNAVAILABLE",
+    driver_ctx: dict | None = None,
+) -> dict:
+    """
+    ETF 전용 2층 1Y/2Y/3Y 바스켓 시나리오 경로 (개별주 BPS/EPS/S-RIM 수식과 완전 분리).
+    테마 드라이버 강도 + 20MA/60MA 추세 + 매크로 레짐 기반 복리 밴드(하단·기준·상단)와 신뢰도 산출.
+    """
+    sig = str(macro_signal or "REDUCE").upper()
+    macro_factor = MACRO_3Y_FACTOR.get(sig, 0.90)
+    drv = driver_ctx or {}
+    drv_strength = float(drv.get("strength") or 60.0)
+    drv_conf = float(drv.get("driver_confidence") or 72.0)
+    flow_score = drv.get("flow_score")
+    tf_factor, _, _ = _compute_trend_flow_factor(trend_state, flow_score)
+
+    # 테마 ETF 연평균 기대 성장률(보수/기본/폭발): 개별주 대비 변동성·상한을 낮춘 바스켓 모델
+    raw_cagr = max(6.0, min(18.0, 6.0 + (drv_strength - 45.0) * 0.28))
+    g_base = round(raw_cagr * macro_factor * tf_factor, 1)
+    g_cons = round(max(1.5, g_base * 0.48), 1)
+    g_exp = round(max(10.0, min(26.0, g_base * 1.48)), 1)
+
+    proj: dict = {
+        "upside_disabled": False,
+        "macro_signal": sig,
+        "model_path": "ETF_THEME_BASKET",
+    }
+    etf_caps = {1: 1.38, 2: 1.72, 3: 2.10}
+    for yr in (1, 2, 3):
+        c_v = _r10(price * ((1.0 + g_cons / 100.0) ** yr))
+        b_v = _r10(max(price * ((1.0 + g_base / 100.0) ** yr), c_v))
+        e_v = _r10(max(min(price * ((1.0 + g_exp / 100.0) ** yr), price * etf_caps[yr]), b_v * 1.06))
+        proj[f"{yr}Y"] = {
+            "conservative": c_v,
+            "base": b_v,
+            "explosive": e_v,
+            "explosive_upside_pct": round(((e_v / price) - 1.0) * 100.0, 1) if price > 0 else None,
+        }
+
+    exp_3y = proj["3Y"]["explosive"]
+    band_pct = 0.14 if trend_state in ("ALIGNED_UP_EARLY", "ALIGNED_UP", "REVERSAL_TO_ALIGNED") else 0.18
+    if sig == "BLOCK":
+        band_pct += 0.04
+    rng_low = _r10(max(proj["3Y"]["base"], exp_3y * (1.0 - band_pct)))
+    rng_high = _r10(min(price * 2.30, exp_3y * (1.0 + band_pct * 0.85)))
+
+    conf = 74
+    if drv_conf >= 80:
+        conf += 6
+    elif drv_conf < 65:
+        conf -= 8
+    if trend_state in ("ALIGNED_UP_EARLY", "REVERSAL_TO_ALIGNED"):
+        conf += 5
+    elif trend_state in ("REVERSE_ALIGNED", "MA_DATA_UNAVAILABLE"):
+        conf -= 8
+    if sig == "REDUCE":
+        conf -= 4
+    elif sig == "BLOCK":
+        conf -= 10
+    conf = max(25, min(92, int(round(conf))))
+
+    proj["explosive_3y_detail"] = {
+        "formula_version": "etf-basket-3y/2.0",
+        "model_path": "ETF_THEME_BASKET",
+        "raw_explosive": exp_3y,
+        "calibrated_explosive": exp_3y,
+        "calibrated_upside_pct": proj["3Y"]["explosive_upside_pct"],
+        "range": {"low": rng_low, "base": exp_3y, "high": rng_high},
+        "confidence_score": conf,
+        "confidence_grade": _confidence_grade(conf),
+        "adjustments": {
+            "macro_signal": sig,
+            "macro_factor": macro_factor,
+            "trend_state": trend_state,
+            "flow_score": flow_score,
+            "trend_flow_factor": tf_factor,
+            "driver_name": drv.get("driver_name") or "ETF 테마 바스켓",
+            "driver_strength": drv_strength,
+            "bps_floor_anchor": None,
+            "extreme_gap_calibrated": False,
+            "band_pct": round(band_pct * 100.0, 1),
+        },
+        "summary_note": (
+            f"ETF 테마 바스켓 경로({drv.get('driver_name') or 'AI전력'} 강도 {drv_strength:.0f} · "
+            f"{trend_state} · 매크로 {sig}) — 개별주 S-RIM/BPS 비혼합"
+        ),
+    }
+    return proj
+
+
 def _compute_tier2_projection(
     price: float,
     base_fair: float,
     roe: float,
     consensus_eps_growth_2y: float | None,
     upside_disabled: bool,
-    macro_signal: str = "ALLOW",
+    macro_signal: str = "REDUCE",
+    bps: float | None = None,
+    screener_sector: str = "other",
+    tier1_upside_pct: float = 0.0,
+    trend_state: str = "MA_DATA_UNAVAILABLE",
+    flow_score: float | None = None,
+    valuation_source: str = "CONSENSUS_CACHE",
+    hard_filter_excluded: bool = False,
+    cache_is_stale: bool = False,
 ) -> dict:
-    sig = str(macro_signal or "ALLOW").upper()
-    g_mult = 0.78 if sig == "BLOCK" else (0.90 if sig == "REDUCE" else 1.0)
+    """
+    개별주 2층 1Y/2Y/3Y 시나리오 + 고도화 3Y 폭발 보정식 (equity-3y-calibrated/2.0).
+    - EXTREME_GAP(1층 괴리율 <= -60%) 종목은 BPS 하한 앵커와 현실화 감쇄 계수(dampener) 반영
+    - 20MA/60MA 추세 정렬·드라이버 수급·매크로 레짐(ALLOW/REDUCE/BLOCK)을 반영해 보정치·신뢰도·범위(하단·기준·상단) 산출
+    """
+    sig = str(macro_signal or "REDUCE").upper()
+    macro_factor = MACRO_3Y_FACTOR.get(sig, 0.90)
+    tf_factor, t_adj, f_adj = _compute_trend_flow_factor(trend_state, flow_score)
+
     if consensus_eps_growth_2y is not None and math.isfinite(consensus_eps_growth_2y):
-        g_base = round(max(4.0, min(28.0, consensus_eps_growth_2y * 0.85)) * g_mult, 1)
+        g_base = round(max(4.0, min(28.0, consensus_eps_growth_2y * 0.85)) * macro_factor, 1)
     else:
-        g_base = round(max(4.0, min(22.0, (roe * 0.55 if roe > 0 else 5.0))) * g_mult, 1)
+        g_base = round(max(4.0, min(22.0, (roe * 0.55 if roe > 0 else 5.0))) * macro_factor, 1)
     g_cons = round(max(-10.0, min(14.0, g_base * 0.50)), 1)
-    g_exp = round(max(14.0, min(42.0, max(g_base * 1.35, g_base + 8.0) * g_mult)), 1)
+    g_exp = round(max(12.0, min(40.0, max(g_base * 1.35, g_base + 7.5) * macro_factor)), 1)
 
-    def _r10(v: float) -> int:
-        return max(10, int(round(v / 10.0) * 10))
+    sec_pbr_floor = SECTOR_PBR_FLOOR.get(str(screener_sector or "other"), 0.95)
+    bps_floor_anchor = _r10(float(bps) * sec_pbr_floor) if (bps is not None and float(bps) > 0) else None
 
-    proj: dict = {"upside_disabled": upside_disabled, "macro_signal": sig}
-    mults = {1: (0.90, 1.00, 1.12, 1.9), 2: (0.87, 1.03, 1.24, 2.5), 3: (0.84, 1.06, 1.36, 3.2)}
-    anchor = max(float(base_fair), price * 0.65)
+    is_extreme_gap = float(tier1_upside_pct) <= -60.0
+    extreme_gap_dampener = 1.0
+    if float(tier1_upside_pct) <= -75.0:
+        extreme_gap_dampener = 0.76
+    elif is_extreme_gap:
+        extreme_gap_dampener = 0.84
+
+    # 앵커 설정: EXTREME_GAP 종목은 순자산(BPS) 하한 앵커와 1층 적정가를 우선 반영해 맹목적 현재가 배수 폭주 억제
+    if is_extreme_gap:
+        anchor = max(float(base_fair), float(bps_floor_anchor or 0.0), price * 0.45)
+        cap_3y = 2.05 if float(tier1_upside_pct) <= -75.0 else 2.25
+        mults = {
+            1: (0.88, 0.98, 1.08, 1.45),
+            2: (0.85, 1.02, 1.16, 1.80),
+            3: (0.82, 1.05, 1.24, cap_3y),
+        }
+    else:
+        anchor = max(float(base_fair), float(bps_floor_anchor or 0.0), price * 0.65)
+        cap_3y = 3.0 if sig == "ALLOW" else (2.75 if sig == "REDUCE" else 2.35)
+        mults = {
+            1: (0.90, 1.00, 1.12, 1.85),
+            2: (0.87, 1.03, 1.24, 2.35),
+            3: (0.84, 1.06, 1.34, cap_3y),
+        }
+
+    proj: dict = {
+        "upside_disabled": upside_disabled,
+        "macro_signal": sig,
+        "model_path": "EQUITY_CALIBRATED",
+    }
+    raw_3y_exp = None
     for yr, (mc, mb, me, cap_m) in mults.items():
         c_v = _r10(anchor * ((1.0 + g_cons / 100.0) ** (yr * 0.75)) * mc)
         b_v = _r10(max(anchor * ((1.0 + g_base / 100.0) ** (yr * 0.82)) * mb, c_v))
         if upside_disabled:
             e_v = None
         else:
-            e_v = _r10(max(min(max(anchor, price) * ((1.0 + g_exp / 100.0) ** (yr * 0.85)) * me, price * cap_m), b_v * 1.08))
+            exp_anchor = (
+                max(anchor * 1.15, (anchor + price) * 0.50)
+                if is_extreme_gap
+                else max(anchor, price)
+            )
+            raw_v = exp_anchor * ((1.0 + g_exp / 100.0) ** (yr * 0.85)) * me
+            if yr == 3:
+                raw_3y_exp = _r10(min(raw_v, price * 3.2))
+            cal_v = raw_v * tf_factor * (extreme_gap_dampener if is_extreme_gap else 1.0)
+            e_v = _r10(max(min(cal_v, price * cap_m), b_v * 1.08))
         proj[f"{yr}Y"] = {
             "conservative": c_v,
             "base": b_v,
             "explosive": e_v,
             "explosive_upside_pct": round(((e_v / price) - 1.0) * 100.0, 1) if (e_v and price > 0) else None,
         }
+
+    # 신뢰도 점수 (15~95) & 범위(하단·기준·상단) 산출
+    base_conf = 78 if valuation_source == "CONSENSUS_CACHE" else (66 if valuation_source == "KRX_UNIVERSE_INDEX" else 50)
+    if is_extreme_gap:
+        base_conf -= 22
+    if hard_filter_excluded:
+        base_conf -= 20
+    if trend_state in ("REVERSAL_TO_ALIGNED", "ALIGNED_UP_EARLY"):
+        base_conf += 6
+    elif trend_state == "REVERSE_ALIGNED":
+        base_conf -= 6
+    elif trend_state == "MA_DATA_UNAVAILABLE":
+        base_conf -= 10
+    if flow_score is not None:
+        if float(flow_score) >= 70.0:
+            base_conf += 5
+        elif float(flow_score) < 40.0:
+            base_conf -= 5
+    if sig == "REDUCE":
+        base_conf -= 4
+    elif sig == "BLOCK":
+        base_conf -= 10
+    if cache_is_stale:
+        base_conf -= 8
+    conf_score = max(15, min(95, int(round(base_conf))))
+    conf_grade = _confidence_grade(conf_score)
+
+    band_pct = 0.14
+    if is_extreme_gap:
+        band_pct += 0.08
+    if valuation_source != "CONSENSUS_CACHE":
+        band_pct += 0.04
+    if trend_state in ("REVERSE_ALIGNED", "MA_DATA_UNAVAILABLE"):
+        band_pct += 0.03
+    if sig == "BLOCK":
+        band_pct += 0.03
+    band_pct = round(min(0.28, band_pct), 3)
+
+    cal_3y = proj["3Y"]["explosive"]
+    if cal_3y is not None:
+        rng_low = _r10(max(proj["3Y"]["base"], cal_3y * (1.0 - band_pct)))
+        rng_high = _r10(min(price * (cap_3y * 1.12), cal_3y * (1.0 + band_pct * 0.90)))
+        rng_obj = {"low": rng_low, "base": cal_3y, "high": max(cal_3y, rng_high)}
+    else:
+        rng_obj = {"low": proj["3Y"]["conservative"], "base": proj["3Y"]["base"], "high": proj["3Y"]["base"]}
+
+    note_parts = [f"매크로 {sig}({macro_factor:.2f}x)", f"추세·수급({trend_state}, {tf_factor:.2f}x)"]
+    if bps_floor_anchor:
+        note_parts.append(f"BPS 하한 앵커 {bps_floor_anchor:,}원(PBR {sec_pbr_floor}x)")
+    if is_extreme_gap:
+        note_parts.append(f"EXTREME_GAP 감쇄({extreme_gap_dampener:.2f}x)")
+
+    proj["explosive_3y_detail"] = {
+        "formula_version": "equity-3y-calibrated/2.0",
+        "model_path": "EQUITY_CALIBRATED",
+        "raw_explosive": raw_3y_exp,
+        "calibrated_explosive": cal_3y,
+        "calibrated_upside_pct": proj["3Y"]["explosive_upside_pct"],
+        "range": rng_obj,
+        "confidence_score": conf_score,
+        "confidence_grade": conf_grade,
+        "adjustments": {
+            "macro_signal": sig,
+            "macro_factor": macro_factor,
+            "trend_state": trend_state,
+            "trend_adj": t_adj,
+            "flow_score": flow_score,
+            "flow_adj": f_adj,
+            "trend_flow_factor": tf_factor,
+            "bps_floor_anchor": bps_floor_anchor,
+            "sector_pbr_floor": sec_pbr_floor,
+            "extreme_gap_calibrated": is_extreme_gap,
+            "extreme_gap_dampener": extreme_gap_dampener,
+            "band_pct": round(band_pct * 100.0, 1),
+        },
+        "summary_note": " · ".join(note_parts),
+    }
     return proj
 
 
@@ -264,7 +785,7 @@ def _tag_anomalies(
     return tags, reasons
 
 
-def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: float = 8.5) -> dict | None:
+def evaluate_ticker(ticker: str, macro_signal: str = "AUTO", req_return_pct: float = 8.5) -> dict | None:
     """
     단일 종목(6자리 코드 또는 종목명)에 대해 1층 현재 적정가 + 2층 1Y/2Y/3Y 시나리오 + 이상치 태그 산출.
     scripts/valuation_engine.py의 핵심 수식 함수를 재사용한다.
@@ -274,8 +795,16 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
     if not raw:
         return None
 
+    eff_macro = (
+        bundle["auto_macro_signal"]
+        if str(macro_signal or "AUTO").upper() == "AUTO"
+        else str(macro_signal).upper()
+    )
+    ry = _get_rolling_estimate_years()
+    cache_is_stale = bool((bundle.get("consensus_cache_status") or {}).get("is_stale"))
+
     tk = _pad_ticker(raw)
-    # ETF 전용 평가 분기 (개별주 S-RIM/PER/PBR 모델 비적용, 별도 ETF 태그 부여)
+    # ETF 전용 평가 분기 (개별주 S-RIM/PER/PBR 모델 비적용, 별도 ETF 바스켓 3Y 경로 유지)
     etf_meta = KNOWN_ETFS.get(tk) or next(
         (v for v in KNOWN_ETFS.values() if v["name"].lower() == raw.lower()),
         None,
@@ -283,18 +812,18 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
     if etf_meta:
         etf_tk = etf_meta["ticker"]
         ma_rec = bundle["ma_by_ticker"].get(etf_tk) or {}
+        drv_ctx = bundle["driver_by_ticker"].get(etf_tk) or {}
+        etf_trend = _classify_ma_trend(ma_rec)
         etf_price = int(round(float(ma_rec.get("close_price") or 0)))
         if etf_price <= 0:
             etf_price = 10000
         close_dt = ma_rec.get("ma_as_of") or bundle["market_close_date"]
         price_as_of = bundle["price_as_of"] or (f"{close_dt} 장종료" if close_dt else "")
-        tier2 = _compute_tier2_projection(
+        tier2 = _compute_etf_tier2_projection(
             price=float(etf_price),
-            base_fair=float(etf_price),
-            roe=14.0,
-            consensus_eps_growth_2y=15.0,
-            upside_disabled=False,
-            macro_signal=macro_signal,
+            macro_signal=eff_macro,
+            trend_state=etf_trend,
+            driver_ctx=drv_ctx,
         )
         return {
             "ticker": etf_tk,
@@ -326,7 +855,7 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
                 "srim_price": None,
                 "per_price": None,
                 "pbr_price": None,
-                "note": "ETF 바스켓 상품 — 시장가(종가) 기준, 추세·수급으로 평가",
+                "note": "ETF 바스켓 상품 — 시장가(종가) 기준, 추세·수급·ETF 전용 3Y 경로로 평가",
             },
             "tier2_projection": tier2,
             "hard_filter": {
@@ -335,7 +864,8 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
                 "exclusion_reasons": [],
             },
             "anomaly_tags": ["ETF_ASSET"],
-            "anomaly_reasons": ["ETF 상품 — 개별주 섹터 편중 집계에서 별도 태그로 분리"],
+            "anomaly_reasons": ["ETF 상품 — 개별주 섹터 편중 집계 및 개별주 S-RIM/BPS 계산식에서 완전 분리"],
+            "manual_review_note": None,
         }
 
     cns = bundle["cns_by_ticker"].get(tk) or bundle["cns_by_name"].get(raw.lower())
@@ -359,9 +889,14 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
     # 최신 전일 종가 우선 추출 (krx_universe_index / consensus_cache 동기화 기준)
     raw_price = (uni or {}).get("current_price") or (uni or {}).get("price") or (cns or {}).get("current_price") or (cns or {}).get("price")
     current_price = int(round(float(raw_price))) if raw_price and float(raw_price) > 0 else 0
+    sec_key = classify_screener_sector(name, sector)
+    ma_rec = bundle["ma_by_ticker"].get(final_tk)
+    trend_state = _classify_ma_trend(ma_rec)
+    drv_ctx = bundle["driver_by_ticker"].get(final_tk) or {}
+    flow_score = drv_ctx.get("flow_score")
 
     if cns:
-        # 27E/28E 컨센서스 캐시 + 최신 종가 결합 -> valuation_engine.py 함수 재사용
+        # 롤링 선행(FY+1E/FY+2E) 컨센서스 캐시 + 최신 종가 결합 -> valuation_engine.py 함수 재사용
         eps = float(cns.get("forward_eps") or cns.get("eps") or 0.0)
         bps = float(cns.get("bps") or (uni or {}).get("bps") or 0.0)
         roe = float(cns.get("forward_roe") if cns.get("forward_roe") is not None else (cns.get("roe") or 8.0))
@@ -424,7 +959,15 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
             roe=roe,
             consensus_eps_growth_2y=float(cons_eps_g) if cons_eps_g is not None else None,
             upside_disabled=upside_disabled,
-            macro_signal=macro_signal,
+            macro_signal=eff_macro,
+            bps=bps,
+            screener_sector=sec_key,
+            tier1_upside_pct=tier1_upside,
+            trend_state=trend_state,
+            flow_score=flow_score,
+            valuation_source="CONSENSUS_CACHE",
+            hard_filter_excluded=bool(hf["excluded"]),
+            cache_is_stale=bool(cache_is_stale or cns.get("stale_fallback")),
         )
         data_completeness = "FULL"
         is_interpolated = False
@@ -433,13 +976,13 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
         per_p = fwd.get("forward_per_price") or calc.get("per_price")
         pbr_p = fwd.get("forward_pbr_price") or calc.get("pbr_price")
         fwd_basis = str(cns.get("forward_basis") or fwd.get("forward_basis") or "CONSENSUS")
-        fwd_year = cns.get("forward_estimate_year") or "2027E"
+        fwd_year = cns.get("forward_estimate_year") or ry["fy1"]
     else:
         # KRX 마스터 인덱스 전용 종목 -> valuation_engine.evaluate_universe_stock() 직접 재사용
         stock_in = dict(uni)
         if current_price > 0:
             stock_in["price"] = current_price
-        ev = ve.evaluate_universe_stock(stock_in, req_return_pct=req_return_pct, macro_signal=macro_signal)
+        ev = ve.evaluate_universe_stock(stock_in, req_return_pct=req_return_pct, macro_signal=eff_macro)
         current_price = int(ev["price"])
         eps = ev.get("eps")
         bps = ev.get("bps")
@@ -463,20 +1006,23 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
                 "market_cap_eok": market_cap_eok,
             }
         )
-        raw_proj = ev.get("rerating_projection") or {}
-        tier2 = {
-            "upside_disabled": bool(raw_proj.get("upside_disabled")),
-            "macro_signal": str(macro_signal or "ALLOW").upper(),
-        }
-        for yr_k in ("1Y", "2Y", "3Y"):
-            yr_d = raw_proj.get(yr_k) or {}
-            exp_v = yr_d.get("explosive")
-            tier2[yr_k] = {
-                "conservative": yr_d.get("conservative"),
-                "base": yr_d.get("base"),
-                "explosive": exp_v,
-                "explosive_upside_pct": round(((exp_v / current_price) - 1.0) * 100.0, 1) if (exp_v and current_price > 0) else None,
-            }
+        upside_disabled = bool(hf["excluded"])
+        tier2 = _compute_tier2_projection(
+            price=float(current_price),
+            base_fair=float(tier1_fair),
+            roe=roe,
+            consensus_eps_growth_2y=None,
+            upside_disabled=upside_disabled,
+            macro_signal=eff_macro,
+            bps=float(bps) if bps is not None else None,
+            screener_sector=sec_key,
+            tier1_upside_pct=tier1_upside,
+            trend_state=trend_state,
+            flow_score=flow_score,
+            valuation_source=valuation_source,
+            hard_filter_excluded=bool(hf["excluded"]),
+            cache_is_stale=False,
+        )
         fwd_basis = "FALLBACK"
         fwd_year = None
         rev_trend = "FLAT"
@@ -503,7 +1049,7 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
             else None
         )
         cns_updated_at = (cns or {}).get("updated_at") or (bundle.get("cns_doc") or {}).get("updated_at") or ""
-        cns_stale = bool((cns or {}).get("stale_fallback"))
+        cns_stale = bool((cns or {}).get("stale_fallback") or cache_is_stale)
         needs_source_check = bool(
             valuation_source != "CONSENSUS_CACHE" or not cns_updated_at or cns_stale
         )
@@ -513,6 +1059,8 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
             if (bps and float(bps) > 0)
             else "BPS 미확보"
         )
+        t2_detail = tier2.get("explosive_3y_detail") or {}
+        t2_adj = t2_detail.get("adjustments") or {}
         manual_review_note = {
             "rule_id": "PROP-EXTREME-GAP-CAP",
             "mode": "PROPOSAL_ONLY",
@@ -525,10 +1073,12 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
             "source_check_note": (
                 "컨센서스 캐시 최신 기준 확인 필요 (stale 또는 비컨센서스 소스)"
                 if needs_source_check
-                else f"컨센서스 캐시 기준일({cns_updated_at}) 정상 — 추정치(27E/28E) 최신성 수동 대조 권장"
+                else f"컨센서스 캐시 기준일({cns_updated_at}) 정상 — 롤링 선행 추정치({ry['fy1']}/{ry['fy2']}) 최신성 수동 대조 권장"
             ),
             "bps_anchor_proposal": (
-                f"{bps_txt} · ROE {round(roe, 1)}% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (계산식 미변경)"
+                f"{bps_txt} · ROE {round(roe, 1)}% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 {t2_adj.get('bps_floor_anchor'):,}원 반영)"
+                if t2_adj.get("bps_floor_anchor")
+                else f"{bps_txt} · ROE {round(roe, 1)}% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (계산식 미변경)"
             ),
         }
 
@@ -575,7 +1125,7 @@ def evaluate_ticker(ticker: str, macro_signal: str = "ALLOW", req_return_pct: fl
     }
 
 
-def evaluate_portfolio(tickers: list[str], macro_signal: str = "ALLOW") -> list[dict]:
+def evaluate_portfolio(tickers: list[str], macro_signal: str = "AUTO") -> list[dict]:
     """보유·관심 종목 리스트 일괄 진단."""
     results = []
     for tk in tickers:
@@ -585,7 +1135,7 @@ def evaluate_portfolio(tickers: list[str], macro_signal: str = "ALLOW") -> list[
     return results
 
 
-def evaluate_sector_undervalued_top10(macro_signal: str = "ALLOW", limit: int = 10) -> dict:
+def evaluate_sector_undervalued_top10(macro_signal: str = "AUTO", limit: int = 10) -> dict:
     """2,711종목 전수 평가 기반 섹터별 저평가 TOP10 산출."""
     bundle = _load_data_bundle()
     buckets: dict[str, list[dict]] = {k: [] for k, _ in SECTOR_GROUPS}
@@ -661,20 +1211,29 @@ def evaluate_sector_undervalued_top10(macro_signal: str = "ALLOW", limit: int = 
 
 def run_agent_report(
     tickers: list[str] | None = None,
-    macro_signal: str = "ALLOW",
+    macro_signal: str = "AUTO",
     output_path: str = DEFAULT_REPORT_PATH,
 ) -> dict:
     bundle = _load_data_bundle(force_reload=True)
+    eff_macro = (
+        bundle["auto_macro_signal"]
+        if str(macro_signal or "AUTO").upper() == "AUTO"
+        else str(macro_signal).upper()
+    )
     target_tickers = list(tickers) if tickers else list(DEFAULT_PORTFOLIO_TICKERS)
-    portfolio_results = evaluate_portfolio(target_tickers, macro_signal=macro_signal)
-    sector_top10 = evaluate_sector_undervalued_top10(macro_signal=macro_signal, limit=10)
+    portfolio_results = evaluate_portfolio(target_tickers, macro_signal=eff_macro)
+    sector_top10 = evaluate_sector_undervalued_top10(macro_signal=eff_macro, limit=10)
+    ry = _get_rolling_estimate_years()
 
     report = {
-        "schema_version": "track-radar-valuation-agent/1.0",
+        "schema_version": "track-radar-valuation-agent/1.1",
         "generated_at": _now_kst_str(),
         "market_close_date": bundle["market_close_date"],
         "price_as_of": bundle["price_as_of"],
-        "macro_signal": str(macro_signal or "ALLOW").upper(),
+        "macro_signal": eff_macro,
+        "macro_liquidity_score": bundle.get("auto_liquidity_score"),
+        "rolling_estimate_years": ry["estimate_keys"],
+        "consensus_cache_status": bundle.get("consensus_cache_status"),
         "universe_count": len(bundle["uni_stocks"]),
         "consensus_count": len(bundle["cns_by_ticker"]),
         "portfolio_targets": target_tickers,
@@ -692,21 +1251,29 @@ def run_agent_report(
 
 if __name__ == "__main__":
     cli_tickers = sys.argv[1:] if len(sys.argv) > 1 else None
-    rep = run_agent_report(tickers=cli_tickers, macro_signal="ALLOW", output_path=DEFAULT_REPORT_PATH)
+    rep = run_agent_report(tickers=cli_tickers, macro_signal="AUTO", output_path=DEFAULT_REPORT_PATH)
     summary = {
         "generated_at": rep["generated_at"],
         "market_close_date": rep["market_close_date"],
         "price_as_of": rep["price_as_of"],
+        "macro_signal": rep["macro_signal"],
+        "consensus_cache_status": (rep.get("consensus_cache_status") or {}).get("status"),
         "universe_count": rep["universe_count"],
         "output_path": DEFAULT_REPORT_PATH,
         "portfolio": [
             {
                 "ticker": p["ticker"],
                 "name": p["name"],
+                "asset_type": p.get("asset_type"),
                 "current_price": p["current_price"],
                 "tier1_fair": p["tier1_current"]["fair_value"],
                 "tier1_upside_pct": p["tier1_current"]["upside_pct"],
                 "tier2_3y_explosive": (p["tier2_projection"].get("3Y") or {}).get("explosive"),
+                "tier2_3y_range": ((p["tier2_projection"].get("explosive_3y_detail") or {}).get("range")),
+                "tier2_3y_confidence": (
+                    f"{(p['tier2_projection'].get('explosive_3y_detail') or {}).get('confidence_grade')}"
+                    f"({(p['tier2_projection'].get('explosive_3y_detail') or {}).get('confidence_score')})"
+                ),
                 "anomaly_tags": p["anomaly_tags"],
             }
             for p in rep["portfolio_diagnostics"]

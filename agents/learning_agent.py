@@ -200,6 +200,8 @@ def _extract_current_ledger_records(briefing: dict, valuation: dict, flow: dict)
                 "tier1_fair_value": int(act.get("tier1_fair_value") or 0),
                 "tier1_upside_pct": float(act.get("tier1_upside_pct") or 0.0),
                 "tier2_3y_explosive": act.get("tier2_3y_explosive"),
+                "tier2_3y_range": act.get("tier2_3y_range"),
+                "tier2_3y_confidence_grade": act.get("tier2_3y_confidence_grade"),
                 "macro_signal": macro_sig,
                 "macro_label": macro_lbl,
                 "action_code": act.get("action_code") or "WATCH",

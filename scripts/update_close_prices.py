@@ -24,6 +24,104 @@ UNIVERSE_INDEX_PATH = os.path.join(DATA_DIR, "krx_universe_index.json")
 CONSENSUS_CACHE_PATH = os.path.join(DATA_DIR, "consensus_cache.json")
 MA_SNAPSHOTS_PATH = os.path.join(DATA_DIR, "ma_snapshots.json")
 DEFAULT_MA_TICKERS = ["353200", "003670", "487240", "207940", "005930"]
+CONSENSUS_CACHE_TTL_DAYS = 7
+
+
+def _get_rolling_estimate_years(ref_dt=None) -> dict:
+    dt = ref_dt if isinstance(ref_dt, datetime) else datetime.now(KST)
+    y = int(dt.year)
+    return {
+        "base_year": y,
+        "estimate_keys": [f"{y}E", f"{y + 1}E", f"{y + 2}E"],
+        "fy0": f"{y}E",
+        "fy1": f"{y + 1}E",
+        "fy2": f"{y + 2}E",
+    }
+
+
+def _parse_kst_ts(raw: str) -> datetime | None:
+    s = str(raw or "").strip()
+    if not s:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M KST", "%Y-%m-%d %H:%M:%S KST", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(s, fmt).replace(tzinfo=KST)
+        except Exception:
+            continue
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", s)
+    if m:
+        try:
+            return datetime.strptime(m.group(1), "%Y-%m-%d").replace(tzinfo=KST)
+        except Exception:
+            return None
+    return None
+
+
+def _evaluate_consensus_cache_freshness(cns_doc: dict, ttl_days: int = CONSENSUS_CACHE_TTL_DAYS) -> dict:
+    now_dt = datetime.now(KST)
+    ry = _get_rolling_estimate_years(now_dt)
+    updated_dt = _parse_kst_ts(cns_doc.get("updated_at") or "")
+    cache_base_year = cns_doc.get("base_year")
+    if cache_base_year is None and updated_dt is not None:
+        cache_base_year = int(updated_dt.year)
+    elif cache_base_year is not None:
+        try:
+            cache_base_year = int(cache_base_year)
+        except Exception:
+            cache_base_year = updated_dt.year if updated_dt else None
+
+    age_days = round((now_dt - updated_dt).total_seconds() / 86400.0, 2) if updated_dt else None
+    expires_at = (
+        (updated_dt + timedelta(days=ttl_days)).strftime("%Y-%m-%d %H:%M KST")
+        if updated_dt
+        else (now_dt + timedelta(days=ttl_days)).strftime("%Y-%m-%d %H:%M KST")
+    )
+
+    if cache_base_year is not None and cache_base_year < ry["base_year"]:
+        return {
+            "status": "STALE_YEAR_ROLLOVER",
+            "is_stale": True,
+            "needs_refresh": True,
+            "stale_reason": f"기준연도 롤오버({cache_base_year} → {ry['base_year']} KST) — 연간 컨센서스 재수집 필요",
+            "base_year": ry["base_year"],
+            "cache_base_year": cache_base_year,
+            "rolling_estimate_years": ry["estimate_keys"],
+            "preferred_forward_year": ry["fy1"],
+            "ttl_days": ttl_days,
+            "age_days": age_days,
+            "expires_at": expires_at,
+        }
+    if age_days is None or age_days > float(ttl_days):
+        return {
+            "status": "STALE_TTL_EXCEEDED",
+            "is_stale": True,
+            "needs_refresh": True,
+            "stale_reason": (
+                f"컨센서스 캐시 TTL 초과({age_days:.1f}일 > {ttl_days}일) — 직전 스냅샷 보존"
+                if age_days is not None
+                else "컨센서스 캐시 갱신시각 누락"
+            ),
+            "base_year": ry["base_year"],
+            "cache_base_year": cache_base_year,
+            "rolling_estimate_years": ry["estimate_keys"],
+            "preferred_forward_year": ry["fy1"],
+            "ttl_days": ttl_days,
+            "age_days": age_days,
+            "expires_at": expires_at,
+        }
+    return {
+        "status": "FRESH",
+        "is_stale": False,
+        "needs_refresh": False,
+        "stale_reason": "",
+        "base_year": ry["base_year"],
+        "cache_base_year": cache_base_year,
+        "rolling_estimate_years": ry["estimate_keys"],
+        "preferred_forward_year": ry["fy1"],
+        "ttl_days": ttl_days,
+        "age_days": age_days,
+        "expires_at": expires_at,
+    }
 
 HEADERS = {
     "User-Agent": (
@@ -449,6 +547,22 @@ def update_close_prices(
                     rec["price_as_of"] = rec.get("price_as_of") or price_as_of
                     rec["market_close_date"] = rec.get("market_close_date") or market_close_date
 
+            freshness = _evaluate_consensus_cache_freshness(cns_doc, ttl_days=CONSENSUS_CACHE_TTL_DAYS)
+            cns_doc["base_year"] = freshness["cache_base_year"] or freshness["base_year"]
+            cns_doc["rolling_estimate_years"] = freshness["rolling_estimate_years"]
+            cns_doc["preferred_forward_year"] = freshness["preferred_forward_year"]
+            cns_doc["cache_ttl_days"] = CONSENSUS_CACHE_TTL_DAYS
+            cns_doc["expires_at"] = freshness["expires_at"]
+            cns_doc["cache_freshness"] = {
+                "status": freshness["status"],
+                "is_stale": freshness["is_stale"],
+                "needs_refresh": freshness["needs_refresh"],
+                "age_days": freshness["age_days"],
+                "checked_at": now_kst,
+            }
+            if freshness["is_stale"]:
+                cns_doc["stale_fallback"] = True
+                cns_doc["stale_reason"] = freshness["stale_reason"]
             cns_doc["price_as_of"] = price_as_of
             cns_doc["market_close_date"] = market_close_date
             cns_doc["close_price_sync"] = {

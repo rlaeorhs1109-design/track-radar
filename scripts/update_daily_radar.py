@@ -44,43 +44,184 @@ import valuation_engine as ve
 HTTP_TIMEOUT = int(os.environ.get("RADAR_HTTP_TIMEOUT", "10"))
 UNCONFIRMED_MSG = "공시/컨센서스 미확인 (선행 EPS·목표 PER 입력 권장)"
 
-# 주요/조회 대상 컨센서스 캐시 기본 시드 (외부 조회 실패 시 기존 캐시 또는 시드 폴백 유지)
-CONSENSUS_CACHE_SEED_TICKERS = {
-    "347700": {
-        "ticker": "347700",
-        "name": "스피어",
-        "sector": "우주항공·특수합금",
-        "price": 27000,
-        "eps": 1650,
-        "bps": 8200,
-        "per": 16.4,
-        "roe": 20.1,
-        "target_per": 20.0,
-        "estimates": {
-            "2026E": {"eps": 211, "bps": 7200, "per": 128.0, "roe": 2.9},
-            "2027E": {"eps": 1650, "bps": 8200, "per": 16.4, "roe": 20.1},
-            "2028E": {"eps": 2150, "bps": 9800, "per": 12.6, "roe": 21.9},
-        },
-        "forward_estimate_year": "2027E",
-        "forward_eps": 1650,
-        "forward_per": 16.4,
-        "forward_roe": 20.1,
-        "forward_basis": "CONSENSUS",
-        "revision_trend": "UP",
-        "valuation_source": "NAVER_CONSENSUS",
+CONSENSUS_CACHE_TTL_DAYS = 7
+
+
+def get_rolling_estimate_years(ref_dt=None):
+    """
+    KST 기준일 기반 롤링 추정 연도 계산.
+    - base_year = 현재 KST 연도(Y)
+    - raw_years = (Y, Y+1, Y+2)
+    - estimate_keys = (f"{Y}E", f"{Y+1}E", f"{Y+2}E")
+    - preferred_order = (f"{Y+1}E", f"{Y+2}E", f"{Y}E")  # FY+1E 우선, 없으면 FY+2E, 마지막 FY0E 폴백
+    """
+    dt = ref_dt if isinstance(ref_dt, datetime) else datetime.now(ve.KST)
+    base_year = int(dt.year)
+    y0, y1, y2 = base_year, base_year + 1, base_year + 2
+    k0, k1, k2 = f"{y0}E", f"{y1}E", f"{y2}E"
+    return {
+        "base_year": base_year,
+        "raw_years": (str(y0), str(y1), str(y2)),
+        "estimate_keys": (k0, k1, k2),
+        "fy0": k0,
+        "fy1": k1,
+        "fy2": k2,
+        "primary_keys": (k1, k2),
+        "preferred_order": (k1, k2, k0),
     }
-}
 
 
-def _pick_preferred_forward_estimate(estimates, price=None):
+def _parse_kst_timestamp(raw):
+    s = str(raw or "").strip()
+    if not s:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M KST", "%Y-%m-%d %H:%M:%S KST", "%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%d"):
+        try:
+            dt = datetime.strptime(s, fmt)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=ve.KST)
+            return dt.astimezone(ve.KST)
+        except Exception:
+            continue
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", s)
+    if m:
+        try:
+            return datetime.strptime(m.group(1), "%Y-%m-%d").replace(tzinfo=ve.KST)
+        except Exception:
+            return None
+    return None
+
+
+def check_consensus_cache_freshness(cache_doc, ttl_days=CONSENSUS_CACHE_TTL_DAYS, ref_dt=None):
     """
-    연도별 추정치(2026E/2027E/2028E)가 있을 때 26E 대신 27E 우선(없으면 28E)으로 선행값 선택.
-    27E/28E 모두 유효한 EPS가 없을 때만 26E 폴백 허용.
+    연간 재무·컨센서스 캐시(data/consensus_cache.json)의 기준연도 롤오버 및 TTL 만료 점검.
+    - 기준연도 변경 또는 TTL 초과 시 is_stale=True, needs_refresh=True 반환
     """
+    now_dt = ref_dt if isinstance(ref_dt, datetime) else datetime.now(ve.KST)
+    ry = get_rolling_estimate_years(now_dt)
+    expires_at_new = (now_dt + timedelta(days=int(ttl_days))).strftime("%Y-%m-%d %H:%M KST")
+
+    if not isinstance(cache_doc, dict) or not cache_doc.get("tickers"):
+        return {
+            "status": "MISSING",
+            "is_stale": True,
+            "needs_refresh": True,
+            "stale_reason": "기존 컨센서스 캐시 없음 — 신규 수집 필요",
+            "base_year": ry["base_year"],
+            "cache_base_year": None,
+            "rolling_estimate_years": list(ry["estimate_keys"]),
+            "ttl_days": int(ttl_days),
+            "age_days": None,
+            "expires_at": expires_at_new,
+        }
+
+    updated_dt = _parse_kst_timestamp(cache_doc.get("updated_at"))
+    cache_base_year = cache_doc.get("base_year")
+    if cache_base_year is None and updated_dt is not None:
+        cache_base_year = int(updated_dt.year)
+    elif cache_base_year is not None:
+        try:
+            cache_base_year = int(cache_base_year)
+        except Exception:
+            cache_base_year = updated_dt.year if updated_dt else None
+
+    age_days = round((now_dt - updated_dt).total_seconds() / 86400.0, 2) if updated_dt else None
+    expires_at = (
+        (updated_dt + timedelta(days=int(ttl_days))).strftime("%Y-%m-%d %H:%M KST")
+        if updated_dt
+        else expires_at_new
+    )
+
+    if cache_base_year is not None and cache_base_year < ry["base_year"]:
+        return {
+            "status": "STALE_YEAR_ROLLOVER",
+            "is_stale": True,
+            "needs_refresh": True,
+            "stale_reason": f"연도 롤오버 감지(캐시 {cache_base_year} → 현재 {ry['base_year']} KST) — 연간 컨센서스 재수집 필요",
+            "base_year": ry["base_year"],
+            "cache_base_year": cache_base_year,
+            "rolling_estimate_years": list(ry["estimate_keys"]),
+            "ttl_days": int(ttl_days),
+            "age_days": age_days,
+            "expires_at": expires_at,
+        }
+
+    if age_days is None or age_days > float(ttl_days):
+        return {
+            "status": "STALE_TTL_EXCEEDED",
+            "is_stale": True,
+            "needs_refresh": True,
+            "stale_reason": (
+                f"컨센서스 캐시 TTL 초과({age_days:.1f}일 > {ttl_days}일)"
+                if age_days is not None
+                else "컨센서스 캐시 갱신시각 누락 — 재수집 필요"
+            ),
+            "base_year": ry["base_year"],
+            "cache_base_year": cache_base_year,
+            "rolling_estimate_years": list(ry["estimate_keys"]),
+            "ttl_days": int(ttl_days),
+            "age_days": age_days,
+            "expires_at": expires_at,
+        }
+
+    return {
+        "status": "FRESH",
+        "is_stale": False,
+        "needs_refresh": False,
+        "stale_reason": "",
+        "base_year": ry["base_year"],
+        "cache_base_year": cache_base_year,
+        "rolling_estimate_years": list(ry["estimate_keys"]),
+        "ttl_days": int(ttl_days),
+        "age_days": age_days,
+        "expires_at": expires_at,
+    }
+
+
+def _build_consensus_cache_seed_tickers(ref_dt=None):
+    """주요/조회 대상 컨센서스 캐시 기본 시드 (KST 롤링 연도 키 자동 바인딩)."""
+    ry = get_rolling_estimate_years(ref_dt)
+    return {
+        "347700": {
+            "ticker": "347700",
+            "name": "스피어",
+            "sector": "우주항공·특수합금",
+            "price": 27000,
+            "eps": 1650,
+            "bps": 8200,
+            "per": 16.4,
+            "roe": 20.1,
+            "target_per": 20.0,
+            "estimates": {
+                ry["fy0"]: {"eps": 211, "bps": 7200, "per": 128.0, "roe": 2.9},
+                ry["fy1"]: {"eps": 1650, "bps": 8200, "per": 16.4, "roe": 20.1},
+                ry["fy2"]: {"eps": 2150, "bps": 9800, "per": 12.6, "roe": 21.9},
+            },
+            "forward_estimate_year": ry["fy1"],
+            "forward_eps": 1650,
+            "forward_per": 16.4,
+            "forward_roe": 20.1,
+            "forward_basis": "CONSENSUS",
+            "revision_trend": "UP",
+            "valuation_source": "NAVER_CONSENSUS",
+        }
+    }
+
+
+CONSENSUS_CACHE_SEED_TICKERS = _build_consensus_cache_seed_tickers()
+
+
+def _pick_preferred_forward_estimate(estimates, price=None, ref_dt=None):
+    """
+    KST 기준 롤링 연도별 추정치(FY0E/FY+1E/FY+2E) 중 FY0E 대신 FY+1E 우선(없으면 FY+2E)으로 선행값 선택.
+    FY+1E/FY+2E 모두 유효한 EPS가 없을 때만 FY0E 폴백 허용.
+    """
+    ry = get_rolling_estimate_years(ref_dt)
+    preferred_order = ry["preferred_order"]
     est = estimates if isinstance(estimates, dict) else {}
     chosen_year = None
     chosen_row = {}
-    for yk in ("2027E", "2028E", "2026E"):
+    for yk in preferred_order:
         row = est.get(yk)
         if isinstance(row, dict) and isinstance(row.get("eps"), (int, float)) and float(row["eps"]) > 0:
             chosen_year = yk
@@ -88,7 +229,7 @@ def _pick_preferred_forward_estimate(estimates, price=None):
             break
 
     if not chosen_year:
-        for yk in ("2027E", "2028E", "2026E"):
+        for yk in preferred_order:
             row = est.get(yk)
             if isinstance(row, dict) and any(row.get(k) is not None for k in ("eps", "bps", "per", "roe")):
                 chosen_year = yk
@@ -103,7 +244,7 @@ def _pick_preferred_forward_estimate(estimates, price=None):
 
     fwd_roe = chosen_row.get("roe") if isinstance(chosen_row.get("roe"), (int, float)) else None
     if fwd_roe is None:
-        for yk in ("2027E", "2028E", "2026E"):
+        for yk in preferred_order:
             r = (est.get(yk) or {}).get("roe")
             if isinstance(r, (int, float)):
                 fwd_roe = round(float(r), 1)
@@ -380,20 +521,21 @@ def _fetch_dart_financial_supplement(session, api_key, corp_code, ticker, simula
         return result
 
 
-def _fetch_public_consensus_table(session, ticker, simulate_offline=False):
+def _fetch_public_consensus_table(session, ticker, simulate_offline=False, ref_dt=None):
     """
-    다중 소스(1~2단계) 선행 컨센서스(2026E/2027E/2028E EPS·BPS·PER·ROE) 파싱:
+    다중 소스(1~2단계) 선행 컨센서스(KST 롤링 FY0E/FY+1E/FY+2E EPS·BPS·PER·ROE) 파싱:
     (A) 네이버 모바일 integration(cnsEps/cnsPer) 및 finance/annual(연도별 추정치·isConsensus='Y')
     (B) FnGuide 공개 스냅샷 / 네이버 금융 메인 추정실적 테이블 폴백 파싱
     """
     if simulate_offline or session is None:
         return None
+    ry = get_rolling_estimate_years(ref_dt)
     fwd_eps = None
     fwd_per = None
     fwd_roe = None
     source = None
     estimates = {}
-    target_years = ("2026", "2027", "2028")
+    target_years = ry["raw_years"]
 
     def _put_est(yr, field, val):
         if yr not in target_years or val is None or not math.isfinite(val):
@@ -425,7 +567,7 @@ def _fetch_public_consensus_table(session, ticker, simulate_offline=False):
     except Exception:
         pass
 
-    # (A-2) 네이버 finance/annual 컨센서스(2026E/2027E/2028E 및 isConsensus='Y') 컬럼 파싱
+    # (A-2) 네이버 finance/annual 컨센서스(롤링 3개 추정연도 및 isConsensus='Y') 컬럼 파싱
     try:
         r_fin = session.get(
             f"https://m.stock.naver.com/api/stock/{ticker}/finance/annual",
@@ -516,9 +658,9 @@ def _fetch_public_consensus_table(session, ticker, simulate_offline=False):
         except Exception:
             pass
 
-    # 27E 우선(없으면 28E)으로 선행 대표 EPS·PER·ROE 확정 (26E 단기 왜곡이 integration에서 들어와도 27E/28E 우선 덮어쓰기)
-    picked = _pick_preferred_forward_estimate(estimates)
-    if picked["year"] in ("2027E", "2028E"):
+    # FY+1E 우선(없으면 FY+2E)으로 선행 대표 EPS·PER·ROE 확정 (당해연도 단기 왜곡 덮어쓰기)
+    picked = _pick_preferred_forward_estimate(estimates, ref_dt=ref_dt)
+    if picked["year"] in ry["primary_keys"]:
         if picked["forward_eps"] is not None:
             fwd_eps = picked["forward_eps"]
         if picked["forward_per"] is not None:
@@ -1470,19 +1612,25 @@ def update_driver_signals(driver_map, val_payload, stock_aux, prev_signals_data,
     return payload, True
 
 
-def _synthesize_yearly_estimates(price, base_eps, base_bps, base_roe, eps_growth_2y=None, live_estimates=None, prev_estimates=None):
+def _synthesize_yearly_estimates(price, base_eps, base_bps, base_roe, eps_growth_2y=None, live_estimates=None, prev_estimates=None, ref_dt=None):
     """
-    2026E / 2027E / 2028E 연도별 EPS·BPS·PER·ROE 테이블 병합 및 보간.
+    KST 롤링 3개 추정연도(FY0E / FY+1E / FY+2E) EPS·BPS·PER·ROE 테이블 병합 및 보간.
     우선순위: 라이브 파싱(live_estimates) > 기존 캐시(prev_estimates) > 현재 실적+선행 성장률 보간.
     """
+    ry = get_rolling_estimate_years(ref_dt)
+    fy0, fy1, fy2 = ry["fy0"], ry["fy1"], ry["fy2"]
     out = {}
     live_est = live_estimates if isinstance(live_estimates, dict) else {}
     prev_est = prev_estimates if isinstance(prev_estimates, dict) else {}
     g = _clamp(float(eps_growth_2y if eps_growth_2y is not None else 12.0), -25.0, 35.0) / 100.0
-    step_mult = {"2026E": 1.0, "2027E": 1.0 + g * 0.55, "2028E": (1.0 + g * 0.55) * (1.0 + g * 0.45)}
-    bps_step = {"2026E": 1.0, "2027E": 1.0 + max(0.0, float(base_roe or 8.0)) / 100.0 * 0.55, "2028E": 1.0 + max(0.0, float(base_roe or 8.0)) / 100.0 * 1.05}
+    step_mult = {fy0: 1.0, fy1: 1.0 + g * 0.55, fy2: (1.0 + g * 0.55) * (1.0 + g * 0.45)}
+    bps_step = {
+        fy0: 1.0,
+        fy1: 1.0 + max(0.0, float(base_roe or 8.0)) / 100.0 * 0.55,
+        fy2: 1.0 + max(0.0, float(base_roe or 8.0)) / 100.0 * 1.05,
+    }
 
-    for yk in ("2026E", "2027E", "2028E"):
+    for yk in ry["estimate_keys"]:
         l_row = live_est.get(yk) if isinstance(live_est.get(yk), dict) else {}
         p_row = prev_est.get(yk) if isinstance(prev_est.get(yk), dict) else {}
 
@@ -1525,10 +1673,16 @@ def update_consensus_cache(
 ):
     """
     브라우저 CORS 크롤링 없이 data/consensus_cache.json을 Python에서 일괄 수집·갱신.
-    티커별 2026E/2027E/2028E EPS·BPS·PER·ROE 및 선행 적정주가(forward_fair_value) 기록.
-    개별 티커 실패 시 기존 캐시/내장 시드 폴백 보존.
+    티커별 KST 롤링 추정연도(FY0E/FY+1E/FY+2E) EPS·BPS·PER·ROE 및 선행 적정주가(forward_fair_value) 기록.
+    기준연도 롤오버·TTL 초과 시 갱신 재시도(최대 2회)하며, 실패 시 직전 스냅샷 보존 및 stale 표시.
     """
-    now_str = _now_kst_str()
+    now_dt = datetime.now(ve.KST)
+    now_str = now_dt.strftime("%Y-%m-%d %H:%M KST")
+    ry = get_rolling_estimate_years(now_dt)
+    fy0, fy1, fy2 = ry["fy0"], ry["fy1"], ry["fy2"]
+    primary_keys = ry["primary_keys"]
+    prev_freshness = check_consensus_cache_freshness(prev_cache, ttl_days=CONSENSUS_CACHE_TTL_DAYS, ref_dt=now_dt)
+    seed_tickers = _build_consensus_cache_seed_tickers(now_dt)
     prev_tickers = (prev_cache or {}).get("tickers") if isinstance(prev_cache, dict) else {}
     if not isinstance(prev_tickers, dict):
         prev_tickers = {}
@@ -1538,7 +1692,7 @@ def update_consensus_cache(
 
     # 수집 유니버스 합집합: 시드(스피어 포함) + 기존 캐시 + valuation_data + watchlist + driver_map
     meta_map = {}
-    for t, seed in CONSENSUS_CACHE_SEED_TICKERS.items():
+    for t, seed in seed_tickers.items():
         tk = str(t).strip().zfill(6)
         meta_map[tk] = {"ticker": tk, "name": seed.get("name", tk), "sector": seed.get("sector", "국내주식")}
     for t, prev in prev_tickers.items():
@@ -1563,12 +1717,19 @@ def update_consensus_cache(
 
     for tk, meta in meta_map.items():
         prev_entry = prev_tickers.get(tk) if isinstance(prev_tickers.get(tk), dict) else None
-        seed_entry = CONSENSUS_CACHE_SEED_TICKERS.get(tk)
+        seed_entry = seed_tickers.get(tk)
         val_stock = val_map.get(tk)
         fallback_entry = prev_entry or seed_entry
 
         try:
-            cns = _fetch_public_consensus_table(session, tk, simulate_offline=simulate_offline)
+            max_attempts = 2 if prev_freshness["needs_refresh"] else 1
+            cns = None
+            for attempt in range(max_attempts):
+                cns = _fetch_public_consensus_table(session, tk, simulate_offline=simulate_offline, ref_dt=now_dt)
+                if cns:
+                    break
+                if attempt < max_attempts - 1 and not simulate_offline:
+                    time.sleep(0.4)
             live_price = None
             live_eps = None
             live_bps = None
@@ -1646,16 +1807,17 @@ def update_consensus_cache(
                 eps_growth_2y=eps_growth_2y,
                 live_estimates=(cns or {}).get("estimates"),
                 prev_estimates=(fallback_entry or {}).get("estimates"),
+                ref_dt=now_dt,
             )
 
-            # 27E 우선(없으면 28E)으로 기본 선행값 선택 (26E 왜곡 배제)
-            picked = _pick_preferred_forward_estimate(estimates, price=price)
-            e26 = estimates.get("2026E") or {}
-            e27 = estimates.get("2027E") or {}
-            e28 = estimates.get("2028E") or {}
-            fwd_year = picked["year"] or "2027E"
+            # FY+1E 우선(없으면 FY+2E)으로 기본 선행값 선택 (당해연도 왜곡 배제)
+            picked = _pick_preferred_forward_estimate(estimates, price=price, ref_dt=now_dt)
+            e_fy0 = estimates.get(fy0) or {}
+            e_fy1 = estimates.get(fy1) or {}
+            e_fy2 = estimates.get(fy2) or {}
+            fwd_year = picked["year"] or fy1
 
-            if picked["year"] in ("2027E", "2028E") and picked["forward_eps"] is not None:
+            if picked["year"] in primary_keys and picked["forward_eps"] is not None:
                 fwd_eps = picked["forward_eps"]
                 fwd_per = picked["forward_per"] or round(price / float(fwd_eps), 2)
                 fwd_roe = picked["forward_roe"] if picked["forward_roe"] is not None else round(base_roe, 1)
@@ -1680,14 +1842,14 @@ def update_consensus_cache(
                     or round(base_roe, 1)
                 )
 
-            # 27E->28E (또는 26E->27E) 선행 EPS 성장률 산출
+            # FY+1E->FY+2E (또는 FY0E->FY+1E) 선행 EPS 성장률 산출
             derived_eps_g = eps_growth_2y
-            if e27.get("eps") and e28.get("eps") and float(e27["eps"]) > 0:
-                derived_eps_g = round(((float(e28["eps"]) / float(e27["eps"])) - 1.0) * 100.0, 1)
-            elif e26.get("eps") and e27.get("eps") and float(e26["eps"]) > 0:
-                derived_eps_g = round(_clamp(((float(e27["eps"]) / float(e26["eps"])) - 1.0) * 100.0, -35.0, 45.0), 1)
+            if e_fy1.get("eps") and e_fy2.get("eps") and float(e_fy1["eps"]) > 0:
+                derived_eps_g = round(((float(e_fy2["eps"]) / float(e_fy1["eps"])) - 1.0) * 100.0, 1)
+            elif e_fy0.get("eps") and e_fy1.get("eps") and float(e_fy0["eps"]) > 0:
+                derived_eps_g = round(_clamp(((float(e_fy1["eps"]) / float(e_fy0["eps"])) - 1.0) * 100.0, -35.0, 45.0), 1)
 
-            # 목표 PER이 26E 초고PER(예: 134.2x)에 오염되지 않도록 27E/28E 또는 시드/밸류에이션 PER 우선
+            # 목표 PER이 당해연도(FY0E) 초고PER에 오염되지 않도록 FY+1E/FY+2E 또는 시드/밸류에이션 PER 우선
             if (val_stock or {}).get("target_per"):
                 target_per = float(val_stock["target_per"])
             elif (fallback_entry or {}).get("target_per"):
@@ -1699,7 +1861,7 @@ def update_consensus_cache(
 
             # valuation_engine 단일 수식으로 forward_fair_value / forward_upside_pct 계산
             calc_eps = float(fwd_eps) if (fwd_eps is not None and float(fwd_eps) > 0) else base_eps
-            calc_bps = float(picked["forward_bps"] or e27.get("bps") or base_bps or 0)
+            calc_bps = float(picked["forward_bps"] or e_fy1.get("bps") or base_bps or 0)
             calc_roe = float(fwd_roe if fwd_roe is not None else base_roe)
             if val_stock and val_stock.get("forward_fair_value") and not (cns and cns.get("estimates")):
                 fwd_fair = int(round(float(val_stock["forward_fair_value"])))
@@ -1761,10 +1923,10 @@ def update_consensus_cache(
                 "name": meta.get("name", tk),
                 "sector": meta.get("sector", "국내주식"),
                 "price": price,
-                "eps": round(float(calc_eps), 1) if picked["year"] in ("2027E", "2028E") else (round(float(base_eps), 1) if base_eps else round(float(calc_eps), 1)),
-                "bps": round(float(calc_bps), 1) if picked["year"] in ("2027E", "2028E") and calc_bps > 0 else (round(float(base_bps), 1) if base_bps else round(float(calc_bps), 1)),
-                "per": round(float(fwd_per), 2) if (picked["year"] in ("2027E", "2028E") and fwd_per) else round(float(live_per or (val_stock or {}).get("per") or (price / calc_eps if calc_eps > 0 else target_per)), 2),
-                "roe": round(float(calc_roe), 1) if picked["year"] in ("2027E", "2028E") else round(float(base_roe), 1),
+                "eps": round(float(calc_eps), 1) if picked["year"] in primary_keys else (round(float(base_eps), 1) if base_eps else round(float(calc_eps), 1)),
+                "bps": round(float(calc_bps), 1) if picked["year"] in primary_keys and calc_bps > 0 else (round(float(base_bps), 1) if base_bps else round(float(calc_bps), 1)),
+                "per": round(float(fwd_per), 2) if (picked["year"] in primary_keys and fwd_per) else round(float(live_per or (val_stock or {}).get("per") or (price / calc_eps if calc_eps > 0 else target_per)), 2),
+                "roe": round(float(calc_roe), 1) if picked["year"] in primary_keys else round(float(base_roe), 1),
                 "target_per": round(float(target_per), 1),
                 "estimates": estimates,
                 "forward_estimate_year": fwd_year,
@@ -1790,12 +1952,31 @@ def update_consensus_cache(
                 preserved_hits += 1
 
     cache_live = live_hits > 0
+    expires_at_str = (now_dt + timedelta(days=CONSENSUS_CACHE_TTL_DAYS)).strftime("%Y-%m-%d %H:%M KST")
+    stale_reason = ""
+    if not cache_live:
+        stale_reason = (
+            prev_freshness["stale_reason"]
+            if prev_freshness["is_stale"]
+            else "외부 컨센서스 수집 실패 — 직전 캐시/내장 시드 보존"
+        )
     payload = {
-        "schema_version": "track-radar-consensus-cache/1.0",
+        "schema_version": "track-radar-consensus-cache/1.1",
         "updated_at": now_str if cache_live else (prev_cache or {}).get("updated_at", now_str),
+        "base_year": ry["base_year"] if cache_live else (prev_cache or {}).get("base_year", ry["base_year"]),
+        "rolling_estimate_years": list(ry["estimate_keys"]),
+        "preferred_forward_year": fy1,
+        "cache_ttl_days": CONSENSUS_CACHE_TTL_DAYS,
+        "expires_at": expires_at_str if cache_live else prev_freshness["expires_at"],
+        "cache_freshness": {
+            "status": "FRESH" if cache_live else prev_freshness["status"],
+            "needs_refresh": not cache_live,
+            "checked_at": now_str,
+            "retry_attempted": bool(prev_freshness["needs_refresh"]),
+        },
         "source": "track-radar/update_daily_radar.py",
         "stale_fallback": not cache_live,
-        "stale_reason": "" if cache_live else "외부 컨센서스 수집 실패 — 기존 캐시/내장 시드 유지",
+        "stale_reason": stale_reason,
         "stats": {
             "total_tickers": len(tickers_out),
             "live_updated": live_hits,
@@ -2218,7 +2399,7 @@ def build_krx_universe_index(
                 if kr["ticker"] not in seen_mkt_tickers:
                     live_scraped += 1
 
-    # 3) valuation_data.json 및 consensus_cache.json 정밀 재무·27E/28E 추정치로 최우선 병합
+    # 3) valuation_data.json 및 consensus_cache.json 정밀 재무·롤링 선행(FY+1E/FY+2E) 추정치로 최우선 병합
     for st in ((val_payload or {}).get("valuation") or {}).get("stocks", []) or []:
         if isinstance(st, dict) and st.get("ticker"):
             _upsert(st, is_raw_observed=True)
@@ -2375,7 +2556,7 @@ def enrich_target_tickers_into_cache(
     simulate_offline=False,
 ):
     """
-    workflow_dispatch의 target_ticker 수동 실행 시 해당 종목의 27E/28E 컨센서스 + DART 재무를 즉시 파싱해
+    workflow_dispatch의 target_ticker 수동 실행 시 해당 종목의 롤링 선행(FY+1E/FY+2E) 컨센서스 + DART 재무를 즉시 파싱해
     data/consensus_cache.json에 누적 저장.
     """
     raw_list = [t.strip().zfill(6) for t in re.split(r"[,\s]+", str(target_tickers or "")) if t.strip()]
@@ -2455,6 +2636,8 @@ def enrich_target_tickers_into_cache(
                 or 12.0
             )
 
+            now_dt = datetime.now(ve.KST)
+            ry = get_rolling_estimate_years(now_dt)
             estimates = _synthesize_yearly_estimates(
                 price=price,
                 base_eps=base_eps,
@@ -2463,17 +2646,18 @@ def enrich_target_tickers_into_cache(
                 eps_growth_2y=prev_e.get("consensus_eps_growth_2y"),
                 live_estimates=(cns or {}).get("estimates"),
                 prev_estimates=prev_e.get("estimates"),
+                ref_dt=now_dt,
             )
-            picked = _pick_preferred_forward_estimate(estimates, price=price)
-            e27 = estimates.get("2027E") or {}
-            e28 = estimates.get("2028E") or {}
+            picked = _pick_preferred_forward_estimate(estimates, price=price, ref_dt=now_dt)
+            e_fy1 = estimates.get(ry["fy1"]) or {}
+            e_fy2 = estimates.get(ry["fy2"]) or {}
             fwd_eps = picked["forward_eps"] or (cns or {}).get("forward_eps") or (base_eps if base_eps > 0 else None)
             fwd_per = picked["forward_per"] or (cns or {}).get("forward_per") or (round(price / float(fwd_eps), 2) if (fwd_eps and float(fwd_eps) > 0) else 15.0)
             fwd_roe = picked["forward_roe"] if picked["forward_roe"] is not None else ((cns or {}).get("forward_roe") or base_roe)
             target_per = float(prev_e.get("target_per") or (fwd_per if (fwd_per and 3.0 <= float(fwd_per) <= 35.0) else 15.0))
             derived_g = (
-                round(((float(e28["eps"]) / float(e27["eps"])) - 1.0) * 100.0, 1)
-                if (e27.get("eps") and e28.get("eps") and float(e27["eps"]) > 0)
+                round(((float(e_fy2["eps"]) / float(e_fy1["eps"])) - 1.0) * 100.0, 1)
+                if (e_fy1.get("eps") and e_fy2.get("eps") and float(e_fy1["eps"]) > 0)
                 else prev_e.get("consensus_eps_growth_2y")
             )
             rev_hint = prev_e.get("revision_trend") or ("UP" if (derived_g is not None and float(derived_g) >= 20.0) else "FLAT")
@@ -2527,7 +2711,7 @@ def enrich_target_tickers_into_cache(
                 "roe": round(calc_roe, 1),
                 "target_per": round(target_per, 1),
                 "estimates": estimates,
-                "forward_estimate_year": picked["year"] or "2027E",
+                "forward_estimate_year": picked["year"] or ry["fy1"],
                 "forward_eps": round(float(fwd_eps), 1) if fwd_eps is not None else None,
                 "forward_per": round(float(fwd_per), 2) if fwd_per is not None else None,
                 "forward_roe": round(float(fwd_roe), 1) if fwd_roe is not None else None,
@@ -2543,12 +2727,18 @@ def enrich_target_tickers_into_cache(
                 "updated_at": now_str,
             }
             enriched_count += 1
-            print(f"✅ target_ticker({tk}/{name}) 27E/28E 컨센서스·DART 누적 저장 완료")
+            print(f"✅ target_ticker({tk}/{name}) {ry['fy1']}/{ry['fy2']} 컨센서스·DART 누적 저장 완료")
         except Exception as exc:
             print(f"[경고] target_ticker({tk}) 개별 파싱 실패: {exc}")
 
+    ry_top = get_rolling_estimate_years()
     cache["tickers"] = tickers_map
     cache["updated_at"] = now_str
+    cache["base_year"] = ry_top["base_year"]
+    cache["rolling_estimate_years"] = list(ry_top["estimate_keys"])
+    cache["preferred_forward_year"] = ry_top["fy1"]
+    cache["cache_ttl_days"] = CONSENSUS_CACHE_TTL_DAYS
+    cache["expires_at"] = (datetime.now(ve.KST) + timedelta(days=CONSENSUS_CACHE_TTL_DAYS)).strftime("%Y-%m-%d %H:%M KST")
     cache["stats"] = {
         **(cache.get("stats") or {}),
         "total_tickers": len(tickers_map),
@@ -2582,9 +2772,10 @@ def main():
 
     session = ve.requests.Session()
 
-    # 수동 target_ticker 지정 시 해당 종목만 초고속으로 27E/28E 컨센서스·DART 수집 후 누적 저장
+    # 수동 target_ticker 지정 시 해당 종목만 초고속으로 롤링 선행(FY+1E/FY+2E) 컨센서스·DART 수집 후 누적 저장
     if str(args.target_ticker or "").strip():
-        print(f"▶ [ON-DEMAND] target_ticker={args.target_ticker} 27E/28E 컨센서스·DART 즉시 수집")
+        ry_cli = get_rolling_estimate_years()
+        print(f"▶ [ON-DEMAND] target_ticker={args.target_ticker} {ry_cli['fy1']}/{ry_cli['fy2']} 컨센서스·DART 즉시 수집")
         cns_payload, enriched_cnt = enrich_target_tickers_into_cache(
             session=session,
             target_tickers=args.target_ticker,

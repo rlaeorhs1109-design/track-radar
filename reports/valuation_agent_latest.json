@@ -1,9 +1,32 @@
 {
-  "schema_version": "track-radar-valuation-agent/1.0",
-  "generated_at": "2026-12-25 10:06 KST",
+  "schema_version": "track-radar-valuation-agent/1.1",
+  "generated_at": "2026-12-25 10:24 KST",
   "market_close_date": "2026-12-24",
   "price_as_of": "2026-12-24 장종료 (2026-12-25 09:46 KST)",
-  "macro_signal": "ALLOW",
+  "macro_signal": "REDUCE",
+  "macro_liquidity_score": 56.5,
+  "rolling_estimate_years": [
+    "2026E",
+    "2027E",
+    "2028E"
+  ],
+  "consensus_cache_status": {
+    "status": "FRESH",
+    "is_stale": false,
+    "needs_refresh": false,
+    "stale_reason": "",
+    "base_year": 2026,
+    "cache_base_year": 2026,
+    "rolling_estimate_years": [
+      "2026E",
+      "2027E",
+      "2028E"
+    ],
+    "preferred_forward_year": "2027E",
+    "ttl_days": 7,
+    "age_days": 0.43,
+    "expires_at": "2027-01-01 00:11 KST"
+  },
   "universe_count": 2711,
   "consensus_count": 27,
   "portfolio_targets": [
@@ -47,24 +70,54 @@
       },
       "tier2_projection": {
         "upside_disabled": false,
-        "macro_signal": "ALLOW",
+        "macro_signal": "REDUCE",
+        "model_path": "EQUITY_CALIBRATED",
         "1Y": {
-          "conservative": 56910,
-          "base": 66010,
-          "explosive": 102270,
-          "explosive_upside_pct": 29.3
+          "conservative": 56700,
+          "base": 65470,
+          "explosive": 91850,
+          "explosive_upside_pct": 16.1
         },
         "2Y": {
-          "conservative": 57140,
-          "base": 73740,
-          "explosive": 130710,
-          "explosive_upside_pct": 65.2
+          "conservative": 56730,
+          "base": 72540,
+          "explosive": 114610,
+          "explosive_upside_pct": 44.9
         },
         "3Y": {
-          "conservative": 57310,
-          "base": 82300,
-          "explosive": 165490,
-          "explosive_upside_pct": 109.2
+          "conservative": 56700,
+          "base": 80300,
+          "explosive": 139580,
+          "explosive_upside_pct": 76.5
+        },
+        "explosive_3y_detail": {
+          "formula_version": "equity-3y-calibrated/2.0",
+          "model_path": "EQUITY_CALIBRATED",
+          "raw_explosive": 151710,
+          "calibrated_explosive": 139580,
+          "calibrated_upside_pct": 76.5,
+          "range": {
+            "low": 115850,
+            "base": 139580,
+            "high": 160940
+          },
+          "confidence_score": 63,
+          "confidence_grade": "MEDIUM",
+          "adjustments": {
+            "macro_signal": "REDUCE",
+            "macro_factor": 0.9,
+            "trend_state": "REVERSE_ALIGNED",
+            "trend_adj": -0.04,
+            "flow_score": 38,
+            "flow_adj": -0.04,
+            "trend_flow_factor": 0.92,
+            "bps_floor_anchor": 25190,
+            "sector_pbr_floor": 1.15,
+            "extreme_gap_calibrated": false,
+            "extreme_gap_dampener": 1.0,
+            "band_pct": 17.0
+          },
+          "summary_note": "매크로 REDUCE(0.90x) · 추세·수급(REVERSE_ALIGNED, 0.92x) · BPS 하한 앵커 25,190원(PBR 1.15x)"
         }
       },
       "hard_filter": {
@@ -109,24 +162,54 @@
       },
       "tier2_projection": {
         "upside_disabled": false,
-        "macro_signal": "ALLOW",
+        "macro_signal": "REDUCE",
+        "model_path": "EQUITY_CALIBRATED",
         "1Y": {
-          "conservative": 100110,
-          "base": 113170,
-          "explosive": 211080,
-          "explosive_upside_pct": 25.2
+          "conservative": 67660,
+          "base": 76540,
+          "explosive": 101640,
+          "explosive_upside_pct": -39.7
         },
         "2Y": {
-          "conservative": 98220,
-          "base": 120380,
-          "explosive": 261230,
-          "explosive_upside_pct": 54.9
+          "conservative": 66240,
+          "base": 82010,
+          "explosive": 120210,
+          "explosive_upside_pct": -28.7
         },
         "3Y": {
-          "conservative": 96250,
-          "base": 127930,
-          "explosive": 320260,
-          "explosive_upside_pct": 90.0
+          "conservative": 64760,
+          "base": 86900,
+          "explosive": 141490,
+          "explosive_upside_pct": -16.1
+        },
+        "explosive_3y_detail": {
+          "formula_version": "equity-3y-calibrated/2.0",
+          "model_path": "EQUITY_CALIBRATED",
+          "raw_explosive": 202360,
+          "calibrated_explosive": 141490,
+          "calibrated_upside_pct": -16.1,
+          "range": {
+            "low": 106120,
+            "base": 141490,
+            "high": 173330
+          },
+          "confidence_score": 41,
+          "confidence_grade": "LOW",
+          "adjustments": {
+            "macro_signal": "REDUCE",
+            "macro_factor": 0.9,
+            "trend_state": "REVERSE_ALIGNED",
+            "trend_adj": -0.04,
+            "flow_score": 10,
+            "flow_adj": -0.04,
+            "trend_flow_factor": 0.92,
+            "bps_floor_anchor": 47300,
+            "sector_pbr_floor": 1.05,
+            "extreme_gap_calibrated": true,
+            "extreme_gap_dampener": 0.76,
+            "band_pct": 25.0
+          },
+          "summary_note": "매크로 REDUCE(0.90x) · 추세·수급(REVERSE_ALIGNED, 0.92x) · BPS 하한 앵커 47,300원(PBR 1.05x) · EXTREME_GAP 감쇄(0.76x)"
         }
       },
       "hard_filter": {
@@ -140,19 +223,19 @@
       ],
       "anomaly_reasons": [
         "1층 괴리율 극단치(-84.2%) — 펀더멘털·컨센서스 재점검 필요",
-        "1층 적정가 대비 2층 3Y 폭발 배수 과대(12.1x) — 턴어라운드 전제 검증 필요"
+        "1층 적정가 대비 2층 3Y 폭발 배수 과대(5.3x) — 턴어라운드 전제 검증 필요"
       ],
       "manual_review_note": {
         "rule_id": "PROP-EXTREME-GAP-CAP",
         "mode": "PROPOSAL_ONLY",
         "auto_cap_applied": false,
         "tier1_upside_pct": -84.2,
-        "tier2_3y_to_tier1_multiple": 12.06,
+        "tier2_3y_to_tier1_multiple": 5.33,
         "valuation_source": "CONSENSUS_CACHE",
         "consensus_updated_at": "2026-12-25 00:11 KST",
         "needs_source_check": false,
-        "source_check_note": "컨센서스 캐시 기준일(2026-12-25 00:11 KST) 정상 — 추정치(27E/28E) 최신성 수동 대조 권장",
-        "bps_anchor_proposal": "현재가 168,600원 대비 BPS 45,048원(PBR 3.74x) · ROE 1.1% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (계산식 미변경)"
+        "source_check_note": "컨센서스 캐시 기준일(2026-12-25 00:11 KST) 정상 — 롤링 선행 추정치(2027E/2028E) 최신성 수동 대조 권장",
+        "bps_anchor_proposal": "현재가 168,600원 대비 BPS 45,048원(PBR 3.74x) · ROE 1.1% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 47,300원 반영)"
       }
     },
     {
@@ -185,28 +268,56 @@
         "srim_price": null,
         "per_price": null,
         "pbr_price": null,
-        "note": "ETF 바스켓 상품 — 시장가(종가) 기준, 추세·수급으로 평가"
+        "note": "ETF 바스켓 상품 — 시장가(종가) 기준, 추세·수급·ETF 전용 3Y 경로로 평가"
       },
       "tier2_projection": {
         "upside_disabled": false,
-        "macro_signal": "ALLOW",
+        "macro_signal": "REDUCE",
+        "model_path": "ETF_THEME_BASKET",
         "1Y": {
-          "conservative": 26160,
-          "base": 30630,
-          "explosive": 36500,
-          "explosive_upside_pct": 31.5
+          "conservative": 29360,
+          "base": 31110,
+          "explosive": 32980,
+          "explosive_upside_pct": 18.8
         },
         "2Y": {
-          "conservative": 26500,
-          "base": 34820,
-          "explosive": 47450,
-          "explosive_upside_pct": 71.0
+          "conservative": 31060,
+          "base": 34870,
+          "explosive": 38570,
+          "explosive_upside_pct": 39.0
         },
         "3Y": {
-          "conservative": 26800,
-          "base": 39560,
-          "explosive": 61100,
-          "explosive_upside_pct": 120.2
+          "conservative": 32860,
+          "base": 39090,
+          "explosive": 45480,
+          "explosive_upside_pct": 63.9
+        },
+        "explosive_3y_detail": {
+          "formula_version": "etf-basket-3y/2.0",
+          "model_path": "ETF_THEME_BASKET",
+          "raw_explosive": 45480,
+          "calibrated_explosive": 45480,
+          "calibrated_upside_pct": 63.9,
+          "range": {
+            "low": 39110,
+            "base": 45480,
+            "high": 50890
+          },
+          "confidence_score": 81,
+          "confidence_grade": "HIGH",
+          "adjustments": {
+            "macro_signal": "REDUCE",
+            "macro_factor": 0.9,
+            "trend_state": "ALIGNED_UP_EARLY",
+            "flow_score": 83,
+            "trend_flow_factor": 1.06,
+            "driver_name": "AI 데이터센터 전력망 · 변압기",
+            "driver_strength": 69.0,
+            "bps_floor_anchor": null,
+            "extreme_gap_calibrated": false,
+            "band_pct": 14.0
+          },
+          "summary_note": "ETF 테마 바스켓 경로(AI 데이터센터 전력망 · 변압기 강도 69 · ALIGNED_UP_EARLY · 매크로 REDUCE) — 개별주 S-RIM/BPS 비혼합"
         }
       },
       "hard_filter": {
@@ -218,8 +329,9 @@
         "ETF_ASSET"
       ],
       "anomaly_reasons": [
-        "ETF 상품 — 개별주 섹터 편중 집계에서 별도 태그로 분리"
-      ]
+        "ETF 상품 — 개별주 섹터 편중 집계 및 개별주 S-RIM/BPS 계산식에서 완전 분리"
+      ],
+      "manual_review_note": null
     },
     {
       "ticker": "207940",
@@ -254,24 +366,54 @@
       },
       "tier2_projection": {
         "upside_disabled": false,
-        "macro_signal": "ALLOW",
+        "macro_signal": "REDUCE",
+        "model_path": "EQUITY_CALIBRATED",
         "1Y": {
-          "conservative": 846690,
-          "base": 957190,
-          "explosive": 1785280,
-          "explosive_upside_pct": 25.2
+          "conservative": 572300,
+          "base": 647370,
+          "explosive": 1094720,
+          "explosive_upside_pct": -23.2
         },
         "2Y": {
-          "conservative": 830720,
-          "base": 1018130,
-          "explosive": 2209430,
-          "explosive_upside_pct": 54.9
+          "conservative": 560240,
+          "base": 693620,
+          "explosive": 1294710,
+          "explosive_upside_pct": -9.2
         },
         "3Y": {
-          "conservative": 814070,
-          "base": 1082030,
-          "explosive": 2708730,
-          "explosive_upside_pct": 90.0
+          "conservative": 547740,
+          "base": 735030,
+          "explosive": 1523950,
+          "explosive_upside_pct": 6.9
+        },
+        "explosive_3y_detail": {
+          "formula_version": "equity-3y-calibrated/2.0",
+          "model_path": "EQUITY_CALIBRATED",
+          "raw_explosive": 1711530,
+          "calibrated_explosive": 1523950,
+          "calibrated_upside_pct": 6.9,
+          "range": {
+            "low": 1188680,
+            "base": 1523950,
+            "high": 1825690
+          },
+          "confidence_score": 63,
+          "confidence_grade": "MEDIUM",
+          "adjustments": {
+            "macro_signal": "REDUCE",
+            "macro_factor": 0.9,
+            "trend_state": "ALIGNED_UP_EARLY",
+            "trend_adj": 0.03,
+            "flow_score": 79,
+            "flow_adj": 0.03,
+            "trend_flow_factor": 1.06,
+            "bps_floor_anchor": 309810,
+            "sector_pbr_floor": 1.5,
+            "extreme_gap_calibrated": true,
+            "extreme_gap_dampener": 0.84,
+            "band_pct": 22.0
+          },
+          "summary_note": "매크로 REDUCE(0.90x) · 추세·수급(ALIGNED_UP_EARLY, 1.06x) · BPS 하한 앵커 309,810원(PBR 1.5x) · EXTREME_GAP 감쇄(0.84x)"
         }
       },
       "hard_filter": {
@@ -280,24 +422,22 @@
         "exclusion_reasons": []
       },
       "anomaly_tags": [
-        "EXTREME_GAP",
-        "TURNAROUND_CHECK"
+        "EXTREME_GAP"
       ],
       "anomaly_reasons": [
-        "1층 괴리율 극단치(-66.1%) — 펀더멘털·컨센서스 재점검 필요",
-        "1층 적정가 대비 2층 3Y 폭발 배수 과대(5.6x) — 턴어라운드 전제 검증 필요"
+        "1층 괴리율 극단치(-66.1%) — 펀더멘털·컨센서스 재점검 필요"
       ],
       "manual_review_note": {
         "rule_id": "PROP-EXTREME-GAP-CAP",
         "mode": "PROPOSAL_ONLY",
         "auto_cap_applied": false,
         "tier1_upside_pct": -66.1,
-        "tier2_3y_to_tier1_multiple": 5.61,
+        "tier2_3y_to_tier1_multiple": 3.15,
         "valuation_source": "CONSENSUS_CACHE",
         "consensus_updated_at": "2026-12-25 00:11 KST",
         "needs_source_check": false,
-        "source_check_note": "컨센서스 캐시 기준일(2026-12-25 00:11 KST) 정상 — 추정치(27E/28E) 최신성 수동 대조 권장",
-        "bps_anchor_proposal": "현재가 1,426,000원 대비 BPS 206,541원(PBR 6.9x) · ROE 18.5% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (계산식 미변경)"
+        "source_check_note": "컨센서스 캐시 기준일(2026-12-25 00:11 KST) 정상 — 롤링 선행 추정치(2027E/2028E) 최신성 수동 대조 권장",
+        "bps_anchor_proposal": "현재가 1,426,000원 대비 BPS 206,541원(PBR 6.9x) · ROE 18.5% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 309,810원 반영)"
       }
     },
     {
@@ -333,24 +473,54 @@
       },
       "tier2_projection": {
         "upside_disabled": false,
-        "macro_signal": "ALLOW",
+        "macro_signal": "REDUCE",
+        "model_path": "EQUITY_CALIBRATED",
         "1Y": {
-          "conservative": 271620,
-          "base": 318690,
-          "explosive": 349410,
-          "explosive_upside_pct": 90.0
+          "conservative": 270280,
+          "base": 315700,
+          "explosive": 340960,
+          "explosive_upside_pct": 85.4
         },
         "2Y": {
-          "conservative": 275650,
-          "base": 363910,
-          "explosive": 459750,
-          "explosive_upside_pct": 150.0
+          "conservative": 272940,
+          "base": 357090,
+          "explosive": 432010,
+          "explosive_upside_pct": 134.9
         },
         "3Y": {
-          "conservative": 279410,
-          "base": 415190,
-          "explosive": 588480,
-          "explosive_upside_pct": 220.0
+          "conservative": 275300,
+          "base": 403580,
+          "explosive": 505720,
+          "explosive_upside_pct": 175.0
+        },
+        "explosive_3y_detail": {
+          "formula_version": "equity-3y-calibrated/2.0",
+          "model_path": "EQUITY_CALIBRATED",
+          "raw_explosive": 582420,
+          "calibrated_explosive": 505720,
+          "calibrated_upside_pct": 175.0,
+          "range": {
+            "low": 419750,
+            "base": 505720,
+            "high": 566410
+          },
+          "confidence_score": 63,
+          "confidence_grade": "MEDIUM",
+          "adjustments": {
+            "macro_signal": "REDUCE",
+            "macro_factor": 0.9,
+            "trend_state": "REVERSE_ALIGNED",
+            "trend_adj": -0.04,
+            "flow_score": 38,
+            "flow_adj": -0.04,
+            "trend_flow_factor": 0.92,
+            "bps_floor_anchor": 126930,
+            "sector_pbr_floor": 1.15,
+            "extreme_gap_calibrated": false,
+            "extreme_gap_dampener": 1.0,
+            "band_pct": 17.0
+          },
+          "summary_note": "매크로 REDUCE(0.90x) · 추세·수급(REVERSE_ALIGNED, 0.92x) · BPS 하한 앵커 126,930원(PBR 1.15x)"
         }
       },
       "hard_filter": {
@@ -385,7 +555,7 @@
           "current_price": 183900,
           "tier1_fair_value": 287470,
           "tier1_upside_pct": 56.3,
-          "tier2_3y_explosive": 588480,
+          "tier2_3y_explosive": 505720,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -401,7 +571,7 @@
           "current_price": 279000,
           "tier1_fair_value": 426650,
           "tier1_upside_pct": 52.9,
-          "tier2_3y_explosive": 892800,
+          "tier2_3y_explosive": 1192670,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -417,7 +587,7 @@
           "current_price": 1175000,
           "tier1_fair_value": 1779730,
           "tier1_upside_pct": 51.5,
-          "tier2_3y_explosive": 3760000,
+          "tier2_3y_explosive": 3231250,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -433,7 +603,7 @@
           "current_price": 85900,
           "tier1_fair_value": 129540,
           "tier1_upside_pct": 50.8,
-          "tier2_3y_explosive": 246070,
+          "tier2_3y_explosive": 234060,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -449,7 +619,7 @@
           "current_price": 113900,
           "tier1_fair_value": 170470,
           "tier1_upside_pct": 49.7,
-          "tier2_3y_explosive": 323810,
+          "tier2_3y_explosive": 310620,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -465,7 +635,7 @@
           "current_price": 111900,
           "tier1_fair_value": 164850,
           "tier1_upside_pct": 47.3,
-          "tier2_3y_explosive": 313140,
+          "tier2_3y_explosive": 297870,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -481,7 +651,7 @@
           "current_price": 143700,
           "tier1_fair_value": 198180,
           "tier1_upside_pct": 37.9,
-          "tier2_3y_explosive": 376450,
+          "tier2_3y_explosive": 358090,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -497,7 +667,7 @@
           "current_price": 23850,
           "tier1_fair_value": 31760,
           "tier1_upside_pct": 33.2,
-          "tier2_3y_explosive": 60330,
+          "tier2_3y_explosive": 55680,
           "valuation_source": "KRX_UNIVERSE_INDEX",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -513,7 +683,7 @@
           "current_price": 326000,
           "tier1_fair_value": 395370,
           "tier1_upside_pct": 21.3,
-          "tier2_3y_explosive": 751020,
+          "tier2_3y_explosive": 789160,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -529,7 +699,7 @@
           "current_price": 47600,
           "tier1_fair_value": 57350,
           "tier1_upside_pct": 20.5,
-          "tier2_3y_explosive": 108940,
+          "tier2_3y_explosive": 130900,
           "valuation_source": "KRX_UNIVERSE_INDEX",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -547,7 +717,7 @@
           "current_price": 183900,
           "tier1_fair_value": 287470,
           "tier1_upside_pct": 56.3,
-          "tier2_3y_explosive": 588480,
+          "tier2_3y_explosive": 505720,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -563,7 +733,7 @@
           "current_price": 1175000,
           "tier1_fair_value": 1779730,
           "tier1_upside_pct": 51.5,
-          "tier2_3y_explosive": 3760000,
+          "tier2_3y_explosive": 3231250,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -581,7 +751,7 @@
           "current_price": 279000,
           "tier1_fair_value": 426650,
           "tier1_upside_pct": 52.9,
-          "tier2_3y_explosive": 892800,
+          "tier2_3y_explosive": 1192670,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -599,7 +769,7 @@
           "current_price": 47600,
           "tier1_fair_value": 57350,
           "tier1_upside_pct": 20.5,
-          "tier2_3y_explosive": 108940,
+          "tier2_3y_explosive": 130900,
           "valuation_source": "KRX_UNIVERSE_INDEX",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -615,7 +785,7 @@
           "current_price": 197200,
           "tier1_fair_value": 235070,
           "tier1_upside_pct": 19.2,
-          "tier2_3y_explosive": 482320,
+          "tier2_3y_explosive": 435030,
           "valuation_source": "KRX_UNIVERSE_INDEX",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -631,7 +801,7 @@
           "current_price": 21800,
           "tier1_fair_value": 25680,
           "tier1_upside_pct": 17.8,
-          "tier2_3y_explosive": 48780,
+          "tier2_3y_explosive": 51930,
           "valuation_source": "UNIVERSE_INTERPOLATED",
           "data_completeness": "ESTIMATED",
           "is_interpolated_estimate": true,
@@ -649,7 +819,7 @@
           "current_price": 32900,
           "tier1_fair_value": 38750,
           "tier1_upside_pct": 17.8,
-          "tier2_3y_explosive": 73610,
+          "tier2_3y_explosive": 78370,
           "valuation_source": "UNIVERSE_INTERPOLATED",
           "data_completeness": "ESTIMATED",
           "is_interpolated_estimate": true,
@@ -667,7 +837,7 @@
           "current_price": 44400,
           "tier1_fair_value": 52290,
           "tier1_upside_pct": 17.8,
-          "tier2_3y_explosive": 99330,
+          "tier2_3y_explosive": 105770,
           "valuation_source": "UNIVERSE_INTERPOLATED",
           "data_completeness": "ESTIMATED",
           "is_interpolated_estimate": true,
@@ -687,7 +857,7 @@
           "current_price": 112300,
           "tier1_fair_value": 132260,
           "tier1_upside_pct": 17.8,
-          "tier2_3y_explosive": 251230,
+          "tier2_3y_explosive": 308820,
           "valuation_source": "UNIVERSE_INTERPOLATED",
           "data_completeness": "ESTIMATED",
           "is_interpolated_estimate": true,
@@ -707,7 +877,7 @@
           "current_price": 73000,
           "tier1_fair_value": 76860,
           "tier1_upside_pct": 5.3,
-          "tier2_3y_explosive": 146000,
+          "tier2_3y_explosive": 136130,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -723,7 +893,7 @@
           "current_price": 27050,
           "tier1_fair_value": 27620,
           "tier1_upside_pct": 2.1,
-          "tier2_3y_explosive": 80440,
+          "tier2_3y_explosive": 68340,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -739,7 +909,7 @@
           "current_price": 35600,
           "tier1_fair_value": 41930,
           "tier1_upside_pct": 17.8,
-          "tier2_3y_explosive": 79650,
+          "tier2_3y_explosive": 88190,
           "valuation_source": "UNIVERSE_INTERPOLATED",
           "data_completeness": "ESTIMATED",
           "is_interpolated_estimate": true,
@@ -759,7 +929,7 @@
           "current_price": 85900,
           "tier1_fair_value": 129540,
           "tier1_upside_pct": 50.8,
-          "tier2_3y_explosive": 246070,
+          "tier2_3y_explosive": 234060,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -775,7 +945,7 @@
           "current_price": 113900,
           "tier1_fair_value": 170470,
           "tier1_upside_pct": 49.7,
-          "tier2_3y_explosive": 323810,
+          "tier2_3y_explosive": 310620,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -791,7 +961,7 @@
           "current_price": 111900,
           "tier1_fair_value": 164850,
           "tier1_upside_pct": 47.3,
-          "tier2_3y_explosive": 313140,
+          "tier2_3y_explosive": 297870,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -807,7 +977,7 @@
           "current_price": 143700,
           "tier1_fair_value": 198180,
           "tier1_upside_pct": 37.9,
-          "tier2_3y_explosive": 376450,
+          "tier2_3y_explosive": 358090,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -823,7 +993,7 @@
           "current_price": 23850,
           "tier1_fair_value": 31760,
           "tier1_upside_pct": 33.2,
-          "tier2_3y_explosive": 60330,
+          "tier2_3y_explosive": 55680,
           "valuation_source": "KRX_UNIVERSE_INDEX",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -839,7 +1009,7 @@
           "current_price": 326000,
           "tier1_fair_value": 395370,
           "tier1_upside_pct": 21.3,
-          "tier2_3y_explosive": 751020,
+          "tier2_3y_explosive": 789160,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -855,7 +1025,7 @@
           "current_price": 29650,
           "tier1_fair_value": 35520,
           "tier1_upside_pct": 19.8,
-          "tier2_3y_explosive": 68690,
+          "tier2_3y_explosive": 62560,
           "valuation_source": "KRX_UNIVERSE_INDEX",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -871,7 +1041,7 @@
           "current_price": 133500,
           "tier1_fair_value": 146970,
           "tier1_upside_pct": 10.1,
-          "tier2_3y_explosive": 314140,
+          "tier2_3y_explosive": 281790,
           "valuation_source": "KRX_UNIVERSE_INDEX",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -887,7 +1057,7 @@
           "current_price": 461000,
           "tier1_fair_value": 493530,
           "tier1_upside_pct": 7.1,
-          "tier2_3y_explosive": 937480,
+          "tier2_3y_explosive": 865270,
           "valuation_source": "KRX_UNIVERSE_INDEX",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -903,7 +1073,7 @@
           "current_price": 262000,
           "tier1_fair_value": 271820,
           "tier1_upside_pct": 3.7,
-          "tier2_3y_explosive": 516330,
+          "tier2_3y_explosive": 701200,
           "valuation_source": "KRX_UNIVERSE_INDEX",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,

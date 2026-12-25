@@ -401,7 +401,7 @@ def compute_stock_models(
     one_off = explicit_one_off
     one_off_reason = "데이터/사용자 일회성 손익 방어 지정" if one_off else ""
 
-    # 컨센서스(27E/28E) 기반 고성장주(forward_eps_growth_2y >= 20% 또는 revision_trend == 'UP') 또는 수동 입력 시
+    # 컨센서스(FY+1E/FY+2E) 기반 고성장주(forward_eps_growth_2y >= 20% 또는 revision_trend == 'UP') 또는 수동 입력 시
     # 일회성 방어 캡(S-RIM/PBR-ROE의 1.6배 강제 축소)에서 예외 처리
     try:
         fwd_g_val = float(forward_eps_growth_2y) if forward_eps_growth_2y is not None else float("nan")
