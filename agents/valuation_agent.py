@@ -9,12 +9,19 @@ Phase 2: 추적 레이더 독립 밸류에이션 에이전트 (agents/valuation_
 
 from __future__ import annotations
 
+import io
 import json
 import math
 import os
 import re
+import socket
 import sys
 import types
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
 from datetime import datetime, timedelta, timezone
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -95,7 +102,153 @@ def _import_valuation_engine():
 
 ve = _import_valuation_engine()
 
+AGENTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if AGENTS_DIR not in sys.path:
+    sys.path.insert(0, AGENTS_DIR)
+import classification_tree as ctree  # type: ignore
+
 _DATA_CACHE: dict | None = None
+_DART_CORP_MAP_CACHE: dict[str, str] | None = None
+_DART_CORP_MAP_STATUS: str = "UNINITIALIZED"
+_DART_CHECK_CACHE: dict[str, tuple[dict | None, str]] = {}
+
+
+def _load_dart_corp_map_stdlib(api_key: str) -> tuple[dict[str, str], str]:
+    global _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
+    if _DART_CORP_MAP_CACHE is not None:
+        return _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
+    if not api_key:
+        _DART_CORP_MAP_CACHE = {}
+        _DART_CORP_MAP_STATUS = "NO_API_KEY"
+        return _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
+    try:
+        url = f"https://opendart.fss.or.kr/api/corpCode.xml?crtfc_key={urllib.parse.quote(api_key)}"
+        req = urllib.request.Request(url, headers={"User-Agent": "track-radar/1.0"})
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            raw = resp.read()
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            xml_names = [n for n in zf.namelist() if n.lower().endswith(".xml")]
+            if not xml_names:
+                _DART_CORP_MAP_CACHE = {}
+                _DART_CORP_MAP_STATUS = "API_ERROR"
+                return _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
+            root = ET.fromstring(zf.read(xml_names[0]))
+        mapping: dict[str, str] = {}
+        for node in root.findall("list"):
+            sc = (node.findtext("stock_code") or "").strip()
+            cc = (node.findtext("corp_code") or "").strip()
+            if len(sc) == 6 and cc:
+                mapping[sc] = cc
+        _DART_CORP_MAP_CACHE = mapping
+        _DART_CORP_MAP_STATUS = "OK"
+        return _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
+    except (TimeoutError, socket.timeout):
+        _DART_CORP_MAP_CACHE = {}
+        _DART_CORP_MAP_STATUS = "TIMEOUT"
+        return _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
+    except Exception as exc:
+        _DART_CORP_MAP_CACHE = {}
+        _DART_CORP_MAP_STATUS = "TIMEOUT" if ("timed out" in str(exc).lower() or "timeout" in str(exc).lower()) else "API_ERROR"
+        return _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
+
+
+def _resolve_dart_check(
+    ticker: str,
+    val_row: dict | None = None,
+    lookback_days: int = 180,
+    allow_live_fetch: bool = True,
+) -> tuple[dict | None, str]:
+    """
+    manual_review_note 전용 PROPOSAL_ONLY DART 공시 교차검증.
+    반환: (dart_check_or_none, dart_status)
+    1) valuation_data.json의 manual_review_note.dart_check 우선 재사용
+    2) 없으면 allow_live_fetch=True & DART_API_KEY 환경변수 존재 시 OpenDART list.json 조회
+    3) 키 미설정·타임아웃·API 오류 시 예외 없이 (None, 사유코드) 반환
+    """
+    tk = _pad_ticker(ticker)
+    cached_mrn = (val_row or {}).get("manual_review_note") if isinstance(val_row, dict) else None
+    if isinstance(cached_mrn, dict) and isinstance(cached_mrn.get("dart_check"), dict):
+        return cached_mrn["dart_check"], str(cached_mrn.get("dart_status") or "OK")
+
+    if not allow_live_fetch:
+        return None, "SKIPPED_BULK_SCAN"
+
+    if tk in _DART_CHECK_CACHE:
+        return _DART_CHECK_CACHE[tk]
+
+    api_key = (os.environ.get("DART_API_KEY") or "").strip()
+    if not api_key:
+        _DART_CHECK_CACHE[tk] = (None, "NO_API_KEY")
+        return None, "NO_API_KEY"
+
+    try:
+        corp_map, map_status = _load_dart_corp_map_stdlib(api_key)
+        if map_status != "OK":
+            _DART_CHECK_CACHE[tk] = (None, map_status)
+            return None, map_status
+        corp_code = corp_map.get(tk)
+        if not corp_code:
+            _DART_CHECK_CACHE[tk] = (None, "API_ERROR")
+            return None, "API_ERROR"
+        now_dt = datetime.now(KST)
+        params = urllib.parse.urlencode(
+            {
+                "crtfc_key": api_key,
+                "corp_code": corp_code,
+                "bgn_de": (now_dt - timedelta(days=int(lookback_days))).strftime("%Y%m%d"),
+                "end_de": now_dt.strftime("%Y%m%d"),
+                "page_count": 10,
+            }
+        )
+        url = f"https://opendart.fss.or.kr/api/list.json?{params}"
+        req = urllib.request.Request(url, headers={"User-Agent": "track-radar/1.0"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            payload = json.loads(resp.read().decode("utf-8", errors="replace"))
+        if not isinstance(payload, dict):
+            _DART_CHECK_CACHE[tk] = (None, "API_ERROR")
+            return None, "API_ERROR"
+        dart_code = str(payload.get("status") or "")
+        if dart_code == "013":
+            _DART_CHECK_CACHE[tk] = (None, "NO_DISCLOSURE")
+            return None, "NO_DISCLOSURE"
+        if dart_code != "000":
+            _DART_CHECK_CACHE[tk] = (None, "API_ERROR")
+            return None, "API_ERROR"
+        items = payload.get("list") or []
+        if not isinstance(items, list) or not items:
+            _DART_CHECK_CACHE[tk] = (None, "NO_DISCLOSURE")
+            return None, "NO_DISCLOSURE"
+        latest = items[0] if isinstance(items[0], dict) else {}
+        raw_dt = str(latest.get("rcept_dt") or "").strip()
+        latest_dt = (
+            f"{raw_dt[:4]}-{raw_dt[4:6]}-{raw_dt[6:8]}"
+            if len(raw_dt) == 8 and raw_dt.isdigit()
+            else (raw_dt or None)
+        )
+        latest_title = str(latest.get("report_nm") or "").strip() or None
+        titles = [str(it.get("report_nm") or "") for it in items[:10] if isinstance(it, dict)]
+        res = {
+            "mode": "PROPOSAL_ONLY",
+            "latest_rcept_dt": latest_dt,
+            "latest_report_nm": latest_title,
+            "correction_flag": bool(any(re.search(r"정정|기재정정", t) for t in titles)),
+            "deficit_flag": bool(
+                any(re.search(r"적자|영업손실|당기순손실|자본잠식|손익구조\s*30%|매출액또는손익구조", t) for t in titles)
+            ),
+            "checked_at": _now_kst_str(),
+        }
+        _DART_CHECK_CACHE[tk] = (res, "OK")
+        return res, "OK"
+    except (TimeoutError, socket.timeout):
+        _DART_CHECK_CACHE[tk] = (None, "TIMEOUT")
+        return None, "TIMEOUT"
+    except urllib.error.HTTPError:
+        _DART_CHECK_CACHE[tk] = (None, "API_ERROR")
+        return None, "API_ERROR"
+    except Exception as exc:
+        st = "TIMEOUT" if ("timed out" in str(exc).lower() or "timeout" in str(exc).lower()) else "API_ERROR"
+        _DART_CHECK_CACHE[tk] = (None, st)
+        return None, st
 
 
 def _now_kst_str() -> str:
@@ -372,6 +525,21 @@ def _load_data_bundle(force_reload: bool = False) -> dict:
 
     auto_macro_signal, auto_liquidity_score = _derive_macro_from_bundle(driver_signals_doc, local_market_doc)
     cns_freshness = evaluate_consensus_cache_freshness(cns_doc, ttl_days=CONSENSUS_CACHE_TTL_DAYS)
+    val_doc = {}
+    val_path = os.path.join(DATA_DIR, "valuation_data.json")
+    if os.path.exists(val_path):
+        try:
+            with open(val_path, "r", encoding="utf-8") as f:
+                val_doc = json.load(f)
+        except Exception:
+            val_doc = {}
+    val_by_ticker = {
+        _pad_ticker(row.get("ticker", "")): row
+        for row in ((val_doc.get("valuation") or {}).get("stocks") or [])
+        if isinstance(row, dict) and row.get("ticker")
+    }
+    tree_lock_doc = ctree.load_monthly_lock()
+    index_sets = ctree.build_index_membership_sets(uni_doc.get("stocks") if isinstance(uni_doc, dict) else [])
 
     uni_stocks = uni_doc.get("stocks") if isinstance(uni_doc.get("stocks"), list) else []
     cns_tickers = cns_doc.get("tickers") if isinstance(cns_doc.get("tickers"), dict) else {}
@@ -412,6 +580,9 @@ def _load_data_bundle(force_reload: bool = False) -> dict:
         "cns_by_name": cns_by_name,
         "ma_by_ticker": ma_by_ticker,
         "driver_by_ticker": driver_by_ticker,
+        "val_by_ticker": val_by_ticker,
+        "tree_lock_doc": tree_lock_doc,
+        "index_sets": index_sets,
         "auto_macro_signal": auto_macro_signal,
         "auto_liquidity_score": auto_liquidity_score,
         "consensus_cache_status": cns_freshness,
@@ -785,7 +956,13 @@ def _tag_anomalies(
     return tags, reasons
 
 
-def evaluate_ticker(ticker: str, macro_signal: str = "AUTO", req_return_pct: float = 8.5) -> dict | None:
+def evaluate_ticker(
+    ticker: str,
+    macro_signal: str = "AUTO",
+    req_return_pct: float = 8.5,
+    persist_lock: bool = False,
+    enable_dart_lookup: bool = False,
+) -> dict | None:
     """
     단일 종목(6자리 코드 또는 종목명)에 대해 1층 현재 적정가 + 2층 1Y/2Y/3Y 시나리오 + 이상치 태그 산출.
     scripts/valuation_engine.py의 핵심 수식 함수를 재사용한다.
@@ -825,7 +1002,7 @@ def evaluate_ticker(ticker: str, macro_signal: str = "AUTO", req_return_pct: flo
             trend_state=etf_trend,
             driver_ctx=drv_ctx,
         )
-        return {
+        etf_result = {
             "ticker": etf_tk,
             "name": etf_meta["name"],
             "market": etf_meta["market"],
@@ -867,6 +1044,18 @@ def evaluate_ticker(ticker: str, macro_signal: str = "AUTO", req_return_pct: flo
             "anomaly_reasons": ["ETF 상품 — 개별주 섹터 편중 집계 및 개별주 S-RIM/BPS 계산식에서 완전 분리"],
             "manual_review_note": None,
         }
+        etf_tree = ctree.classify_stock_tree(
+            etf_result,
+            lock_doc=bundle["tree_lock_doc"],
+            index_sets=bundle["index_sets"],
+            driver_ctx=drv_ctx,
+            ma_rec=ma_rec,
+            val_extra=None,
+            macro_signal=eff_macro,
+            update_lock_in_place=persist_lock,
+        )
+        etf_result.update(etf_tree)
+        return etf_result
 
     cns = bundle["cns_by_ticker"].get(tk) or bundle["cns_by_name"].get(raw.lower())
     uni = bundle["uni_by_ticker"].get(tk) or bundle["uni_by_name"].get(raw.lower())
@@ -1040,49 +1229,7 @@ def evaluate_ticker(ticker: str, macro_signal: str = "AUTO", req_return_pct: flo
         hard_filter=hf,
     )
 
-    # PROP-EXTREME-GAP-CAP (제안 전용 수동 점검 메모 — 계산식 자동 변경·자동 캡 금지)
-    manual_review_note = None
-    if float(tier1_upside) <= -60.0:
-        ratio_3y_to_1f = (
-            round(float(tier2_3y_exp) / float(tier1_fair), 2)
-            if (tier2_3y_exp and tier1_fair > 0)
-            else None
-        )
-        cns_updated_at = (cns or {}).get("updated_at") or (bundle.get("cns_doc") or {}).get("updated_at") or ""
-        cns_stale = bool((cns or {}).get("stale_fallback") or cache_is_stale)
-        needs_source_check = bool(
-            valuation_source != "CONSENSUS_CACHE" or not cns_updated_at or cns_stale
-        )
-        pbr_now = round(float(current_price) / float(bps), 2) if (bps and float(bps) > 0) else None
-        bps_txt = (
-            f"현재가 {current_price:,}원 대비 BPS {int(round(float(bps))):,}원(PBR {pbr_now}x)"
-            if (bps and float(bps) > 0)
-            else "BPS 미확보"
-        )
-        t2_detail = tier2.get("explosive_3y_detail") or {}
-        t2_adj = t2_detail.get("adjustments") or {}
-        manual_review_note = {
-            "rule_id": "PROP-EXTREME-GAP-CAP",
-            "mode": "PROPOSAL_ONLY",
-            "auto_cap_applied": False,
-            "tier1_upside_pct": float(tier1_upside),
-            "tier2_3y_to_tier1_multiple": ratio_3y_to_1f,
-            "valuation_source": valuation_source,
-            "consensus_updated_at": cns_updated_at or "미확인",
-            "needs_source_check": needs_source_check,
-            "source_check_note": (
-                "컨센서스 캐시 최신 기준 확인 필요 (stale 또는 비컨센서스 소스)"
-                if needs_source_check
-                else f"컨센서스 캐시 기준일({cns_updated_at}) 정상 — 롤링 선행 추정치({ry['fy1']}/{ry['fy2']}) 최신성 수동 대조 권장"
-            ),
-            "bps_anchor_proposal": (
-                f"{bps_txt} · ROE {round(roe, 1)}% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 {t2_adj.get('bps_floor_anchor'):,}원 반영)"
-                if t2_adj.get("bps_floor_anchor")
-                else f"{bps_txt} · ROE {round(roe, 1)}% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (계산식 미변경)"
-            ),
-        }
-
-    return {
+    eq_result = {
         "ticker": final_tk,
         "name": name,
         "market": market,
@@ -1121,15 +1268,87 @@ def evaluate_ticker(ticker: str, macro_signal: str = "AUTO", req_return_pct: flo
         },
         "anomaly_tags": tags,
         "anomaly_reasons": reasons,
-        "manual_review_note": manual_review_note,
+        "manual_review_note": None,
     }
+    val_extra = dict(bundle.get("val_by_ticker", {}).get(final_tk) or {})
+    if cns and cns.get("consensus_eps_growth_2y") is not None and val_extra.get("consensus_eps_growth_2y") is None:
+        val_extra["consensus_eps_growth_2y"] = cns.get("consensus_eps_growth_2y")
+    eq_tree = ctree.classify_stock_tree(
+        eq_result,
+        lock_doc=bundle["tree_lock_doc"],
+        index_sets=bundle["index_sets"],
+        driver_ctx=drv_ctx,
+        ma_rec=ma_rec,
+        val_extra=val_extra,
+        macro_signal=eff_macro,
+        update_lock_in_place=persist_lock,
+    )
+    eq_result.update(eq_tree)
+
+    # PROP-EXTREME-GAP-CAP + DART 공시 교차검증 (회복 대기·경고형 및 EXTREME_GAP 종목 한정, PROPOSAL_ONLY)
+    is_recovery_style = (eq_tree.get("tree_tier2") or {}).get("style_tag") == "회복 대기·경고형"
+    is_extreme_gap = "EXTREME_GAP" in tags or float(tier1_upside) <= -60.0
+    if is_recovery_style or is_extreme_gap:
+        ratio_3y_to_1f = (
+            round(float(tier2_3y_exp) / float(tier1_fair), 2)
+            if (tier2_3y_exp and tier1_fair > 0)
+            else None
+        )
+        cns_updated_at = (cns or {}).get("updated_at") or (bundle.get("cns_doc") or {}).get("updated_at") or ""
+        cns_stale = bool((cns or {}).get("stale_fallback") or cache_is_stale)
+        needs_source_check = bool(
+            valuation_source != "CONSENSUS_CACHE" or not cns_updated_at or cns_stale
+        )
+        pbr_now = round(float(current_price) / float(bps), 2) if (bps and float(bps) > 0) else None
+        bps_txt = (
+            f"현재가 {current_price:,}원 대비 BPS {int(round(float(bps))):,}원(PBR {pbr_now}x)"
+            if (bps and float(bps) > 0)
+            else "BPS 미확보"
+        )
+        t2_detail = tier2.get("explosive_3y_detail") or {}
+        t2_adj = t2_detail.get("adjustments") or {}
+        val_row_for_dart = bundle.get("val_by_ticker", {}).get(final_tk)
+        dart_check, dart_status = _resolve_dart_check(
+            final_tk,
+            val_row=val_row_for_dart,
+            allow_live_fetch=enable_dart_lookup,
+        )
+        eq_result["manual_review_note"] = {
+            "rule_id": "PROP-EXTREME-GAP-CAP",
+            "mode": "PROPOSAL_ONLY",
+            "auto_cap_applied": False,
+            "tier1_upside_pct": float(tier1_upside),
+            "tier2_3y_to_tier1_multiple": ratio_3y_to_1f,
+            "valuation_source": valuation_source,
+            "consensus_updated_at": cns_updated_at or "미확인",
+            "needs_source_check": needs_source_check,
+            "source_check_note": (
+                "컨센서스 캐시 최신 기준 확인 필요 (stale 또는 비컨센서스 소스)"
+                if needs_source_check
+                else f"컨센서스 캐시 기준일({cns_updated_at}) 정상 — 롤링 선행 추정치({ry['fy1']}/{ry['fy2']}) 최신성 수동 대조 권장"
+            ),
+            "bps_anchor_proposal": (
+                f"{bps_txt} · ROE {round(roe, 1)}% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 {t2_adj.get('bps_floor_anchor'):,}원 반영)"
+                if t2_adj.get("bps_floor_anchor")
+                else f"{bps_txt} · ROE {round(roe, 1)}% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (계산식 미변경)"
+            ),
+            "dart_check": dart_check,
+            "dart_status": dart_status,
+        }
+
+    return eq_result
 
 
-def evaluate_portfolio(tickers: list[str], macro_signal: str = "AUTO") -> list[dict]:
-    """보유·관심 종목 리스트 일괄 진단."""
+def evaluate_portfolio(tickers: list[str], macro_signal: str = "AUTO", persist_lock: bool = True) -> list[dict]:
+    """보유·관심 종목 리스트 일괄 진단 (회복 대기·경고형 / EXTREME_GAP 종목에 한해 DART 교차검증 활성화)."""
     results = []
     for tk in tickers:
-        res = evaluate_ticker(tk, macro_signal=macro_signal)
+        res = evaluate_ticker(
+            tk,
+            macro_signal=macro_signal,
+            persist_lock=persist_lock,
+            enable_dart_lookup=True,
+        )
         if res is not None:
             results.append(res)
     return results
@@ -1182,6 +1401,8 @@ def evaluate_sector_undervalued_top10(macro_signal: str = "AUTO", limit: int = 1
             "is_interpolated_estimate": ev["is_interpolated_estimate"],
             "market_cap_eok": ev["market_cap_eok"],
             "anomaly_tags": ev["anomaly_tags"],
+            "tree_size_tier": (ev.get("tree_tier1") or {}).get("size_tier"),
+            "tree_style_tag": (ev.get("tree_tier2") or {}).get("style_tag"),
         }
         buckets["all"].append(compact)
         sec_k = ev["screener_sector"]
@@ -1221,12 +1442,21 @@ def run_agent_report(
         else str(macro_signal).upper()
     )
     target_tickers = list(tickers) if tickers else list(DEFAULT_PORTFOLIO_TICKERS)
-    portfolio_results = evaluate_portfolio(target_tickers, macro_signal=eff_macro)
+    portfolio_results = evaluate_portfolio(target_tickers, macro_signal=eff_macro, persist_lock=True)
+    ctree.save_monthly_lock(bundle["tree_lock_doc"])
     sector_top10 = evaluate_sector_undervalued_top10(macro_signal=eff_macro, limit=10)
     ry = _get_rolling_estimate_years()
 
+    size_dist: dict[str, int] = {}
+    style_dist: dict[str, int] = {}
+    for p in portfolio_results:
+        sz = (p.get("tree_tier1") or {}).get("size_tier") or (p.get("tree_tier1") or {}).get("asset_class") or "미분류"
+        st = (p.get("tree_tier2") or {}).get("style_tag") or "미분류"
+        size_dist[sz] = size_dist.get(sz, 0) + 1
+        style_dist[st] = style_dist.get(st, 0) + 1
+
     report = {
-        "schema_version": "track-radar-valuation-agent/1.1",
+        "schema_version": "track-radar-valuation-agent/1.2",
         "generated_at": _now_kst_str(),
         "market_close_date": bundle["market_close_date"],
         "price_as_of": bundle["price_as_of"],
@@ -1234,6 +1464,13 @@ def run_agent_report(
         "macro_liquidity_score": bundle.get("auto_liquidity_score"),
         "rolling_estimate_years": ry["estimate_keys"],
         "consensus_cache_status": bundle.get("consensus_cache_status"),
+        "classification_tree_summary": {
+            "schema_version": ctree.TREE_SCHEMA_VERSION,
+            "locked_month": ctree._current_kst_month(),
+            "hysteresis_pct": ctree.HYSTERESIS_PCT,
+            "portfolio_size_distribution": size_dist,
+            "portfolio_style_distribution": style_dist,
+        },
         "universe_count": len(bundle["uni_stocks"]),
         "consensus_count": len(bundle["cns_by_ticker"]),
         "portfolio_targets": target_tickers,

@@ -1,0 +1,62 @@
+{
+  "schema_version": "track-radar-tree/1.0",
+  "updated_at": "2026-12-27 08:55 KST",
+  "hysteresis_pct": 12,
+  "tickers": {
+    "353200": {
+      "ticker": "353200",
+      "name": "대덕전자",
+      "asset_class": "개별 주식",
+      "size_tier": "대형주",
+      "index_bonus": "코스피200 편입 우대",
+      "locked_month": "2026-12",
+      "market_cap_eok_at_lock": 39089.0,
+      "style_tag": "장기계약·신사업 완충형",
+      "style_reason": "업황 순환 축 + 완충 조건 3/3 충족 (AI·고부가 비중 확대, 1년+ 장기계약/수주, 3년 영업이익 흑자 유지)"
+    },
+    "003670": {
+      "ticker": "003670",
+      "name": "포스코퓨처엠",
+      "asset_class": "개별 주식",
+      "size_tier": "대형주",
+      "index_bonus": "코스피200 편입 우대",
+      "locked_month": "2026-12",
+      "market_cap_eok_at_lock": 149963.0,
+      "style_tag": "회복 대기·경고형",
+      "style_reason": "1층 괴리율 극단치(-84.2% ≤ -60%) (즉시 경고 우선 적용)"
+    },
+    "487240": {
+      "ticker": "487240",
+      "name": "KODEX AI전력핵심설비",
+      "asset_class": "지수·테마 묶음형",
+      "size_tier": null,
+      "index_bonus": null,
+      "locked_month": "2026-12",
+      "market_cap_eok_at_lock": 0.0,
+      "style_tag": "지수·테마 묶음형",
+      "style_reason": "ETF 자산군 분리 — 개별 EPS/BPS 미사용, 테마 수급·추세·레짐 기준 적용"
+    },
+    "207940": {
+      "ticker": "207940",
+      "name": "삼성바이오로직스",
+      "asset_class": "개별 주식",
+      "size_tier": "대형주",
+      "index_bonus": "코스피200 편입 우대",
+      "locked_month": "2026-12",
+      "market_cap_eok_at_lock": 692479.0,
+      "style_tag": "회복 대기·경고형",
+      "style_reason": "1층 괴리율 극단치(-66.1% ≤ -60%) (즉시 경고 우선 적용)"
+    },
+    "005930": {
+      "ticker": "005930",
+      "name": "삼성전자",
+      "asset_class": "개별 주식",
+      "size_tier": "대형주",
+      "index_bonus": "코스피200 편입 우대",
+      "locked_month": "2026-12",
+      "market_cap_eok_at_lock": 10751306.0,
+      "style_tag": "장기계약·신사업 완충형",
+      "style_reason": "업황 순환 축 + 완충 조건 3/3 충족 (AI·고부가 비중 확대, 1년+ 장기계약/수주, 3년 영업이익 흑자 유지)"
+    }
+  }
+}

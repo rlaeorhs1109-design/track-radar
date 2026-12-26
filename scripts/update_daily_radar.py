@@ -32,13 +32,21 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
-from datetime import datetime
+from datetime import datetime, timedelta
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(SCRIPT_DIR)
+AGENTS_DIR = os.path.join(ROOT_DIR, "agents")
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
+if AGENTS_DIR not in sys.path:
+    sys.path.insert(0, AGENTS_DIR)
 
 import valuation_engine as ve
+try:
+    import classification_tree as ctree
+except Exception:
+    ctree = None
 
 
 HTTP_TIMEOUT = int(os.environ.get("RADAR_HTTP_TIMEOUT", "10"))
@@ -401,6 +409,80 @@ def _parse_dart_amount(val_str):
         return v if math.isfinite(v) else None
     except Exception:
         return None
+
+
+def fetch_dart_disclosure_check(session, api_key, corp_code, ticker, simulate_offline=False, lookback_days=180):
+    """
+    PROPOSAL_ONLY 전용 DART 공시 교차검증 (최근 공시일·제목·정정/적자 플래그).
+    반환: (dart_check_or_none, dart_status)
+    API 키 미설정·오프라인·타임아웃·API 오류 시 예외를 전파하지 않고 (None, 사유코드) 반환.
+    """
+    if simulate_offline:
+        return None, "OFFLINE_SKIPPED"
+    if not api_key:
+        return None, "NO_API_KEY"
+    if session is None:
+        return None, "NO_SESSION"
+    if not corp_code:
+        return None, "CORP_CODE_NOT_FOUND"
+    try:
+        now_dt = datetime.now(ve.KST)
+        bgn_de = (now_dt - timedelta(days=int(lookback_days))).strftime("%Y%m%d")
+        end_de = now_dt.strftime("%Y%m%d")
+        res = session.get(
+            "https://opendart.fss.or.kr/api/list.json",
+            params={
+                "crtfc_key": api_key,
+                "corp_code": corp_code,
+                "bgn_de": bgn_de,
+                "end_de": end_de,
+                "page_count": 10,
+            },
+            timeout=HTTP_TIMEOUT,
+        )
+        status_code = getattr(res, "status_code", 0)
+        if status_code != 200:
+            return None, f"HTTP_{status_code}"
+        payload = res.json()
+        if not isinstance(payload, dict):
+            return None, "INVALID_RESPONSE"
+        dart_code = str(payload.get("status") or "")
+        if dart_code == "013":
+            return None, "NO_DISCLOSURE"
+        if dart_code != "000":
+            return None, f"API_ERROR_{dart_code or 'UNKNOWN'}"
+        items = payload.get("list") or []
+        if not isinstance(items, list) or not items:
+            return None, "NO_DISCLOSURE"
+
+        latest = items[0] if isinstance(items[0], dict) else {}
+        raw_dt = str(latest.get("rcept_dt") or "").strip()
+        latest_dt = (
+            f"{raw_dt[:4]}-{raw_dt[4:6]}-{raw_dt[6:8]}"
+            if len(raw_dt) == 8 and raw_dt.isdigit()
+            else (raw_dt or None)
+        )
+        latest_title = str(latest.get("report_nm") or "").strip() or None
+        titles = [str(it.get("report_nm") or "") for it in items[:10] if isinstance(it, dict)]
+        correction_flag = any(re.search(r"정정|기재정정", t) for t in titles)
+        deficit_flag = any(
+            re.search(r"적자|영업손실|당기순손실|자본잠식|손익구조\s*30%|매출액또는손익구조", t)
+            for t in titles
+        )
+        return {
+            "mode": "PROPOSAL_ONLY",
+            "latest_rcept_dt": latest_dt,
+            "latest_report_nm": latest_title,
+            "correction_flag": bool(correction_flag),
+            "deficit_flag": bool(deficit_flag),
+            "checked_at": _now_kst_str(),
+        }, "OK"
+    except TimeoutError:
+        return None, "TIMEOUT"
+    except Exception as exc:
+        if "timeout" in str(exc).lower() or "timed out" in str(exc).lower():
+            return None, "TIMEOUT"
+        return None, "API_ERROR"
 
 
 def _fetch_dart_financial_supplement(session, api_key, corp_code, ticker, simulate_offline=False):
@@ -1055,6 +1137,27 @@ def update_valuation_snapshot(
             fb_tier_code = "KR_1_CONSENSUS" if fb_tier_num == 1 else "KR_2_SNAPSHOT"
             data_status = "OK" if (eps > 0 and bps > 0) else ("PARTIAL" if bps > 0 else "INSUFFICIENT")
 
+            fwd_up_check = fwd.get("forward_upside_pct")
+            is_extreme_gap = fwd_up_check is not None and (float(fwd_up_check) <= -60.0 or float(fwd_up_check) >= 150.0)
+            is_recovery_warn = bool(eps <= 0 or roe_pct <= 0 or (not hf.get("safety_pass", True)) or (fwd_up_check is not None and float(fwd_up_check) <= -60.0))
+            manual_review_note = None
+            if is_extreme_gap or is_recovery_warn:
+                dart_check, dart_status = fetch_dart_disclosure_check(
+                    session,
+                    dart_api_key,
+                    dart_corp_map.get(ticker),
+                    ticker,
+                    simulate_offline=simulate_offline,
+                )
+                manual_review_note = {
+                    "rule_id": "PROP-EXTREME-GAP-CAP",
+                    "mode": "PROPOSAL_ONLY",
+                    "auto_cap_applied": False,
+                    "tier1_upside_pct": float(fwd_up_check) if fwd_up_check is not None else None,
+                    "dart_check": dart_check,
+                    "dart_status": dart_status,
+                }
+
             rec = {
                 "ticker": ticker,
                 "name": name,
@@ -1097,6 +1200,7 @@ def update_valuation_snapshot(
                 "fallback_tier": fb_tier_code,
                 "data_status": data_status,
                 "dart_enriched": dart_enriched,
+                "manual_review_note": manual_review_note,
                 "stale_fallback": False,
                 "updated_at": now_str,
                 **calc,
@@ -1250,6 +1354,35 @@ def update_valuation_snapshot(
             }
 
     live_results = _ensure_watchlist_coverage(live_results)
+    if ctree is not None:
+        _tree_lock = ctree.load_monthly_lock()
+        for s in live_results:
+            try:
+                _t_in = {
+                    "ticker": s.get("ticker"),
+                    "name": s.get("name"),
+                    "market": s.get("market") or "KOSPI",
+                    "sector": s.get("sector") or "",
+                    "screener_sector": ve._classify_sector_bucket(s.get("name", ""), s.get("sector", "")),
+                    "market_cap_eok": s.get("market_cap_eok") or 0,
+                    "current_price": s.get("price") or 0,
+                    "fundamentals": {"eps": s.get("eps"), "bps": s.get("bps"), "roe": s.get("roe")},
+                    "tier1_current": {"upside_pct": s.get("forward_upside_pct") if s.get("forward_upside_pct") is not None else s.get("upside_pct")},
+                    "tier2_projection": {},
+                    "hard_filter": s.get("hard_filter") or {},
+                }
+                _tree = ctree.classify_stock_tree(
+                    _t_in,
+                    lock_doc=_tree_lock,
+                    val_extra=s,
+                    macro_signal="REDUCE",
+                    update_lock_in_place=False,
+                )
+                s["tree_tier1"] = _tree["tree_tier1"]
+                s["tree_tier2"] = _tree["tree_tier2"]
+                s["tree_tier3"] = _tree["tree_tier3"]
+            except Exception:
+                pass
     live_results.sort(
         key=lambda x: (
             x.get("forward_upside_pct")
@@ -1943,6 +2076,32 @@ def update_consensus_cache(
                 "stale_fallback": not has_live_signal,
                 "updated_at": now_str if has_live_signal else (fallback_entry or {}).get("updated_at", now_str),
             }
+            if ctree is not None:
+                try:
+                    _c_tree = ctree.classify_stock_tree(
+                        {
+                            "ticker": tk,
+                            "name": meta.get("name", tk),
+                            "market": (val_stock or {}).get("market") or "KOSPI",
+                            "sector": meta.get("sector", "국내주식"),
+                            "screener_sector": ve._classify_sector_bucket(meta.get("name", tk), meta.get("sector", "")),
+                            "market_cap_eok": (val_stock or {}).get("market_cap_eok") or 0,
+                            "current_price": price,
+                            "fundamentals": {"eps": calc_eps, "bps": calc_bps, "roe": calc_roe},
+                            "tier1_current": {"upside_pct": fwd_up},
+                            "tier2_projection": {},
+                            "hard_filter": (val_stock or {}).get("hard_filter") or {},
+                        },
+                        lock_doc=ctree.load_monthly_lock(),
+                        val_extra=val_stock or tickers_out[tk],
+                        macro_signal="REDUCE",
+                        update_lock_in_place=False,
+                    )
+                    tickers_out[tk]["tree_tier1"] = _c_tree["tree_tier1"]
+                    tickers_out[tk]["tree_tier2"] = _c_tree["tree_tier2"]
+                    tickers_out[tk]["tree_tier3"] = _c_tree["tree_tier3"]
+                except Exception:
+                    pass
         except Exception as exc:
             print(f"[경고] 컨센서스 캐시({tk}) 수집 실패 → 기존 캐시/시드 보존: {exc}")
             if fallback_entry:

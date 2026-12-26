@@ -133,14 +133,47 @@ def build_preview_html(output_path: str = DEFAULT_HTML_OUT) -> dict:
     total_ledger = int(ledger_stats.get("total_records") or ledger_count)
     conc = risk.get("portfolio_concentration") or briefing.get("portfolio_concentration") or {}
 
-    # 1) 보유·관심 4종목 행동 권고 테이블 행
+    # 1) 실보유 5종목 행동 권고 + 1→2→3단계 분류 트리 테이블 행
     portfolio_rows_html = []
+    tree_rows_html = []
     reason_items_html = []
     for rec in briefing.get("portfolio_actions") or []:
         up_v = rec.get("tier1_upside_pct")
         up_cls = "txt-pos" if (up_v is not None and float(up_v) > 0) else ("txt-neg" if (up_v is not None and float(up_v) < 0) else "txt-muted")
         tags = rec.get("anomaly_tags") or []
         tags_html = "".join(f'<span class="tag-chip">{_esc(t)}</span>' for t in tags) or '<span class="txt-muted">-</span>'
+        t1_meta = rec.get("tree_tier1") or {}
+        t2_meta = rec.get("tree_tier2") or {}
+        t3_meta = rec.get("tree_tier3") or {}
+        t1_label = (t1_meta.get("size_tier") or t1_meta.get("asset_class") or "-")
+        t1_sub = t1_meta.get("index_bonus") or (f"월고정 {t1_meta.get('locked_month')}" if t1_meta.get("locked_month") else "")
+        t2_style = t2_meta.get("style_tag") or "-"
+        t2_cls = "pill-neg" if t2_meta.get("is_immediate_alert") else ("pill-accent" if "완충" in t2_style else "pill-pos")
+        checks_str = ", ".join(t3_meta.get("secondary_checks") or [])
+        tree_rows_html.append(
+            f"""
+            <tr>
+              <td>
+                <div class="stock-cell">
+                  <strong>{_esc(rec.get('name'))}</strong>
+                  <span class="code num">{_esc(rec.get('ticker'))}</span>
+                </div>
+              </td>
+              <td>
+                <div><strong>{_esc(t1_meta.get('asset_class') or '-')}</strong> · {_esc(t1_label)}</div>
+                <div class="sub-num txt-muted">{_esc(t1_sub)} (±{int(t1_meta.get('hysteresis_pct') or 12)}%)</div>
+              </td>
+              <td>
+                <span class="pill {t2_cls}">{_esc(t2_style)}</span>
+                <div class="sub-num txt-muted">{_esc(t2_meta.get('style_reason') or '')}</div>
+              </td>
+              <td>
+                <div><strong>{_esc(t3_meta.get('primary_formula') or '-')}</strong></div>
+                <div class="sub-num txt-muted">보조: {_esc(checks_str or '-')}</div>
+              </td>
+            </tr>
+            """
+        )
         portfolio_rows_html.append(
             f"""
             <tr>
@@ -524,7 +557,7 @@ def build_preview_html(output_path: str = DEFAULT_HTML_OUT) -> dict:
     <section class="panel active" id="panel-briefing">
       <div class="card">
         <div class="card-head">
-          <h2>보유·관심 4종목 행동 권고 (Phase 2~4 통합)</h2>
+          <h2>실보유 {len(briefing.get('portfolio_actions') or [])}종목 행동 권고 (Phase 2~4 통합)</h2>
           <span class="pill pill-neutral num">유니버스 {int(briefing.get('universe_count') or 0):,}종목</span>
         </div>
         <div class="table-scroll">
@@ -548,6 +581,28 @@ def build_preview_html(output_path: str = DEFAULT_HTML_OUT) -> dict:
         </div>
         <div class="reason-list">
           {''.join(reason_items_html)}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>1→2→3단계 적정주가 분류 트리</h2>
+          <span class="pill pill-accent num">월고정 {_esc((briefing.get('classification_tree_summary') or {}).get('locked_month') or '-')} · ±12% 완충</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>종목 (코드)</th>
+                <th>1단계 (자산군·덩치)</th>
+                <th>2단계 (성격·경고)</th>
+                <th>3단계 (주력 계산 · 보조 점검)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {''.join(tree_rows_html)}
+            </tbody>
+          </table>
         </div>
       </div>
 

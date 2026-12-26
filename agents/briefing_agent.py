@@ -168,6 +168,9 @@ def build_briefing_payload(
                 "trend_state": rec.get("trend_alignment_state") or ((f_row.get("technical") or {}).get("trend_alignment_state")),
                 "anomaly_tags": list(rec.get("anomaly_tags") or []),
                 "primary_reason": (rec.get("reasons") or [""])[0],
+                "tree_tier1": v_row.get("tree_tier1"),
+                "tree_tier2": v_row.get("tree_tier2"),
+                "tree_tier3": v_row.get("tree_tier3"),
             }
         )
 
@@ -229,6 +232,7 @@ def build_briefing_payload(
         "universe_count": val_rep.get("universe_count", 0),
         "rolling_estimate_years": val_rep.get("rolling_estimate_years") or [],
         "consensus_cache_status": val_rep.get("consensus_cache_status") or {},
+        "classification_tree_summary": val_rep.get("classification_tree_summary") or {},
         "macro_brake": macro_brake,
         "portfolio_concentration": {
             "level": concentration.get("concentration_level", "NONE"),
@@ -354,6 +358,27 @@ def render_markdown_briefing(briefing: dict) -> str:
             f"{_fmt_krw(p['tier1_fair_value'])} ({_fmt_pct(p['tier1_upside_pct'])}) | "
             f"{exp_cell} | **{p['action_label']}** | "
             f"{p['suggested_weight_cap_pct']}% | {tags} |"
+        )
+
+    md.append("")
+    md.append("### 1→2→3단계 적정주가 분류 트리")
+    md.append("| 종목 (코드) | 1단계 (자산군·덩치) | 2단계 (성격·경고) | 3단계 (주력 계산 · 보조 점검) |")
+    md.append("| :--- | :--- | :--- | :--- |")
+    for p in briefing.get("portfolio_actions") or []:
+        t1_meta = p.get("tree_tier1") or {}
+        t2_meta = p.get("tree_tier2") or {}
+        t3_meta = p.get("tree_tier3") or {}
+        tier1_txt = t1_meta.get("asset_class") or "-"
+        if t1_meta.get("size_tier"):
+            tier1_txt += f" · **{t1_meta['size_tier']}**"
+        if t1_meta.get("index_bonus"):
+            tier1_txt += f" ({t1_meta['index_bonus']})"
+        alert_badge = " `즉시경고`" if t2_meta.get("is_immediate_alert") else ""
+        tier2_txt = f"**{t2_meta.get('style_tag') or '-'}**{alert_badge}"
+        checks = ", ".join((t3_meta.get("secondary_checks") or [])[:4])
+        tier3_txt = f"{t3_meta.get('primary_formula') or '-'} · 보조: {checks or '-'}"
+        md.append(
+            f"| **{p['name']}** (`{p['ticker']}`) | {tier1_txt} | {tier2_txt} | {tier3_txt} |"
         )
 
     md.append("")

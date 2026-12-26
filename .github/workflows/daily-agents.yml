@@ -43,11 +43,13 @@ jobs:
 
       - name: Run 6-Stage Daily Agent Pipeline
         env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TARGET_TICKER: ${{ inputs.target_ticker }}
         run: |
           ARGS=""
+          echo "DART_API_KEY configured: $([ -n "$DART_API_KEY" ] && echo yes || echo no)"
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             ARGS="$ARGS --dry-run"
           fi
@@ -74,6 +76,12 @@ jobs:
           assert Path("reports/daily_briefing_latest.json").exists(), "daily_briefing_latest.json missing"
           assert Path("reports/prediction_ledger.jsonl").exists(), "prediction_ledger.jsonl missing"
           assert Path("reports/learning_agent_latest.json").exists(), "learning_agent_latest.json missing"
+          val_rep = json.loads(Path("reports/valuation_agent_latest.json").read_text(encoding="utf-8"))
+          for p in val_rep.get("portfolio_diagnostics") or []:
+            assert "tree_tier1" in p and "tree_tier2" in p and "tree_tier3" in p, f"tree_tier missing on {p.get('ticker')}"
+            if p.get("manual_review_note") is not None:
+              mrn = p["manual_review_note"]
+              assert "dart_check" in mrn and "dart_status" in mrn, f"dart keys missing on {p.get('ticker')}"
           print(f"✅ Agent pipeline verified: status={run_log['overall_status']}, ledger={run_log['ledger_summary']['total_records']}")
           PY
 
@@ -81,7 +89,7 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "Track Radar Agent Bot"
-          git add reports/ data/krx_universe_index.json data/consensus_cache.json data/ma_snapshots.json
+          git add reports/ data/krx_universe_index.json data/consensus_cache.json data/ma_snapshots.json data/tree_monthly_lock.json
           if git diff --staged --quiet; then
             echo "변경된 에이전트 리포트·종가 데이터가 없어 커밋을 건너뜁니다."
             exit 0

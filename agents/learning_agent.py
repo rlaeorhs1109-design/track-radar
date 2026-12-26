@@ -211,6 +211,10 @@ def _extract_current_ledger_records(briefing: dict, valuation: dict, flow: dict)
                 "flow_grade": f_row.get("flow_grade") or "UNKNOWN",
                 "trend_state": act.get("trend_state") or ((f_row.get("technical") or {}).get("trend_alignment_state")),
                 "anomaly_tags": list(act.get("anomaly_tags") or []),
+                "tree_asset_class": ((act.get("tree_tier1") or v_row.get("tree_tier1") or {}).get("asset_class")),
+                "tree_size_tier": ((act.get("tree_tier1") or v_row.get("tree_tier1") or {}).get("size_tier")),
+                "tree_style_tag": ((act.get("tree_tier2") or v_row.get("tree_tier2") or {}).get("style_tag")),
+                "tree_primary_formula": ((act.get("tree_tier3") or v_row.get("tree_tier3") or {}).get("primary_formula")),
             }
         )
     return records
@@ -499,6 +503,7 @@ def render_learning_markdown(report: dict) -> str:
         "",
         "## 1. 예측 원장 누적 현황 (`reports/prediction_ledger.jsonl`)",
         f"- 총 누적 레코드: **{ls['total_records']}건** (신규 추가 `{ls['inserted_count']}` · 갱신 `{ls['updated_count']}` · 고유 기준일 `{ls['unique_dates']}일` · 고유 종목 `{ls['unique_tickers']}종목`)",
+        f"- **분류 트리 성격 분포**: `{report.get('tree_style_distribution') or {}}`",
         "",
         "## 2. 사후 매칭 & 오차 분석 (30D / 90D)",
         f"- **표본 상태**: **`{report['ex_post_status']}`** · 진행률 **`{sp['matched_30d_plus']}/{sp['target']}건 ({sp['pct']}%)`** · 가중치 재산출 상태: **`{sp['recalibration_lock_state']}`**",
@@ -586,12 +591,20 @@ def run_learning_agent(
         today_records, real_ex_post, test_ex_post, briefing, valuation, risk, sample_progress
     )
 
+    tree_style_dist = dict(
+        Counter(
+            str(r.get("tree_style_tag") or "미분류")
+            for r in today_records
+        )
+    )
+
     report = {
-        "schema_version": "track-radar-learning-agent/1.0",
+        "schema_version": "track-radar-learning-agent/1.1",
         "generated_at": _now_kst_str(),
         "market_close_date": as_of_date,
         "guardrail_policy": GUARDRAIL_POLICY,
         "concentration_policy_draft": CONCENTRATION_POLICY_DRAFT,
+        "tree_style_distribution": tree_style_dist,
         "ledger_stats": ledger_stats,
         "latest_recorded_entries": today_records,
         "ex_post_status": sample_progress["status"],
