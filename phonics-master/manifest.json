@@ -1,9 +1,8 @@
 {
   "name": "AI 파닉스 마스터",
   "short_name": "파닉스 마스터",
-  "description": "AI 적응형 파닉스 통합 교육 PWA — 단모음, 혼합자음, 매직 e 집중 학습",
-  "start_url": "./index.html",
-  "scope": "./",
+  "description": "AI 파닉스 마스터가 새 주소로 이전되었습니다.",
+  "start_url": "https://rlaeorhs1109-design.github.io/phonics-master/",
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#4F46E5",
@@ -11,16 +10,22 @@
   "lang": "ko",
   "icons": [
     {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "https://rlaeorhs1109-design.github.io/phonics-master/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon.svg",
+      "src": "https://rlaeorhs1109-design.github.io/phonics-master/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://rlaeorhs1109-design.github.io/phonics-master/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "maskable"
+      "purpose": "any"
     }
   ]
 }
