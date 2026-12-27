@@ -16,6 +16,12 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AGENTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if AGENTS_DIR not in sys.path:
+    sys.path.insert(0, AGENTS_DIR)
+
+from portfolio_config import DEFAULT_PORTFOLIO_TICKERS  # type: ignore
+
 DATA_DIR = os.path.join(ROOT_DIR, "data")
 REPORTS_DIR = os.path.join(ROOT_DIR, "reports")
 
@@ -27,7 +33,22 @@ VALUATION_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 LOCAL_MARKET_DATA_PATH = os.path.join(DATA_DIR, "market_data.json")
 DEFAULT_OUTPUT_PATH = os.path.join(REPORTS_DIR, "flow_agent_latest.json")
 
-DEFAULT_PORTFOLIO_TICKERS = ["353200", "003670", "487240", "207940", "005930"]
+# 매크로 신호등 히스테리시스(완충 구간) 컷오프 상수
+# - 이전 상태가 없으면 단일 70/50 호환 기준 적용
+# - 이전 상태가 있으면 진입 72/52, 이탈 67/47 완충 구간 적용
+MACRO_HYSTERESIS_THRESHOLDS = {
+    "allow_enter": 72.0,
+    "allow_exit": 67.0,
+    "reduce_enter": 52.0,
+    "reduce_exit": 47.0,
+    "single_allow": 70.0,
+    "single_reduce": 50.0,
+}
+
+# 추격매수 과열 판정 임계치
+OVEREXTENDED_DISP20_PCT = 12.0
+OVEREXTENDED_DISP60_PCT = 20.0
+OVEREXTENDED_RET5D_PCT = 15.0
 
 KNOWN_ETF_DRIVERS = {
     "487240": {
@@ -72,11 +93,38 @@ def _load_json(path: str, default=None):
         return default if default is not None else {}
 
 
-def _score_to_macro_signal(score: float | None, phase: str | None = None) -> str:
+def _score_to_macro_signal(
+    score: float | None,
+    phase: str | None = None,
+    prev_signal: str | None = None,
+) -> str:
     if score is not None:
-        if score >= 70:
+        prev_up = str(prev_signal or "").strip().upper()
+        if prev_up in ("ALLOW", "REDUCE", "BLOCK"):
+            th = MACRO_HYSTERESIS_THRESHOLDS
+            if prev_up == "ALLOW":
+                if score >= th["allow_exit"]:
+                    return "ALLOW"
+                if score < th["reduce_exit"]:
+                    return "BLOCK"
+                return "REDUCE"
+            if prev_up == "REDUCE":
+                if score >= th["allow_enter"]:
+                    return "ALLOW"
+                if score < th["reduce_exit"]:
+                    return "BLOCK"
+                return "REDUCE"
+            # prev_up == "BLOCK"
+            if score >= th["allow_enter"]:
+                return "ALLOW"
+            if score >= th["reduce_enter"]:
+                return "REDUCE"
+            return "BLOCK"
+
+        # 이전 상태 없으면 기존 단일 70/50 호환 유지
+        if score >= MACRO_HYSTERESIS_THRESHOLDS["single_allow"]:
             return "ALLOW"
-        if score >= 50:
+        if score >= MACRO_HYSTERESIS_THRESHOLDS["single_reduce"]:
             return "REDUCE"
         return "BLOCK"
     ph = str(phase or "").upper()
@@ -87,16 +135,25 @@ def _score_to_macro_signal(score: float | None, phase: str | None = None) -> str
     return "BLOCK"
 
 
-def _derive_macro_liquidity(driver_signals_doc: dict, local_market_doc: dict) -> dict:
+def _derive_macro_liquidity(
+    driver_signals_doc: dict,
+    local_market_doc: dict,
+    prev_macro_signal: str | None = None,
+) -> dict:
     """
     로컬 market_data.json 스냅샷이 있으면 우선 사용하고,
     없으면 driver_signals.json의 드라이버 강도·외인/기관 유입 폭으로 유동성 상태를 안전 추정.
+    prev_macro_signal이 있으면 히스테리시스(진입 72/52, 이탈 67/47) 적용, 없으면 단일 70/50 호환 유지.
     """
+    prev_norm = str(prev_macro_signal or "").strip().upper()
+    if prev_norm not in ("ALLOW", "REDUCE", "BLOCK"):
+        prev_norm = None
+
     briefing = local_market_doc.get("briefing") if isinstance(local_market_doc, dict) else None
     if isinstance(briefing, dict) and _to_float(briefing.get("score")) is not None:
         score = round(float(briefing["score"]), 1)
         phase = briefing.get("phase")
-        sig = _score_to_macro_signal(score, phase)
+        sig = _score_to_macro_signal(score, phase, prev_signal=prev_norm)
         return {
             "source": "local_market_data",
             "trade_date": local_market_doc.get("latest_trade_date") or "",
@@ -104,6 +161,9 @@ def _derive_macro_liquidity(driver_signals_doc: dict, local_market_doc: dict) ->
             "phase": phase or "",
             "macro_signal": sig,
             "macro_label": {"ALLOW": "진입 허용", "REDUCE": "비중 축소", "BLOCK": "신규 매수 보류"}[sig],
+            "prev_macro_signal": prev_norm,
+            "hysteresis_applied": prev_norm is not None,
+            "hysteresis_thresholds": MACRO_HYSTERESIS_THRESHOLDS,
             "summary": briefing.get("verdict_title") or f"유동성 {score}점 기준 {sig}",
         }
 
@@ -116,6 +176,9 @@ def _derive_macro_liquidity(driver_signals_doc: dict, local_market_doc: dict) ->
             "phase": "TRANSITION",
             "macro_signal": "REDUCE",
             "macro_label": "비중 축소",
+            "prev_macro_signal": prev_norm,
+            "hysteresis_applied": False,
+            "hysteresis_thresholds": MACRO_HYSTERESIS_THRESHOLDS,
             "summary": "수급 스냅샷 부재 — 보수적 비중 축소(REDUCE) 폴백 적용",
         }
 
@@ -128,7 +191,7 @@ def _derive_macro_liquidity(driver_signals_doc: dict, local_market_doc: dict) ->
     # 드라이버 평균 강도 + 외인/기관 유입 폭 기반 추정 유동성 점수(0~100)
     breadth_adj = (f_in - f_out) * 3.0 + (i_in / max(1, len(signals))) * 8.0
     derived_score = round(max(10.0, min(95.0, avg_str + breadth_adj)), 1)
-    sig = _score_to_macro_signal(derived_score)
+    sig = _score_to_macro_signal(derived_score, prev_signal=prev_norm)
     return {
         "source": "derived_from_driver_signals",
         "trade_date": str(driver_signals_doc.get("updated_at") or "")[:10],
@@ -136,6 +199,9 @@ def _derive_macro_liquidity(driver_signals_doc: dict, local_market_doc: dict) ->
         "phase": "BULL" if sig == "ALLOW" else ("TRANSITION" if sig == "REDUCE" else "BEAR"),
         "macro_signal": sig,
         "macro_label": {"ALLOW": "진입 허용", "REDUCE": "비중 축소", "BLOCK": "신규 매수 보류"}[sig],
+        "prev_macro_signal": prev_norm,
+        "hysteresis_applied": prev_norm is not None,
+        "hysteresis_thresholds": MACRO_HYSTERESIS_THRESHOLDS,
         "avg_driver_strength": round(avg_str, 1),
         "foreign_inflow_drivers": f_in,
         "inst_inflow_drivers": i_in,
@@ -193,14 +259,17 @@ def _compute_flow_score(
     turnover_surge: bool,
     volume_ratio_20d: float | None,
     trend_state: str,
+    ma_stale_fallback: bool = False,
+    ma_source: str = "",
 ) -> tuple[int, str]:
+    ma_bonus_blocked = bool(ma_stale_fallback or ma_source == "driver_signals")
     if not driver_sig:
         base = 50
         if turnover_surge:
             base += 15
         elif volume_ratio_20d and volume_ratio_20d >= 1.3:
             base += 8
-        if trend_state in ("REVERSAL_TO_ALIGNED", "ALIGNED_UP_EARLY", "ALIGNED_UP"):
+        if not ma_bonus_blocked and trend_state in ("REVERSAL_TO_ALIGNED", "ALIGNED_UP_EARLY", "ALIGNED_UP"):
             base += 10
         elif trend_state == "REVERSE_ALIGNED":
             base -= 10
@@ -215,7 +284,7 @@ def _compute_flow_score(
     score += 12 if i_dir == "INFLOW" else (6 if i_dir == "MIXED" else 0)
     if turnover_surge:
         score += 8
-    if trend_state in ("REVERSAL_TO_ALIGNED", "ALIGNED_UP_EARLY"):
+    if not ma_bonus_blocked and trend_state in ("REVERSAL_TO_ALIGNED", "ALIGNED_UP_EARLY"):
         score += 5
     score_int = max(5, min(99, int(round(score))))
     if score_int >= 72:
@@ -382,14 +451,47 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
         if m_snap.get("ret_60d_pct") is not None
         else (v_snap.get("ret_60d_pct") if v_snap.get("ret_60d_pct") is not None else d_snap.get("ret_60d_pct"))
     )
+    ret_5d = _to_float(
+        m_snap.get("ret_5d_pct")
+        if m_snap.get("ret_5d_pct") is not None
+        else (v_snap.get("ret_5d_pct") if v_snap.get("ret_5d_pct") is not None else d_snap.get("ret_5d_pct"))
+    )
     turnover_surge = bool(m_snap.get("turnover_surge_flag") or d_snap.get("turnover_surge_flag") or v_snap.get("turnover_surge_flag"))
     vol_ratio_20d = _to_float(m_snap.get("volume_ratio_20d") or v_snap.get("volume_ratio_20d") or d_snap.get("volume_ratio_20d"))
 
+    # 데이터 품질 플래그 (추세 가산점 신뢰성 구분)
+    if ma_source == "unavailable":
+        data_quality_flag = "MA_UNAVAILABLE"
+    elif ma_source == "driver_signals":
+        data_quality_flag = "PROXY_STALE_DRIVER_SIGNALS" if ma_stale else "PROXY_DRIVER_SIGNALS"
+    elif ma_stale:
+        data_quality_flag = "STALE_FALLBACK"
+    else:
+        data_quality_flag = "VERIFIED_OHLCV"
+
+    # 추격매수 방지 과열 플래그
+    overextended_flag = bool(
+        (disp20 is not None and disp20 > OVEREXTENDED_DISP20_PCT)
+        or (disp60 is not None and disp60 > OVEREXTENDED_DISP60_PCT)
+        or (ret_5d is not None and ret_5d > OVEREXTENDED_RET5D_PCT)
+    )
+
     trend_state, trend_cand, trend_note = _classify_trend_alignment(price, ma20, ma60, disp20, disp60)
+    if overextended_flag:
+        if trend_cand:
+            trend_note = f"{trend_note} · 단기 이격 과열(추격매수 제외)"
+        trend_cand = False
     if trend_state == "MA_DATA_UNAVAILABLE":
         as_of_tag = f"기준일 {ma_as_of}" if ma_as_of else "기준일 미확인"
         trend_note = f"{ma_fallback_reason} ({as_of_tag})"
-    flow_score, flow_grade = _compute_flow_score(driver_sig, turnover_surge, vol_ratio_20d, trend_state)
+    flow_score, flow_grade = _compute_flow_score(
+        driver_sig,
+        turnover_surge,
+        vol_ratio_20d,
+        trend_state,
+        ma_stale_fallback=ma_stale,
+        ma_source=ma_source,
+    )
 
     if turnover_surge:
         volume_signal = "SURGE"
@@ -423,10 +525,13 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
             "disparity_20d_pct": disp20,
             "disparity_60d_pct": disp60,
             "ret_60d_pct": ret_60d,
+            "ret_5d_pct": ret_5d,
             "ma_source": ma_source,
             "ma_as_of": ma_as_of,
             "ma_stale_fallback": ma_stale,
             "ma_fallback_reason": ma_fallback_reason,
+            "data_quality_flag": data_quality_flag,
+            "overextended_flag": overextended_flag,
             "trend_alignment_state": trend_state,
             "trend_candidate_flag": trend_cand,
             "trend_note": trend_note,
@@ -437,9 +542,18 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
 def run_flow_agent(
     portfolio_tickers: list[str] | None = None,
     output_path: str = DEFAULT_OUTPUT_PATH,
+    prev_macro_signal: str | None = None,
 ) -> dict:
     tb = _build_lookup_tables()
-    macro_summary = _derive_macro_liquidity(tb["drv_sig_doc"], tb["mkt_doc"])
+    resolved_prev_macro = prev_macro_signal
+    if resolved_prev_macro is None and os.path.exists(output_path):
+        prev_doc = _load_json(output_path, {})
+        resolved_prev_macro = (prev_doc.get("macro_liquidity") or {}).get("macro_signal")
+    macro_summary = _derive_macro_liquidity(
+        tb["drv_sig_doc"],
+        tb["mkt_doc"],
+        prev_macro_signal=resolved_prev_macro,
+    )
 
     targets = [
         _pad_ticker(t)
@@ -486,7 +600,12 @@ def run_flow_agent(
         for row in all_flow_signals
         if row["technical"]["trend_candidate_flag"]
     ]
-    trend_candidates.sort(key=lambda x: (-x["flow_score"], x["disparity_60d_pct"] or 999))
+    trend_candidates.sort(
+        key=lambda x: (
+            -x["flow_score"],
+            999 if x["disparity_60d_pct"] is None else x["disparity_60d_pct"],
+        )
+    )
 
     ma_unavailable_count = sum(
         1 for row in all_flow_signals if row["technical"]["trend_alignment_state"] == "MA_DATA_UNAVAILABLE"

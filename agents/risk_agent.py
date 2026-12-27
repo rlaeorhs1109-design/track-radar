@@ -2,7 +2,7 @@
 """
 Phase 3: 독립 리스크·행동권고 에이전트 (agents/risk_agent.py)
 - 매크로 브레이크 상태(진입 허용 ALLOW / 비중 축소 REDUCE / 보류 BLOCK),
-  보유·관심 종목(파두 440110, 대덕전자 353200, 포스코퓨처엠 003670, 스피어 347700) 편중도,
+  실보유 5종목(대덕전자 353200, 포스코퓨처엠 003670, KODEX AI전력핵심설비 487240, 삼성바이오로직스 207940, 삼성전자 005930) 편중도,
   Phase 2 이상치 태그(EXTREME_GAP, HARD_FILTER_WARN, TURNAROUND_CHECK, DATA_ESTIMATED),
   Phase 3 수급·추세 시그널을 결합해 종목별 행동 권고(관찰 / 재검증 / 보류 / 분할 검토) 생성
 - 결과 저장: reports/risk_agent_latest.json
@@ -11,19 +11,28 @@ Phase 3: 독립 리스크·행동권고 에이전트 (agents/risk_agent.py)
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AGENTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if AGENTS_DIR not in sys.path:
+    sys.path.insert(0, AGENTS_DIR)
+
+from portfolio_config import DEFAULT_PORTFOLIO_TICKERS  # type: ignore
+
 REPORTS_DIR = os.path.join(ROOT_DIR, "reports")
 
 VALUATION_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 FLOW_REPORT_PATH = os.path.join(REPORTS_DIR, "flow_agent_latest.json")
 DEFAULT_OUTPUT_PATH = os.path.join(REPORTS_DIR, "risk_agent_latest.json")
 
-DEFAULT_PORTFOLIO_TICKERS = ["353200", "003670", "487240", "207940", "005930"]
+OVEREXTENDED_DISP20_PCT = 12.0
+LOW_CONFIDENCE_THRESHOLD = 60.0
+LOW_CONFIDENCE_WEIGHT_CAP_PCT = 10.0
 
 # PROP-MACRO-CONCENTRATION 규칙 초안 (PROPOSAL_ONLY — 자동 매도/주문 실행 금지)
 CONCENTRATION_POLICY_DRAFT = {
@@ -271,9 +280,28 @@ def _evaluate_single_risk(
     tags = list(val_row.get("anomaly_tags") or [])
     risk_tags = [t for t in tags if t != "ETF_ASSET"]
     t1 = val_row.get("tier1_current") or {}
-    t1_upside = float(t1.get("upside_pct") or 0.0)
+    raw_upside = t1.get("upside_pct")
+    t1_upside: float | None = None
+    if raw_upside is not None and raw_upside != "":
+        try:
+            v_up = float(raw_upside)
+            if not (math.isnan(v_up) or math.isinf(v_up)):
+                t1_upside = v_up
+        except Exception:
+            t1_upside = None
     t1_fair = int(t1.get("fair_value") or 0)
-    t2_3y_exp = ((val_row.get("tier2_projection") or {}).get("3Y") or {}).get("explosive")
+    t2_proj = val_row.get("tier2_projection") or {}
+    t2_3y_exp = (t2_proj.get("3Y") or {}).get("explosive")
+    t2_detail = t2_proj.get("explosive_3y_detail") or {}
+    raw_conf = t2_detail.get("confidence_score")
+    valuation_confidence: float | None = None
+    if raw_conf is not None and raw_conf != "":
+        try:
+            v_conf = float(raw_conf)
+            if not (math.isnan(v_conf) or math.isinf(v_conf)):
+                valuation_confidence = v_conf
+        except Exception:
+            valuation_confidence = None
     price = int(val_row.get("current_price") or 0)
 
     has_hf_warn = "HARD_FILTER_WARN" in risk_tags
@@ -283,7 +311,22 @@ def _evaluate_single_risk(
 
     flow_score = int((flow_row or {}).get("flow_score") or 50)
     flow_grade = (flow_row or {}).get("flow_grade") or "NO_DRIVER_FLOW"
-    trend_state = ((flow_row or {}).get("technical") or {}).get("trend_alignment_state") or "MA_DATA_UNAVAILABLE"
+    flow_tech = (flow_row or {}).get("technical") or {}
+    trend_state = flow_tech.get("trend_alignment_state") or "MA_DATA_UNAVAILABLE"
+    ma_stale_fallback = bool(flow_tech.get("ma_stale_fallback"))
+    raw_disp20 = flow_tech.get("disparity_20d_pct")
+    disp20_val: float | None = None
+    if raw_disp20 is not None and raw_disp20 != "":
+        try:
+            v_d20 = float(raw_disp20)
+            if not (math.isnan(v_d20) or math.isinf(v_d20)):
+                disp20_val = v_d20
+        except Exception:
+            disp20_val = None
+    overextended_flag = bool(
+        flow_tech.get("overextended_flag")
+        or (disp20_val is not None and disp20_val > OVEREXTENDED_DISP20_PCT)
+    )
 
     # 리스크 점수(0~100, 높을수록 고위험)
     risk_score = 18 if is_etf else 20
@@ -307,7 +350,7 @@ def _evaluate_single_risk(
         risk_score -= 6
     if trend_state == "REVERSE_ALIGNED":
         risk_score += 8
-    elif trend_state in ("ALIGNED_UP", "ALIGNED_UP_EARLY", "REVERSAL_TO_ALIGNED"):
+    elif not ma_stale_fallback and trend_state in ("ALIGNED_UP", "ALIGNED_UP_EARLY", "REVERSAL_TO_ALIGNED"):
         risk_score -= 4
     risk_score = max(5, min(99, risk_score))
 
@@ -326,6 +369,9 @@ def _evaluate_single_risk(
         if macro_signal == "BLOCK":
             action_code, action_label = "HOLD_OFF", "보류"
             reasons.append("ETF 분산바스켓이나 매크로 브레이크(보류) 작동 — 신규 진입 대기")
+        elif overextended_flag:
+            action_code, action_label = "WATCH", "관찰"
+            reasons.append("추격 금지 · 눌림목 대기 (ETF 단기 이격 과열)")
         elif trend_state in ("ALIGNED_UP", "ALIGNED_UP_EARLY", "REVERSAL_TO_ALIGNED") and flow_score >= 55:
             action_code, action_label = "STAGED_REVIEW", "분할 검토"
             reasons.append(
@@ -337,6 +383,9 @@ def _evaluate_single_risk(
     elif has_hf_warn:
         action_code, action_label = "HOLD_OFF", "보류"
         reasons.append("HARD_FILTER_WARN(적자·재무이상치) 감지 — 펀더멘털 정상화 전 신규 진입 보류")
+    elif t1_upside is None:
+        action_code, action_label = "REVERIFY", "재검증"
+        reasons.append("적정주가 산출 데이터 부족 — 1층 괴리율 결측으로 재검증 필요")
     elif has_ext_gap and has_turnaround:
         action_code, action_label = "REVERIFY", "재검증"
         reasons.append(
@@ -348,6 +397,11 @@ def _evaluate_single_risk(
     elif macro_signal == "BLOCK":
         action_code, action_label = "HOLD_OFF", "보류"
         reasons.append("매크로 브레이크(보류) 작동 — 신규 매수 보류 및 신호등 전환 대기")
+    elif t1_upside > 0 and overextended_flag:
+        action_code, action_label = "WATCH", "관찰"
+        reasons.append(
+            f"추격 금지 · 눌림목 대기 (1층 저평가 {t1_upside:+.1f}%이나 단기 이격 과열 감지)"
+        )
     elif t1_upside > 0:
         action_code, action_label = "STAGED_REVIEW", "분할 검토"
         if macro_signal == "REDUCE":
@@ -384,6 +438,35 @@ def _evaluate_single_risk(
             base_cap = min(base_cap, round(max_sec_cap / 2.0, 1))
         weight_cap = round(base_cap, 1)
 
+    # ma_stale_fallback == True 또는 valuation_confidence < 60 시 최대 10.0% 캡 적용
+    low_conf_capped = bool(
+        ma_stale_fallback
+        or (valuation_confidence is not None and valuation_confidence < LOW_CONFIDENCE_THRESHOLD)
+    )
+    if low_conf_capped and weight_cap > LOW_CONFIDENCE_WEIGHT_CAP_PCT:
+        weight_cap = LOW_CONFIDENCE_WEIGHT_CAP_PCT
+        cap_parts = []
+        if ma_stale_fallback:
+            cap_parts.append("일봉 MA 폴백(stale)")
+        if valuation_confidence is not None and valuation_confidence < LOW_CONFIDENCE_THRESHOLD:
+            cap_parts.append(f"신뢰도 {valuation_confidence:.0f}점 < 60")
+        reasons.append(f"데이터 신뢰도 보수 캡({' · '.join(cap_parts)}) — 권고 비중 최대 {LOW_CONFIDENCE_WEIGHT_CAP_PCT:.1f}% 제한")
+
+    # BLOCK / HOLD_OFF 시 신규 진입 상한(new_entry_cap_pct)과 기존 보유 방어 상한(existing_hold_max_pct) 분리
+    if risk_level == "CRITICAL" or has_hf_warn:
+        defensive_hold_cap = 5.0
+    elif risk_level == "HIGH":
+        defensive_hold_cap = 10.0
+    else:
+        defensive_hold_cap = 15.0
+
+    if macro_signal == "BLOCK" or action_code == "HOLD_OFF":
+        new_entry_cap_pct = 0.0
+        existing_hold_max_pct = defensive_hold_cap
+    else:
+        new_entry_cap_pct = weight_cap
+        existing_hold_max_pct = round(max(weight_cap, defensive_hold_cap), 1)
+
     return {
         "ticker": val_row["ticker"],
         "name": val_row["name"],
@@ -400,11 +483,16 @@ def _evaluate_single_risk(
         "flow_score": flow_score,
         "flow_grade": flow_grade,
         "trend_alignment_state": trend_state,
+        "ma_stale_fallback": ma_stale_fallback,
+        "overextended_flag": overextended_flag,
+        "valuation_confidence_score": valuation_confidence,
         "risk_score": risk_score,
         "risk_level": risk_level,
         "action_code": action_code,
         "action_label": action_label,
         "suggested_weight_cap_pct": weight_cap,
+        "new_entry_cap_pct": new_entry_cap_pct,
+        "existing_hold_max_pct": existing_hold_max_pct,
         "single_stock_limit_pct": max_stk_cap,
         "reasons": reasons,
     }
@@ -431,11 +519,12 @@ def _build_rebalance_priority_hints(
         if len(members) < 2:
             continue
 
-        # 유지/관찰 우선(1층 상승여력 높고, 리스크 낮고, 추세 양호할수록 상위)
+        # 유지/관찰 우선(1층 상승여력 높고, 리스크 낮고, 추세 양호할수록 상위; 결측치는 최하위)
         ranked = sorted(
             members,
             key=lambda m: (
-                -float(m.get("tier1_upside_pct") or 0.0),
+                1 if m.get("tier1_upside_pct") is None else 0,
+                -float(m.get("tier1_upside_pct") if m.get("tier1_upside_pct") is not None else -999.0),
                 1 if m.get("trend_alignment_state") == "REVERSE_ALIGNED" else 0,
                 int(m.get("risk_score") or 50),
             ),
@@ -443,7 +532,8 @@ def _build_rebalance_priority_hints(
         hold_candidates = []
         trim_candidates = []
         for idx, m in enumerate(ranked):
-            up = float(m.get("tier1_upside_pct") or 0.0)
+            raw_up = m.get("tier1_upside_pct")
+            up = float(raw_up) if raw_up is not None else None
             tr = str(m.get("trend_alignment_state") or "")
             entry = {
                 "ticker": m["ticker"],
@@ -453,14 +543,18 @@ def _build_rebalance_priority_hints(
                 "action_label": m.get("action_label"),
                 "suggested_weight_cap_pct": m.get("suggested_weight_cap_pct"),
             }
-            if up > 0 and idx == 0:
+            if up is not None and up > 0 and idx == 0:
                 entry["role_hint"] = "1층 저평가·유지/관찰 우선 후보"
                 hold_candidates.append(entry)
-            elif up <= 0 or tr == "REVERSE_ALIGNED":
+            elif up is None or up <= 0 or tr == "REVERSE_ALIGNED":
                 entry["role_hint"] = (
-                    "1층 고평가·역배열 축소 검토 우선 후보"
-                    if (up <= 0 and tr == "REVERSE_ALIGNED")
-                    else "상대 매력 열위·축소 검토 후보"
+                    "적정주가 결측·재검증 우선 후보"
+                    if up is None
+                    else (
+                        "1층 고평가·역배열 축소 검토 우선 후보"
+                        if (up <= 0 and tr == "REVERSE_ALIGNED")
+                        else "상대 매력 열위·축소 검토 후보"
+                    )
                 )
                 trim_candidates.append(entry)
             else:
@@ -474,7 +568,7 @@ def _build_rebalance_priority_hints(
                 {
                     "ticker": top["ticker"],
                     "name": top["name"],
-                    "tier1_upside_pct": float(top.get("tier1_upside_pct") or 0.0),
+                    "tier1_upside_pct": top.get("tier1_upside_pct"),
                     "trend_alignment_state": top.get("trend_alignment_state"),
                     "action_label": top.get("action_label"),
                     "suggested_weight_cap_pct": top.get("suggested_weight_cap_pct"),
@@ -487,7 +581,7 @@ def _build_rebalance_priority_hints(
                 {
                     "ticker": tail["ticker"],
                     "name": tail["name"],
-                    "tier1_upside_pct": float(tail.get("tier1_upside_pct") or 0.0),
+                    "tier1_upside_pct": tail.get("tier1_upside_pct"),
                     "trend_alignment_state": tail.get("trend_alignment_state"),
                     "action_label": tail.get("action_label"),
                     "suggested_weight_cap_pct": tail.get("suggested_weight_cap_pct"),
@@ -495,9 +589,12 @@ def _build_rebalance_priority_hints(
                 }
             )
 
-        hold_names = ", ".join(f"{x['name']}({x['tier1_upside_pct']:+.1f}%)" for x in hold_candidates)
+        def _fmt_up(u):
+            return f"{float(u):+.1f}%" if u is not None else "N/A"
+
+        hold_names = ", ".join(f"{x['name']}({_fmt_up(x['tier1_upside_pct'])})" for x in hold_candidates)
         trim_names = ", ".join(
-            f"{x['name']}({x['tier1_upside_pct']:+.1f}%·{x['trend_alignment_state']})" for x in trim_candidates
+            f"{x['name']}({_fmt_up(x['tier1_upside_pct'])}·{x['trend_alignment_state']})" for x in trim_candidates
         )
         excess = round(float(sec.get("share_pct") or 0.0) - float(sec.get("limit_pct") or 35.0), 1)
         hints.append(
@@ -619,6 +716,8 @@ if __name__ == "__main__":
                 "action": r["action_label"],
                 "risk": f"{r['risk_score']}({r['risk_level']})",
                 "weight_cap_pct": r["suggested_weight_cap_pct"],
+                "new_entry_cap_pct": r["new_entry_cap_pct"],
+                "existing_hold_max_pct": r["existing_hold_max_pct"],
                 "tags": r["anomaly_tags"],
                 "reason": r["reasons"][0] if r["reasons"] else "",
             }
