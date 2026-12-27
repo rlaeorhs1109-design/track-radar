@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-learning-agent/1.1",
-  "generated_at": "2026-12-27 09:17 KST",
+  "generated_at": "2026-12-27 09:33 KST",
   "market_close_date": "2026-12-24",
   "guardrail_policy": {
     "mode": "PROPOSAL_ONLY",
@@ -32,7 +32,7 @@
   "latest_recorded_entries": [
     {
       "market_close_date": "2026-12-24",
-      "recorded_at": "2026-12-27 09:17 KST",
+      "recorded_at": "2026-12-27 09:33 KST",
       "ticker": "353200",
       "name": "대덕전자",
       "screener_sector": "semi",
@@ -63,7 +63,7 @@
     },
     {
       "market_close_date": "2026-12-24",
-      "recorded_at": "2026-12-27 09:17 KST",
+      "recorded_at": "2026-12-27 09:33 KST",
       "ticker": "003670",
       "name": "포스코퓨처엠",
       "screener_sector": "battery",
@@ -97,7 +97,7 @@
     },
     {
       "market_close_date": "2026-12-24",
-      "recorded_at": "2026-12-27 09:17 KST",
+      "recorded_at": "2026-12-27 09:33 KST",
       "ticker": "487240",
       "name": "KODEX AI전력핵심설비",
       "screener_sector": "etf",
@@ -130,7 +130,7 @@
     },
     {
       "market_close_date": "2026-12-24",
-      "recorded_at": "2026-12-27 09:17 KST",
+      "recorded_at": "2026-12-27 09:33 KST",
       "ticker": "207940",
       "name": "삼성바이오로직스",
       "screener_sector": "bio",
@@ -163,7 +163,7 @@
     },
     {
       "market_close_date": "2026-12-24",
-      "recorded_at": "2026-12-27 09:17 KST",
+      "recorded_at": "2026-12-27 09:33 KST",
       "ticker": "005930",
       "name": "삼성전자",
       "screener_sector": "semi",

@@ -20,6 +20,7 @@ import json
 import math
 import os
 import re
+import statistics
 from datetime import datetime, timedelta, timezone
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -300,6 +301,64 @@ def _is_high_growth_axis(name: str, sector: str, screener_sector: str) -> bool:
     )
 
 
+def compute_weekly_rsi_14_from_closes(weekly_closes: list | None) -> float | None:
+    """
+    주봉 종가 시계열에서 최근 14주 상승폭 평균(AU)/하락폭 평균(AD) 기반 RSI(14) 산출.
+    주봉 표본이 15개 미만이면 억지 보간 없이 None 반환.
+    """
+    if not isinstance(weekly_closes, list):
+        return None
+    clean: list[float] = []
+    for x in weekly_closes:
+        v = _to_float_or_none(x)
+        if v is not None and v > 0:
+            clean.append(v)
+    if len(clean) < 15:
+        return None
+    recent = clean[-15:]
+    deltas = [recent[i] - recent[i - 1] for i in range(1, len(recent))]
+    au = sum(max(0.0, d) for d in deltas) / 14.0
+    ad = sum(max(0.0, -d) for d in deltas) / 14.0
+    if au == 0.0 and ad == 0.0:
+        return 50.0
+    if ad == 0.0:
+        return 100.0
+    return round(100.0 - (100.0 / (1.0 + (au / ad))), 1)
+
+
+def compute_broker_target_median(cns_rec: dict | None, val_extra: dict | None = None) -> int | None:
+    """
+    기존 CONSENSUS_CACHE 내 증권사 목표주가 배열/필드에서 중앙값(정수) 산출.
+    단일 값만 있거나 필드가 없으면 반드시 None(null) 유지.
+    """
+    array_keys = (
+        "broker_target_prices",
+        "target_prices",
+        "broker_targets",
+        "consensus_target_prices",
+        "analyst_target_prices",
+    )
+    for src in (cns_rec, val_extra):
+        if not isinstance(src, dict):
+            continue
+        for k in array_keys:
+            raw_arr = src.get(k)
+            if isinstance(raw_arr, list):
+                vals = []
+                for item in raw_arr:
+                    v = _to_float_or_none(item.get("price") if isinstance(item, dict) else item)
+                    if v is not None and v > 0:
+                        vals.append(v)
+                if len(vals) >= 2:
+                    return int(round(statistics.median(vals)))
+        # 사전 계산된 중앙값 필드가 있고 표본 2건 이상이 확인된 경우만 허용 (단일 target_price 폴백 금지)
+        med = _to_float_or_none(src.get("broker_target_median"))
+        cnt = _to_float_or_none(src.get("broker_target_count"))
+        if med is not None and med > 0 and (cnt is None or cnt >= 2):
+            return int(round(med))
+    return None
+
+
 def classify_stock_tree(
     stock: dict,
     *,
@@ -307,6 +366,7 @@ def classify_stock_tree(
     index_sets: dict[str, set[str]] | None = None,
     driver_ctx: dict | None = None,
     ma_rec: dict | None = None,
+    cns_rec: dict | None = None,
     val_extra: dict | None = None,
     macro_signal: str = "REDUCE",
     ref_dt: datetime | None = None,
@@ -472,15 +532,21 @@ def classify_stock_tree(
     low_52w = _to_float_or_none((ma_rec or {}).get("low_52w") or extra.get("low_52w"))
     if low_52w is not None and low_52w <= 0:
         low_52w = None
+    # high_52w / low_52w 동일 구간 일관성 보정 (low > high 비정상 시 null)
+    if high_52w is not None and low_52w is not None and low_52w > high_52w:
+        low_52w = None
     retracement_50 = (
-        int(round((high_52w + low_52w) / 2.0))
-        if (high_52w is not None and low_52w is not None and high_52w > low_52w)
+        int(round((high_52w + low_52w) * 0.5))
+        if (high_52w is not None and low_52w is not None and high_52w >= low_52w > 0)
         else None
     )
-    weekly_rsi_14 = _to_float_or_none((ma_rec or {}).get("weekly_rsi_14") or extra.get("weekly_rsi_14"))
-    broker_target_median = _to_float_or_none(extra.get("broker_target_median") or extra.get("target_price"))
-    if broker_target_median is not None and broker_target_median <= 0:
-        broker_target_median = None
+    weekly_rsi_14 = _to_float_or_none((ma_rec or {}).get("weekly_rsi_14"))
+    if weekly_rsi_14 is None and isinstance((ma_rec or {}).get("weekly_closes"), list):
+        weekly_rsi_14 = compute_weekly_rsi_14_from_closes((ma_rec or {}).get("weekly_closes"))
+    if weekly_rsi_14 is not None and not (0.0 <= weekly_rsi_14 <= 100.0):
+        weekly_rsi_14 = None
+
+    broker_target_median = compute_broker_target_median(cns_rec, extra)
     ma20_p = _to_float_or_none((ma_rec or {}).get("ma20_price"))
     if ma20_p is not None and ma20_p <= 0:
         ma20_p = None
@@ -497,7 +563,7 @@ def classify_stock_tree(
         "high_52w_price": int(round(high_52w)) if high_52w is not None else None,
         "low_52w_price": int(round(low_52w)) if low_52w is not None else None,
         "weekly_rsi_14": round(weekly_rsi_14, 1) if weekly_rsi_14 is not None else None,
-        "broker_target_median": int(round(broker_target_median)) if broker_target_median is not None else None,
+        "broker_target_median": broker_target_median,
         "ma20_price": int(round(ma20_p)) if ma20_p is not None else None,
         "ma60_price": int(round(ma60_p)) if ma60_p is not None else None,
         "tier2_3y_range": t2_detail.get("range") if isinstance(t2_detail.get("range"), dict) else None,

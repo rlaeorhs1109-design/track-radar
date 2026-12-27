@@ -269,16 +269,52 @@ def fetch_single_close_price(ticker: str) -> dict | None:
     return None
 
 
-def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 4) -> dict | None:
+def _resample_weekly_closes(ordered_dates: list[str], closes: list[float]) -> list[float]:
+    """일봉 종가를 ISO 주차별 마지막 거래일 종가(주봉)로 리샘플링."""
+    by_week: dict[tuple[int, int], float] = {}
+    week_order: list[tuple[int, int]] = []
+    for dt_str, cl in zip(ordered_dates, closes):
+        try:
+            d = datetime.strptime(dt_str[:10], "%Y-%m-%d").date()
+        except Exception:
+            continue
+        iso = d.isocalendar()
+        wk_key = (int(iso[0]), int(iso[1]))
+        if wk_key not in by_week:
+            week_order.append(wk_key)
+        by_week[wk_key] = float(cl)
+    return [by_week[k] for k in week_order]
+
+
+def _compute_weekly_rsi_14(weekly_closes: list[float]) -> float | None:
     """
-    네이버 모바일 일봉 API에서 최근 최대 ~240거래일 종가·거래량을 수집해
-    20일/60일 이동평균(ma20_price, ma60_price), 52주 신고가, 60일 수익률, 20일 거래량 비율 산출.
+    주봉 종가 시계열에서 최근 14주 상승폭 평균(AU) / 하락폭 평균(AD) 기반 RSI(14) 산출.
+    주봉 표본이 15개 미만이면 억지 보간 없이 None 반환.
+    """
+    if not isinstance(weekly_closes, list) or len(weekly_closes) < 15:
+        return None
+    recent = [float(x) for x in weekly_closes[-15:]]
+    deltas = [recent[i] - recent[i - 1] for i in range(1, len(recent))]
+    au = sum(max(0.0, d) for d in deltas) / 14.0
+    ad = sum(max(0.0, -d) for d in deltas) / 14.0
+    if au == 0.0 and ad == 0.0:
+        return 50.0
+    if ad == 0.0:
+        return 100.0
+    rs = au / ad
+    return round(100.0 - (100.0 / (1.0 + rs)), 1)
+
+
+def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 5) -> dict | None:
+    """
+    네이버 모바일 일봉 API에서 최근 약 252거래일(최대 ~300거래일) 종가·고가·저가·거래량을 수집해
+    20일/60일 이동평균, 52주 최고/최저가, 되돌림 50% 가격선, 주봉 RSI(14), 60일 수익률, 20일 거래량 비율 산출.
     """
     tk = str(ticker or "").strip().zfill(6)
     if len(tk) != 6 or not tk.isdigit():
         return None
 
-    by_date: dict[str, tuple[float, float]] = {}
+    by_date: dict[str, tuple[float, float, float, float]] = {}
     for page in range(1, max_pages + 1):
         url = f"https://m.stock.naver.com/api/stock/{tk}/price?pageSize=60&page={page}"
         arr = _http_get_json(url, timeout=12, retries=3)
@@ -289,9 +325,13 @@ def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 4) -> dict | None:
                 continue
             dt = _extract_trade_date(row.get("localTradedAt") or "")
             cl = _to_float(row.get("closePrice"), float("nan"))
+            hi = _to_float(row.get("highPrice"), float("nan"))
+            lo = _to_float(row.get("lowPrice"), float("nan"))
             vol = _to_float(row.get("accumulatedTradingVolume"), 0.0)
             if dt and not math.isnan(cl) and cl > 0:
-                by_date[dt] = (cl, 0.0 if math.isnan(vol) else vol)
+                eff_hi = hi if (not math.isnan(hi) and hi > 0) else cl
+                eff_lo = lo if (not math.isnan(lo) and lo > 0) else cl
+                by_date[dt] = (cl, eff_hi, eff_lo, 0.0 if math.isnan(vol) else vol)
         if len(arr) < 60:
             break
 
@@ -301,9 +341,23 @@ def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 4) -> dict | None:
     # 날짜 오름차순 정렬
     ordered_dates = sorted(by_date.keys())
     closes = [by_date[d][0] for d in ordered_dates]
-    vols = [by_date[d][1] for d in ordered_dates]
+    highs = [by_date[d][1] for d in ordered_dates]
+    lows = [by_date[d][2] for d in ordered_dates]
+    vols = [by_date[d][3] for d in ordered_dates]
     latest_date = ordered_dates[-1]
     latest_close = closes[-1]
+
+    # 최근 약 252거래일(가용 1년 구간) 동일 윈도우 기준 52주 최고·최저가 및 되돌림 50% 산출
+    win_n = min(252, len(closes))
+    high_52w_val = int(round(max(highs[-win_n:]))) if win_n > 0 else None
+    low_52w_val = int(round(min(lows[-win_n:]))) if win_n > 0 else None
+    retrace_50 = (
+        int(round((high_52w_val + low_52w_val) * 0.5))
+        if (high_52w_val is not None and low_52w_val is not None and high_52w_val >= low_52w_val > 0)
+        else None
+    )
+    weekly_closes = _resample_weekly_closes(ordered_dates[-win_n:], closes[-win_n:])
+    weekly_rsi_14 = _compute_weekly_rsi_14(weekly_closes)
 
     if len(closes) < 20:
         return {
@@ -311,7 +365,12 @@ def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 4) -> dict | None:
             "close_price": int(round(latest_close)),
             "ma20_price": None,
             "ma60_price": None,
-            "high_52w": int(round(max(closes))),
+            "high_52w": high_52w_val,
+            "low_52w": low_52w_val,
+            "retracement_50_price": retrace_50,
+            "weekly_rsi_14": weekly_rsi_14,
+            "weekly_samples_count": len(weekly_closes),
+            "weekly_closes": [int(round(w)) for w in weekly_closes[-52:]],
             "disparity_20d_pct": None,
             "disparity_60d_pct": None,
             "ret_60d_pct": None,
@@ -326,7 +385,6 @@ def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 4) -> dict | None:
 
     ma20 = sum(closes[-20:]) / 20.0
     ma60 = (sum(closes[-60:]) / 60.0) if len(closes) >= 60 else None
-    high_52w = max(closes[-240:])
     disp20 = round(((latest_close / ma20) - 1.0) * 100.0, 1) if ma20 > 0 else None
     disp60 = round(((latest_close / ma60) - 1.0) * 100.0, 1) if (ma60 and ma60 > 0) else None
     ret60 = round(((latest_close / closes[-60]) - 1.0) * 100.0, 2) if (len(closes) >= 60 and closes[-60] > 0) else None
@@ -341,7 +399,12 @@ def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 4) -> dict | None:
         "close_price": int(round(latest_close)),
         "ma20_price": int(round(ma20)),
         "ma60_price": int(round(ma60)) if ma60 is not None else None,
-        "high_52w": int(round(high_52w)),
+        "high_52w": high_52w_val,
+        "low_52w": low_52w_val,
+        "retracement_50_price": retrace_50,
+        "weekly_rsi_14": weekly_rsi_14,
+        "weekly_samples_count": len(weekly_closes),
+        "weekly_closes": [int(round(w)) for w in weekly_closes[-52:]],
         "disparity_20d_pct": disp20,
         "disparity_60d_pct": disp60,
         "ret_60d_pct": ret60,
