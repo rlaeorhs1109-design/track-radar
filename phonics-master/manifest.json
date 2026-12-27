@@ -1,0 +1,26 @@
+{
+  "name": "AI 파닉스 마스터",
+  "short_name": "파닉스 마스터",
+  "description": "AI 적응형 파닉스 통합 교육 PWA — 단모음, 혼합자음, 매직 e 집중 학습",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#4F46E5",
+  "background_color": "#EEF6FF",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
