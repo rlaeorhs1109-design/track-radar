@@ -22,6 +22,9 @@ on:
         default: false
         type: boolean
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 permissions:
   contents: write
 
@@ -105,8 +108,19 @@ jobs:
               echo "✅ Push succeeded (attempt $attempt)"
               exit 0
             fi
-            echo "⚠️ Push rejected (attempt $attempt/3), retrying after fetch+rebase..."
+            echo "⚠ Push rejected (attempt $attempt/3), retrying after fetch+rebase..."
             sleep 2
           done
           echo "❌ Push failed after 3 attempts"
           exit 1
+
+      - name: Write failure diagnostic summary
+        if: failure()
+        run: |
+          {
+            echo "### Workflow Failure Summary"
+            echo "- **Workflow:** ${{ github.workflow }}"
+            echo "- **Status:** ${{ job.status }}"
+            echo "- **Commit:** \`${{ github.sha }}\`"
+            echo "- **Run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } >> "$GITHUB_STEP_SUMMARY"
