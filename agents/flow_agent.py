@@ -29,6 +29,7 @@ DRIVER_SIGNALS_PATH = os.path.join(DATA_DIR, "driver_signals.json")
 DRIVER_MAP_PATH = os.path.join(DATA_DIR, "driver_map.json")
 VALUATION_DATA_PATH = os.path.join(DATA_DIR, "valuation_data.json")
 MA_SNAPSHOTS_PATH = os.path.join(DATA_DIR, "ma_snapshots.json")
+INVESTOR_FLOW_SNAPSHOTS_PATH = os.path.join(DATA_DIR, "investor_flow_snapshots.json")
 VALUATION_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 LOCAL_MARKET_DATA_PATH = os.path.join(DATA_DIR, "market_data.json")
 DEFAULT_OUTPUT_PATH = os.path.join(REPORTS_DIR, "flow_agent_latest.json")
@@ -254,6 +255,83 @@ def _classify_trend_alignment(
     return "MA_DATA_UNAVAILABLE", False, "20일/60일 이동평균 스냅샷 미확보 (일봉 수집 대기)"
 
 
+def _to_int(val, default=None):
+    v = _to_float(val, None)
+    if v is None:
+        return default
+    return int(round(v))
+
+
+def _compute_accumulation_metrics(
+    up_down_vol_ratio_20d: float | None,
+    vcp_contraction_ratio: float | None,
+    obv_trend_20d: str | None,
+    stock_foreign_5d_net: float | None,
+    stock_inst_5d_net: float | None,
+) -> tuple[int | None, bool]:
+    """
+    Phase 2 매집 점수(0~100 또는 None) 및 매집 플래그 산출.
+    - 유효 지표가 1개 이상일 때만 산출하며, 전무하면 가짜 추정 없이 (None, False) 반환.
+    """
+    obv_norm = str(obv_trend_20d).strip().upper() if obv_trend_20d is not None else None
+    if obv_norm not in ("UP", "FLAT", "DOWN"):
+        obv_norm = None
+
+    has_vol_ratio = up_down_vol_ratio_20d is not None
+    has_vcp = vcp_contraction_ratio is not None
+    has_obv = obv_norm is not None
+    has_stock_flow = stock_foreign_5d_net is not None or stock_inst_5d_net is not None
+
+    if not (has_vol_ratio or has_vcp or has_obv or has_stock_flow):
+        return None, False
+
+    score = 40.0
+    if has_vol_ratio:
+        vr = float(up_down_vol_ratio_20d)
+        if vr >= 1.50:
+            score += 25.0
+        elif vr >= 1.25:
+            score += 18.0
+        elif vr >= 1.05:
+            score += 6.0
+        elif vr < 0.85:
+            score -= 12.0
+
+    if has_vcp:
+        vcp = float(vcp_contraction_ratio)
+        if vcp <= 0.65:
+            score += 20.0
+        elif vcp <= 0.80:
+            score += 12.0
+        elif vcp >= 1.25:
+            score -= 8.0
+
+    if has_obv:
+        if obv_norm == "UP":
+            score += 18.0
+        elif obv_norm == "FLAT":
+            score += 4.0
+        elif obv_norm == "DOWN":
+            score -= 12.0
+
+    if has_stock_flow:
+        f_pos = stock_foreign_5d_net is not None and stock_foreign_5d_net > 0
+        i_pos = stock_inst_5d_net is not None and stock_inst_5d_net > 0
+        f_neg = stock_foreign_5d_net is not None and stock_foreign_5d_net < 0
+        i_neg = stock_inst_5d_net is not None and stock_inst_5d_net < 0
+        if f_pos and i_pos:
+            score += 17.0
+        elif f_pos or i_pos:
+            score += 8.0
+        elif f_neg and i_neg:
+            score -= 18.0
+        elif f_neg or i_neg:
+            score -= 8.0
+
+    score_int = max(0, min(100, int(round(score))))
+    return score_int, bool(score_int >= 65)
+
+
 def _compute_flow_score(
     driver_sig: dict | None,
     turnover_surge: bool,
@@ -261,8 +339,72 @@ def _compute_flow_score(
     trend_state: str,
     ma_stale_fallback: bool = False,
     ma_source: str = "",
+    stock_foreign_5d_net: float | None = None,
+    stock_inst_5d_net: float | None = None,
+    foreign_consec_buy_days: int | None = None,
+    inst_consec_buy_days: int | None = None,
+    slope_warning: bool = False,
 ) -> tuple[int, str]:
-    ma_bonus_blocked = bool(ma_stale_fallback or ma_source == "driver_signals")
+    ma_bonus_blocked = bool(ma_stale_fallback or ma_source == "driver_signals" or slope_warning)
+    has_stock_level = any(
+        x is not None
+        for x in (stock_foreign_5d_net, stock_inst_5d_net, foreign_consec_buy_days, inst_consec_buy_days)
+    )
+
+    if has_stock_level:
+        # Phase 2: 종목 자체 실수급(STOCK_LEVEL) 최우선 반영, 드라이버 강도는 보조(0.25x)로 완화
+        drv_str = _to_float((driver_sig or {}).get("strength"), 50.0) if driver_sig else 50.0
+        score = 48.0 + ((drv_str if drv_str is not None else 50.0) - 50.0) * 0.25
+
+        f_pos = stock_foreign_5d_net is not None and stock_foreign_5d_net > 0
+        f_neg = stock_foreign_5d_net is not None and stock_foreign_5d_net < 0
+        i_pos = stock_inst_5d_net is not None and stock_inst_5d_net > 0
+        i_neg = stock_inst_5d_net is not None and stock_inst_5d_net < 0
+
+        if f_pos:
+            score += 16.0
+        elif f_neg:
+            score -= 16.0
+        if i_pos:
+            score += 14.0
+        elif i_neg:
+            score -= 14.0
+        if f_pos and i_pos:
+            score += 6.0
+        elif f_neg and i_neg:
+            score -= 6.0
+
+        if foreign_consec_buy_days is not None:
+            if foreign_consec_buy_days >= 5:
+                score += 8.0
+            elif foreign_consec_buy_days >= 3:
+                score += 5.0
+            elif foreign_consec_buy_days >= 1:
+                score += 2.0
+        if inst_consec_buy_days is not None:
+            if inst_consec_buy_days >= 5:
+                score += 6.0
+            elif inst_consec_buy_days >= 3:
+                score += 4.0
+            elif inst_consec_buy_days >= 1:
+                score += 2.0
+
+        if turnover_surge:
+            score += 6.0
+        if not ma_bonus_blocked and trend_state in ("REVERSAL_TO_ALIGNED", "ALIGNED_UP_EARLY"):
+            score += 5.0
+        elif trend_state == "REVERSE_ALIGNED":
+            score -= 4.0
+
+        score_int = max(5, min(99, int(round(score))))
+        if score_int >= 72:
+            grade = "STRONG_INFLOW"
+        elif score_int >= 50:
+            grade = "MIXED"
+        else:
+            grade = "WEAK_OUTFLOW"
+        return score_int, grade
+
     if not driver_sig:
         base = 50
         if turnover_surge:
@@ -276,10 +418,11 @@ def _compute_flow_score(
         score = max(10, min(95, int(round(base))))
         return score, "NO_DRIVER_FLOW"
 
+    # DRIVER_PROXY: driver strength의 과도한 지배력(매크로 중복 반영) 완화 (0.65 -> 0.45 + 10.0)
     strength = _to_float(driver_sig.get("strength"), 50.0) or 50.0
     f_dir = str(driver_sig.get("foreign_flow_dir") or "MIXED").upper()
     i_dir = str(driver_sig.get("inst_flow_dir") or "MIXED").upper()
-    score = strength * 0.65
+    score = 10.0 + strength * 0.45
     score += 18 if f_dir == "INFLOW" else (8 if f_dir == "MIXED" else 0)
     score += 12 if i_dir == "INFLOW" else (6 if i_dir == "MIXED" else 0)
     if turnover_surge:
@@ -301,6 +444,7 @@ def _build_lookup_tables():
     drv_map_doc = _load_json(DRIVER_MAP_PATH, {})
     val_data_doc = _load_json(VALUATION_DATA_PATH, {})
     ma_snap_doc = _load_json(MA_SNAPSHOTS_PATH, {})
+    inv_flow_doc = _load_json(INVESTOR_FLOW_SNAPSHOTS_PATH, {})
     val_rep_doc = _load_json(VALUATION_REPORT_PATH, {})
     mkt_doc = _load_json(LOCAL_MARKET_DATA_PATH, {})
 
@@ -376,7 +520,7 @@ def _build_lookup_tables():
                 if tk not in p2_by_ticker:
                     p2_by_ticker[tk] = row
 
-    # ticker -> ma_snapshots.json (20MA/60MA 전용 일봉 스냅샷: 파두 440110, 스피어 347700 등)
+    # ticker -> ma_snapshots.json (20MA/60MA 전용 일봉 스냅샷)
     ma_stock_snap: dict[str, dict] = {}
     for raw_tk, row in (ma_snap_doc.get("tickers") or {}).items():
         if isinstance(row, dict):
@@ -384,11 +528,22 @@ def _build_lookup_tables():
             if tk:
                 ma_stock_snap[tk] = row
 
+    # ticker -> 선택적 investor_flow_snapshots.json (종목별 실수급 스냅샷)
+    inv_flow_snap: dict[str, dict] = {}
+    inv_source = inv_flow_doc.get("tickers") if isinstance(inv_flow_doc.get("tickers"), dict) else inv_flow_doc
+    if isinstance(inv_source, dict):
+        for raw_tk, row in inv_source.items():
+            if isinstance(row, dict):
+                tk = _pad_ticker(row.get("ticker") or raw_tk)
+                if tk:
+                    inv_flow_snap[tk] = row
+
     return {
         "drv_sig_doc": drv_sig_doc,
         "drv_map_doc": drv_map_doc,
         "val_data_doc": val_data_doc,
         "ma_snap_doc": ma_snap_doc,
+        "inv_flow_doc": inv_flow_doc,
         "val_rep_doc": val_rep_doc,
         "mkt_doc": mkt_doc,
         "sig_by_driver": sig_by_driver,
@@ -396,8 +551,16 @@ def _build_lookup_tables():
         "drv_stock_snap": drv_stock_snap,
         "val_stock_snap": val_stock_snap,
         "ma_stock_snap": ma_stock_snap,
+        "inv_flow_snap": inv_flow_snap,
         "p2_by_ticker": p2_by_ticker,
     }
+
+
+def _first_present(sources: list[dict], key: str):
+    for src in sources:
+        if isinstance(src, dict) and src.get(key) is not None and src.get(key) != "":
+            return src.get(key)
+    return None
 
 
 def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
@@ -407,6 +570,7 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
     p2 = tb["p2_by_ticker"].get(tk) or {}
     v_snap = tb["val_stock_snap"].get(tk) or {}
     m_snap = tb["ma_stock_snap"].get(tk) or {}
+    inv_snap = (tb.get("inv_flow_snap") or {}).get(tk) or {}
     d_snap = tb["drv_stock_snap"].get(tk) or {}
     d_map = tb["ticker_to_driver"].get(tk) or {}
 
@@ -459,6 +623,37 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
     turnover_surge = bool(m_snap.get("turnover_surge_flag") or d_snap.get("turnover_surge_flag") or v_snap.get("turnover_surge_flag"))
     vol_ratio_20d = _to_float(m_snap.get("volume_ratio_20d") or v_snap.get("volume_ratio_20d") or d_snap.get("volume_ratio_20d"))
 
+    # Phase 2: 종목별 실수급 옵셔널 필드 (결측 시 None 유지, 합성 금지)
+    flow_sources_order = [inv_snap, m_snap, v_snap]
+    stock_foreign_5d_net = _to_float(_first_present(flow_sources_order, "stock_foreign_5d_net"))
+    stock_inst_5d_net = _to_float(_first_present(flow_sources_order, "stock_inst_5d_net"))
+    foreign_consec_buy_days = _to_int(_first_present(flow_sources_order, "foreign_consec_buy_days"))
+    inst_consec_buy_days = _to_int(_first_present(flow_sources_order, "inst_consec_buy_days"))
+
+    has_stock_level_flow = any(
+        x is not None
+        for x in (stock_foreign_5d_net, stock_inst_5d_net, foreign_consec_buy_days, inst_consec_buy_days)
+    )
+    if has_stock_level_flow:
+        flow_source = "STOCK_LEVEL"
+    elif driver_sig:
+        flow_source = "DRIVER_PROXY"
+    else:
+        flow_source = "UNAVAILABLE"
+
+    # Phase 2: 상승 초입·매집 기술지표 옵셔널 필드 (결측 시 None 유지)
+    tech_sources_order = [m_snap, v_snap, d_snap]
+    ma20_slope_5d_pct = _to_float(_first_present(tech_sources_order, "ma20_slope_5d_pct"))
+    up_down_vol_ratio_20d = _to_float(_first_present(tech_sources_order, "up_down_vol_ratio_20d"))
+    vcp_contraction_ratio = _to_float(_first_present(tech_sources_order, "vcp_contraction_ratio"))
+    raw_obv = _first_present(tech_sources_order, "obv_trend_20d")
+    obv_trend_20d = str(raw_obv).strip().upper() if raw_obv is not None else None
+    if obv_trend_20d not in ("UP", "FLAT", "DOWN"):
+        obv_trend_20d = None
+
+    slope_data_available = ma20_slope_5d_pct is not None
+    slope_warning = False
+
     # 데이터 품질 플래그 (추세 가산점 신뢰성 구분)
     if ma_source == "unavailable":
         data_quality_flag = "MA_UNAVAILABLE"
@@ -477,6 +672,26 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
     )
 
     trend_state, trend_cand, trend_note = _classify_trend_alignment(price, ma20, ma60, disp20, disp60)
+
+    # 상승 초입 정밀화: price >= ma20이더라도 20MA 기울기 하락(< -1.0%) + 매수/매도 거래량비 < 1.0이면 가짜 반등 주의
+    if (
+        ma20_slope_5d_pct is not None
+        and ma20_slope_5d_pct < -1.0
+        and up_down_vol_ratio_20d is not None
+        and up_down_vol_ratio_20d < 1.0
+        and (
+            (price is not None and ma20 is not None and price >= ma20)
+            or trend_state in ("REVERSAL_TO_ALIGNED", "ALIGNED_UP_EARLY", "BASE_LINE_RECOVERY")
+        )
+    ):
+        slope_warning = True
+        if trend_state == "REVERSAL_TO_ALIGNED":
+            trend_state = "BASE_LINE_RECOVERY"
+        trend_cand = False
+        trend_note = (
+            f"{trend_note} · 가짜 반등 주의(20MA 5일 기울기 {ma20_slope_5d_pct:+.1f}%, 상승/하락 거래량비 {up_down_vol_ratio_20d:.2f})"
+        )
+
     if overextended_flag:
         if trend_cand:
             trend_note = f"{trend_note} · 단기 이격 과열(추격매수 제외)"
@@ -484,6 +699,15 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
     if trend_state == "MA_DATA_UNAVAILABLE":
         as_of_tag = f"기준일 {ma_as_of}" if ma_as_of else "기준일 미확인"
         trend_note = f"{ma_fallback_reason} ({as_of_tag})"
+
+    accumulation_score, accumulation_flag = _compute_accumulation_metrics(
+        up_down_vol_ratio_20d=up_down_vol_ratio_20d,
+        vcp_contraction_ratio=vcp_contraction_ratio,
+        obv_trend_20d=obv_trend_20d,
+        stock_foreign_5d_net=stock_foreign_5d_net,
+        stock_inst_5d_net=stock_inst_5d_net,
+    )
+
     flow_score, flow_grade = _compute_flow_score(
         driver_sig,
         turnover_surge,
@@ -491,7 +715,27 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
         trend_state,
         ma_stale_fallback=ma_stale,
         ma_source=ma_source,
+        stock_foreign_5d_net=stock_foreign_5d_net,
+        stock_inst_5d_net=stock_inst_5d_net,
+        foreign_consec_buy_days=foreign_consec_buy_days,
+        inst_consec_buy_days=inst_consec_buy_days,
+        slope_warning=slope_warning,
     )
+
+    if flow_source == "STOCK_LEVEL":
+        f_txt = (
+            "순매수" if (stock_foreign_5d_net is not None and stock_foreign_5d_net > 0)
+            else ("순매도" if (stock_foreign_5d_net is not None and stock_foreign_5d_net < 0) else "보합/미확인")
+        )
+        i_txt = (
+            "순매수" if (stock_inst_5d_net is not None and stock_inst_5d_net > 0)
+            else ("순매도" if (stock_inst_5d_net is not None and stock_inst_5d_net < 0) else "보합/미확인")
+        )
+        flow_summary_str = f"종목 실수급(STOCK_LEVEL): 외인 {f_txt} · 기관 {i_txt}"
+    elif driver_sig:
+        flow_summary_str = driver_sig.get("flow_summary") or "드라이버 수급 추정(DRIVER_PROXY)"
+    else:
+        flow_summary_str = "드라이버 매핑 없음 (개별 수급·거래량 스냅샷 기준)"
 
     if turnover_surge:
         volume_signal = "SURGE"
@@ -510,11 +754,21 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
         "driver_name": (driver_sig or {}).get("name") or d_map.get("driver_name") or None,
         "driver_role": d_map.get("role") or d_snap.get("role") or None,
         "driver_strength": _to_float((driver_sig or {}).get("strength")),
+        "flow_source": flow_source,
         "foreign_flow_dir": (driver_sig or {}).get("foreign_flow_dir") or "UNAVAILABLE",
         "inst_flow_dir": (driver_sig or {}).get("inst_flow_dir") or "UNAVAILABLE",
-        "flow_summary": (driver_sig or {}).get("flow_summary") or "드라이버 매핑 없음 (개별 수급·거래량 스냅샷 기준)",
+        "stock_flow": {
+            "stock_foreign_5d_net": stock_foreign_5d_net,
+            "stock_inst_5d_net": stock_inst_5d_net,
+            "foreign_consec_buy_days": foreign_consec_buy_days,
+            "inst_consec_buy_days": inst_consec_buy_days,
+        },
+        "flow_summary": flow_summary_str,
         "flow_score": flow_score,
         "flow_grade": flow_grade,
+        "accumulation_score": accumulation_score,
+        "accumulation_flag": accumulation_flag,
+        "slope_warning": slope_warning,
         "volume_signal": volume_signal,
         "volume_ratio_20d": vol_ratio_20d,
         "turnover_surge_flag": turnover_surge,
@@ -526,6 +780,14 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
             "disparity_60d_pct": disp60,
             "ret_60d_pct": ret_60d,
             "ret_5d_pct": ret_5d,
+            "ma20_slope_5d_pct": ma20_slope_5d_pct,
+            "slope_data_available": slope_data_available,
+            "slope_warning": slope_warning,
+            "up_down_vol_ratio_20d": up_down_vol_ratio_20d,
+            "vcp_contraction_ratio": vcp_contraction_ratio,
+            "obv_trend_20d": obv_trend_20d,
+            "accumulation_score": accumulation_score,
+            "accumulation_flag": accumulation_flag,
             "ma_source": ma_source,
             "ma_as_of": ma_as_of,
             "ma_stale_fallback": ma_stale,
@@ -588,10 +850,14 @@ def run_flow_agent(
             "name": row["name"],
             "current_price": row["current_price"],
             "driver_name": row["driver_name"],
+            "flow_source": row["flow_source"],
             "flow_score": row["flow_score"],
             "flow_grade": row["flow_grade"],
             "foreign_flow_dir": row["foreign_flow_dir"],
             "inst_flow_dir": row["inst_flow_dir"],
+            "accumulation_flag": row["accumulation_flag"],
+            "accumulation_score": row["accumulation_score"],
+            "slope_warning": row["slope_warning"],
             "trend_alignment_state": row["technical"]["trend_alignment_state"],
             "disparity_20d_pct": row["technical"]["disparity_20d_pct"],
             "disparity_60d_pct": row["technical"]["disparity_60d_pct"],

@@ -33,6 +33,10 @@ DEFAULT_OUTPUT_PATH = os.path.join(REPORTS_DIR, "risk_agent_latest.json")
 OVEREXTENDED_DISP20_PCT = 12.0
 LOW_CONFIDENCE_THRESHOLD = 60.0
 LOW_CONFIDENCE_WEIGHT_CAP_PCT = 10.0
+MIN_RISK_REWARD_RATIO = 1.5
+DEFAULT_STOP_LOSS_PCT = 0.07
+DILUTION_RISK_THRESHOLD_PCT = 10.0
+EARNINGS_SOON_MAX_DDAY = 7
 
 # PROP-MACRO-CONCENTRATION 규칙 초안 (PROPOSAL_ONLY — 자동 매도/주문 실행 금지)
 CONCENTRATION_POLICY_DRAFT = {
@@ -122,6 +126,61 @@ def _is_etf_row(row: dict) -> bool:
     )
 
 
+def _to_float_or_none(val) -> float | None:
+    if val is None or val == "":
+        return None
+    try:
+        v = float(val)
+        return None if (math.isnan(v) or math.isinf(v)) else v
+    except Exception:
+        return None
+
+
+def _to_int_or_none(val) -> int | None:
+    v = _to_float_or_none(val)
+    return int(round(v)) if v is not None else None
+
+
+def _resolve_portfolio_weights(portfolio_rows: list[dict]) -> tuple[dict[str, float], str]:
+    """
+    Phase 2 실제 평가금액/비중 기반 가중치 산출.
+    - 전체 보유 종목에 position_weight_pct 또는 market_value가 모두 유효(>0)하면 ACTUAL_VALUE.
+    - 일부 또는 전체가 결측이면 기존 개수 동일비중(EQUAL_COUNT_FALLBACK) 유지.
+    """
+    n = len(portfolio_rows)
+    if n == 0:
+        return {}, "EQUAL_COUNT_FALLBACK"
+
+    pos_weights: list[tuple[str, float]] = []
+    for r in portfolio_rows:
+        tk = _pad_ticker(r.get("ticker", ""))
+        w = _to_float_or_none(r.get("position_weight_pct"))
+        if w is None and isinstance(r.get("position"), dict):
+            w = _to_float_or_none(r["position"].get("position_weight_pct"))
+        if w is not None and w > 0:
+            pos_weights.append((tk, w))
+    if len(pos_weights) == n:
+        total_w = sum(w for _, w in pos_weights)
+        if total_w > 0:
+            return {tk: (w / total_w) * 100.0 for tk, w in pos_weights}, "ACTUAL_VALUE"
+
+    mvals: list[tuple[str, float]] = []
+    for r in portfolio_rows:
+        tk = _pad_ticker(r.get("ticker", ""))
+        mv = _to_float_or_none(r.get("market_value"))
+        if mv is None and isinstance(r.get("position"), dict):
+            mv = _to_float_or_none(r["position"].get("market_value"))
+        if mv is not None and mv > 0:
+            mvals.append((tk, mv))
+    if len(mvals) == n:
+        total_mv = sum(mv for _, mv in mvals)
+        if total_mv > 0:
+            return {tk: (mv / total_mv) * 100.0 for tk, mv in mvals}, "ACTUAL_VALUE"
+
+    eq_w = 100.0 / n
+    return {_pad_ticker(r.get("ticker", "")): eq_w for r in portfolio_rows}, "EQUAL_COUNT_FALLBACK"
+
+
 def _analyze_concentration(portfolio_rows: list[dict], macro_signal: str = "REDUCE") -> dict:
     total = len(portfolio_rows)
     policy = CONCENTRATION_POLICY_DRAFT["by_macro"].get(macro_signal, CONCENTRATION_POLICY_DRAFT["by_macro"]["REDUCE"])
@@ -134,6 +193,7 @@ def _analyze_concentration(portfolio_rows: list[dict], macro_signal: str = "REDU
             "equity_count": 0,
             "etf_count": 0,
             "etf_holdings": [],
+            "weighting_mode": "EQUAL_COUNT_FALLBACK",
             "sector_distribution": [],
             "market_distribution": {},
             "hhi": 0.0,
@@ -145,6 +205,7 @@ def _analyze_concentration(portfolio_rows: list[dict], macro_signal: str = "REDU
             "policy_draft_evaluation": {
                 "rule_id": CONCENTRATION_POLICY_DRAFT["rule_id"],
                 "mode": "PROPOSAL_ONLY",
+                "weighting_mode": "EQUAL_COUNT_FALLBACK",
                 "macro_signal": macro_signal,
                 "max_single_sector_pct": max_sec_cap,
                 "max_single_stock_pct": max_stk_cap,
@@ -153,22 +214,34 @@ def _analyze_concentration(portfolio_rows: list[dict], macro_signal: str = "REDU
             },
         }
 
+    weights_by_tk, weighting_mode = _resolve_portfolio_weights(portfolio_rows)
+
     # ETF는 개별주 섹터 편중 집계에서 별도 태그("ETF(분산바스켓)")로 분리해 과대집계 방지
     etf_rows = [r for r in portfolio_rows if _is_etf_row(r)]
     equity_rows = [r for r in portfolio_rows if not _is_etf_row(r)]
 
     sec_counts = Counter(row.get("screener_sector") or "other" for row in equity_rows)
-    mkt_counts = Counter(row.get("market") or "KOSPI" for row in portfolio_rows)
+    sec_weights: dict[str, float] = {}
+    for row in equity_rows:
+        sk = row.get("screener_sector") or "other"
+        sec_weights[sk] = sec_weights.get(sk, 0.0) + weights_by_tk.get(_pad_ticker(row.get("ticker", "")), 0.0)
+
+    mkt_weights: dict[str, float] = {}
+    for row in portfolio_rows:
+        mk = row.get("market") or "KOSPI"
+        mkt_weights[mk] = mkt_weights.get(mk, 0.0) + weights_by_tk.get(_pad_ticker(row.get("ticker", "")), 0.0)
 
     sector_dist = []
     hhi = 0.0
     max_share = 0.0
     concentrated_sectors = []
     breached_sectors = []
-    for sec_k, cnt in sec_counts.most_common():
-        # 전체 포트폴리오(개별주 + ETF) 대비 해당 단일 섹터 비중(%)
-        share = round((cnt / total) * 100.0, 1)
-        hhi += (cnt / total) ** 2
+    ordered_sectors = sorted(sec_counts.keys(), key=lambda sk: (-sec_weights.get(sk, 0.0), -sec_counts[sk], sk))
+    for sec_k in ordered_sectors:
+        cnt = sec_counts[sec_k]
+        raw_share = sec_weights.get(sec_k, 0.0)
+        share = round(raw_share, 1)
+        hhi += (raw_share / 100.0) ** 2
         if share > max_share:
             max_share = share
         label = SECTOR_LABELS.get(sec_k, sec_k)
@@ -194,7 +267,10 @@ def _analyze_concentration(portfolio_rows: list[dict], macro_signal: str = "REDU
     # ETF는 별도 분리 버킷으로 기록 (단일 섹터 편중 초과 판정에서 제외)
     etf_holdings = []
     if etf_rows:
-        etf_share = round((len(etf_rows) / total) * 100.0, 1)
+        etf_share = round(
+            sum(weights_by_tk.get(_pad_ticker(r.get("ticker", "")), 0.0) for r in etf_rows),
+            1,
+        )
         sector_dist.append(
             {
                 "sector_key": "etf",
@@ -224,7 +300,7 @@ def _analyze_concentration(portfolio_rows: list[dict], macro_signal: str = "REDU
         flags.append("SECTOR_CONCENTRATION_WARN")
     if anomaly_density >= 40.0:
         flags.append("HIGH_ANOMALY_EXPOSURE")
-    if (mkt_counts.get("KOSDAQ", 0) / total) >= 0.5:
+    if (mkt_weights.get("KOSDAQ", 0.0) / 100.0) >= 0.5:
         flags.append("KOSDAQ_VOLATILITY_EXPOSURE")
     if etf_rows:
         flags.append("ETF_SECTOR_SEPARATED")
@@ -241,8 +317,9 @@ def _analyze_concentration(portfolio_rows: list[dict], macro_signal: str = "REDU
         "equity_count": len(equity_rows),
         "etf_count": len(etf_rows),
         "etf_holdings": etf_holdings,
+        "weighting_mode": weighting_mode,
         "sector_distribution": sector_dist,
-        "market_distribution": {k: round((v / total) * 100.0, 1) for k, v in mkt_counts.items()},
+        "market_distribution": {k: round(v, 1) for k, v in mkt_weights.items()},
         "hhi": round(hhi, 3),
         "max_sector_share_pct": max_share,
         "concentrated_sectors": concentrated_sectors,
@@ -254,6 +331,7 @@ def _analyze_concentration(portfolio_rows: list[dict], macro_signal: str = "REDU
             "rule_id": CONCENTRATION_POLICY_DRAFT["rule_id"],
             "mode": "PROPOSAL_ONLY",
             "auto_execute": False,
+            "weighting_mode": weighting_mode,
             "macro_signal": macro_signal,
             "max_single_sector_pct": max_sec_cap,
             "max_single_stock_pct": max_stk_cap,
@@ -311,22 +389,89 @@ def _evaluate_single_risk(
 
     flow_score = int((flow_row or {}).get("flow_score") or 50)
     flow_grade = (flow_row or {}).get("flow_grade") or "NO_DRIVER_FLOW"
+    flow_source = (flow_row or {}).get("flow_source") or "UNAVAILABLE"
+    stock_flow = (flow_row or {}).get("stock_flow") or {}
+    stock_foreign_5d_net = _to_float_or_none(stock_flow.get("stock_foreign_5d_net"))
+    stock_inst_5d_net = _to_float_or_none(stock_flow.get("stock_inst_5d_net"))
+    stock_dual_sell = bool(
+        flow_source == "STOCK_LEVEL"
+        and stock_foreign_5d_net is not None
+        and stock_inst_5d_net is not None
+        and stock_foreign_5d_net < 0
+        and stock_inst_5d_net < 0
+    )
+
     flow_tech = (flow_row or {}).get("technical") or {}
     trend_state = flow_tech.get("trend_alignment_state") or "MA_DATA_UNAVAILABLE"
     ma_stale_fallback = bool(flow_tech.get("ma_stale_fallback"))
+    accumulation_flag = bool((flow_row or {}).get("accumulation_flag") or flow_tech.get("accumulation_flag"))
+    accumulation_score = (
+        (flow_row or {}).get("accumulation_score")
+        if (flow_row or {}).get("accumulation_score") is not None
+        else flow_tech.get("accumulation_score")
+    )
     raw_disp20 = flow_tech.get("disparity_20d_pct")
-    disp20_val: float | None = None
-    if raw_disp20 is not None and raw_disp20 != "":
-        try:
-            v_d20 = float(raw_disp20)
-            if not (math.isnan(v_d20) or math.isinf(v_d20)):
-                disp20_val = v_d20
-        except Exception:
-            disp20_val = None
+    disp20_val = _to_float_or_none(raw_disp20)
     overextended_flag = bool(
         flow_tech.get("overextended_flag")
         or (disp20_val is not None and disp20_val > OVEREXTENDED_DISP20_PCT)
     )
+
+    # Phase 2 옵셔널 리스크/일정 필드 (결측 시 None 유지, 경고 미발동)
+    risk_meta = val_row.get("risk_events") if isinstance(val_row.get("risk_events"), dict) else {}
+    cb_bw_dilution_pct = _to_float_or_none(
+        val_row.get("cb_bw_dilution_pct")
+        if val_row.get("cb_bw_dilution_pct") is not None
+        else risk_meta.get("cb_bw_dilution_pct")
+    )
+    debt_ratio = _to_float_or_none(
+        val_row.get("debt_ratio") if val_row.get("debt_ratio") is not None else risk_meta.get("debt_ratio")
+    )
+    interest_coverage = _to_float_or_none(
+        val_row.get("interest_coverage")
+        if val_row.get("interest_coverage") is not None
+        else risk_meta.get("interest_coverage")
+    )
+    next_earnings_dday = _to_int_or_none(
+        val_row.get("next_earnings_dday")
+        if val_row.get("next_earnings_dday") is not None
+        else risk_meta.get("next_earnings_dday")
+    )
+
+    earnings_soon = bool(next_earnings_dday is not None and 0 <= next_earnings_dday <= EARNINGS_SOON_MAX_DDAY)
+    dilution_warn = bool(cb_bw_dilution_pct is not None and cb_bw_dilution_pct >= DILUTION_RISK_THRESHOLD_PCT)
+    if earnings_soon and "EARNINGS_SOON" not in tags:
+        tags.append("EARNINGS_SOON")
+    if dilution_warn and "DILUTION_RISK" not in tags:
+        tags.append("DILUTION_RISK")
+
+    # 손절가·손익비 제안 (PROPOSAL_ONLY · 자동 주문 금지)
+    ma20_p = _to_float_or_none(flow_tech.get("ma20_price"))
+    ma60_p = _to_float_or_none(flow_tech.get("ma60_price"))
+    suggested_stop_loss_price: int | None = None
+    stop_loss_basis: str | None = None
+    if price > 0:
+        support_candidates: list[tuple[float, str]] = []
+        for ma_v, lbl in ((ma60_p, "MA60_SUPPORT"), (ma20_p, "MA20_SUPPORT")):
+            if ma_v is not None and 0 < ma_v < price:
+                drop_pct = (price - ma_v) / price
+                if 0.02 <= drop_pct <= 0.12:
+                    support_candidates.append((ma_v * 0.99, lbl))
+        if support_candidates:
+            # 현재가에 가장 가까운 유효 지지선 선택
+            support_candidates.sort(key=lambda item: -item[0])
+            raw_sl, stop_loss_basis = support_candidates[0]
+        else:
+            raw_sl = price * (1.0 - DEFAULT_STOP_LOSS_PCT)
+            stop_loss_basis = "DEFAULT_MINUS_7PCT"
+        suggested_stop_loss_price = max(10, int(round(raw_sl / 10.0) * 10))
+        if suggested_stop_loss_price >= price:
+            suggested_stop_loss_price = max(10, int(round((price * (1.0 - DEFAULT_STOP_LOSS_PCT)) / 10.0) * 10))
+            stop_loss_basis = "DEFAULT_MINUS_7PCT"
+
+    risk_reward_ratio: float | None = None
+    if not is_etf and price > 0 and t1_fair > 0 and suggested_stop_loss_price is not None and price > suggested_stop_loss_price:
+        risk_reward_ratio = round((t1_fair - price) / (price - suggested_stop_loss_price), 2)
 
     # 리스크 점수(0~100, 높을수록 고위험)
     risk_score = 18 if is_etf else 20
@@ -348,6 +493,12 @@ def _evaluate_single_risk(
         risk_score += 10
     elif flow_grade == "STRONG_INFLOW":
         risk_score -= 6
+    if stock_dual_sell:
+        risk_score += 12
+    if earnings_soon:
+        risk_score += 6
+    if dilution_warn:
+        risk_score += 12
     if trend_state == "REVERSE_ALIGNED":
         risk_score += 8
     elif not ma_stale_fallback and trend_state in ("ALIGNED_UP", "ALIGNED_UP_EARLY", "REVERSAL_TO_ALIGNED"):
@@ -423,6 +574,22 @@ def _evaluate_single_risk(
         reasons.append(f"소속 드라이버 수급 약세(flow {flow_score}점)")
     elif trend_state == "REVERSE_ALIGNED":
         reasons.append("20일·60일 이동평균 역배열 구간 — 추세 전환 확인 병행")
+    if stock_dual_sell:
+        reasons.append("종목 실수급(STOCK_LEVEL) 외인·기관 동반 순매도 감지 — 리스크 가산")
+    if accumulation_flag and not (has_hf_warn or has_ext_gap or has_turnaround) and (is_etf or (t1_upside is not None and t1_upside > 0)):
+        reasons.append(
+            f"매집 신호 동반 (accumulation_score {accumulation_score})"
+            if accumulation_score is not None
+            else "매집 신호 동반"
+        )
+    if earnings_soon:
+        reasons.append(f"EARNINGS_SOON: 실적 발표 D-{next_earnings_dday} 임박 — 단기 변동성 주의")
+    if dilution_warn:
+        reasons.append(f"DILUTION_RISK: CB/BW 희석 우려({cb_bw_dilution_pct:.1f}% ≥ {DILUTION_RISK_THRESHOLD_PCT:.0f}%) 경고")
+    if risk_reward_ratio is not None and risk_reward_ratio < MIN_RISK_REWARD_RATIO:
+        reasons.append(
+            f"손익비 열위 경고 (R:R {risk_reward_ratio:.2f} < {MIN_RISK_REWARD_RATIO:.1f}, 제안 손절가 {suggested_stop_loss_price:,}원 · PROPOSAL_ONLY)"
+        )
 
     # 권고 최대 비중(%) 계산 — REDUCE 단일 종목 상한(20%) 준수 + 섹터 초과 시 보수적 축소
     if action_code == "HOLD_OFF":
@@ -480,12 +647,22 @@ def _evaluate_single_risk(
         "tier1_upside_pct": t1_upside,
         "tier2_3y_explosive": t2_3y_exp,
         "anomaly_tags": tags,
+        "flow_source": flow_source,
         "flow_score": flow_score,
         "flow_grade": flow_grade,
+        "accumulation_flag": accumulation_flag,
+        "accumulation_score": accumulation_score,
         "trend_alignment_state": trend_state,
         "ma_stale_fallback": ma_stale_fallback,
         "overextended_flag": overextended_flag,
         "valuation_confidence_score": valuation_confidence,
+        "cb_bw_dilution_pct": cb_bw_dilution_pct,
+        "debt_ratio": debt_ratio,
+        "interest_coverage": interest_coverage,
+        "next_earnings_dday": next_earnings_dday,
+        "suggested_stop_loss_price": suggested_stop_loss_price,
+        "stop_loss_basis": stop_loss_basis,
+        "risk_reward_ratio": risk_reward_ratio,
         "risk_score": risk_score,
         "risk_level": risk_level,
         "action_code": action_code,

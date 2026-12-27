@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-risk-agent/1.0",
-  "generated_at": "2026-12-28 08:54 KST",
+  "generated_at": "2026-12-28 08:57 KST",
   "market_close_date": "2026-12-24",
   "macro_brake": {
     "signal": "REDUCE",
@@ -41,6 +41,7 @@
         "sector": "ETF·AI전력"
       }
     ],
+    "weighting_mode": "EQUAL_COUNT_FALLBACK",
     "sector_distribution": [
       {
         "sector_key": "semi",
@@ -112,6 +113,7 @@
       "rule_id": "PROP-MACRO-CONCENTRATION",
       "mode": "PROPOSAL_ONLY",
       "auto_execute": false,
+      "weighting_mode": "EQUAL_COUNT_FALLBACK",
       "macro_signal": "REDUCE",
       "max_single_sector_pct": 35.0,
       "max_single_stock_pct": 20.0,
@@ -216,12 +218,22 @@
       "tier1_upside_pct": -23.0,
       "tier2_3y_explosive": 139580,
       "anomaly_tags": [],
-      "flow_score": 38,
+      "flow_source": "DRIVER_PROXY",
+      "flow_score": 40,
       "flow_grade": "WEAK_OUTFLOW",
+      "accumulation_flag": false,
+      "accumulation_score": null,
       "trend_alignment_state": "REVERSE_ALIGNED",
       "ma_stale_fallback": false,
       "overextended_flag": false,
       "valuation_confidence_score": 63.0,
+      "cb_bw_dilution_pct": null,
+      "debt_ratio": null,
+      "interest_coverage": null,
+      "next_earnings_dday": null,
+      "suggested_stop_loss_price": 73560,
+      "stop_loss_basis": "DEFAULT_MINUS_7PCT",
+      "risk_reward_ratio": -3.29,
       "risk_score": 60,
       "risk_level": "HIGH",
       "action_code": "WATCH",
@@ -233,7 +245,8 @@
       "reasons": [
         "이상치 없으나 1층 고평가 구간(-23.0%) — 눌림목·실적 상향 확인까지 관찰",
         "[PROP-MACRO-CONCENTRATION 제안] 반도체 편중(40% > REDUCE 상한 35%) — 동일 섹터 합산 비중 조정 검토",
-        "소속 드라이버 수급 약세(flow 38점)"
+        "소속 드라이버 수급 약세(flow 40점)",
+        "손익비 열위 경고 (R:R -3.29 < 1.5, 제안 손절가 73,560원 · PROPOSAL_ONLY)"
       ]
     },
     {
@@ -252,12 +265,22 @@
         "EXTREME_GAP",
         "TURNAROUND_CHECK"
       ],
-      "flow_score": 15,
+      "flow_source": "DRIVER_PROXY",
+      "flow_score": 20,
       "flow_grade": "WEAK_OUTFLOW",
+      "accumulation_flag": false,
+      "accumulation_score": null,
       "trend_alignment_state": "REVERSE_ALIGNED",
       "ma_stale_fallback": false,
       "overextended_flag": false,
       "valuation_confidence_score": 41.0,
+      "cb_bw_dilution_pct": null,
+      "debt_ratio": null,
+      "interest_coverage": null,
+      "next_earnings_dday": null,
+      "suggested_stop_loss_price": 156800,
+      "stop_loss_basis": "DEFAULT_MINUS_7PCT",
+      "risk_reward_ratio": -12.04,
       "risk_score": 87,
       "risk_level": "CRITICAL",
       "action_code": "REVERIFY",
@@ -268,7 +291,8 @@
       "single_stock_limit_pct": 20.0,
       "reasons": [
         "1층 괴리율 극단치(-84.2%) + 2층 3Y 턴어라운드 괴리 동시 발생 — 실적 추정치 재검증 필요",
-        "소속 드라이버 수급 약세(flow 15점)"
+        "소속 드라이버 수급 약세(flow 20점)",
+        "손익비 열위 경고 (R:R -12.04 < 1.5, 제안 손절가 156,800원 · PROPOSAL_ONLY)"
       ]
     },
     {
@@ -286,12 +310,22 @@
       "anomaly_tags": [
         "ETF_ASSET"
       ],
-      "flow_score": 80,
+      "flow_source": "DRIVER_PROXY",
+      "flow_score": 76,
       "flow_grade": "STRONG_INFLOW",
+      "accumulation_flag": false,
+      "accumulation_score": null,
       "trend_alignment_state": "ALIGNED_UP_EARLY",
       "ma_stale_fallback": false,
       "overextended_flag": false,
       "valuation_confidence_score": 81.0,
+      "cb_bw_dilution_pct": null,
+      "debt_ratio": null,
+      "interest_coverage": null,
+      "next_earnings_dday": null,
+      "suggested_stop_loss_price": 26510,
+      "stop_loss_basis": "MA20_SUPPORT",
+      "risk_reward_ratio": null,
       "risk_score": 20,
       "risk_level": "LOW",
       "action_code": "STAGED_REVIEW",
@@ -301,7 +335,7 @@
       "existing_hold_max_pct": 20.0,
       "single_stock_limit_pct": 20.0,
       "reasons": [
-        "ETF(섹터 분리 집계) · 추세 양호(ALIGNED_UP_EARLY) + 전력망 수급(80점) — 단일 종목 상한 20% 이내 분할 검토"
+        "ETF(섹터 분리 집계) · 추세 양호(ALIGNED_UP_EARLY) + 전력망 수급(76점) — 단일 종목 상한 20% 이내 분할 검토"
       ]
     },
     {
@@ -319,12 +353,22 @@
       "anomaly_tags": [
         "EXTREME_GAP"
       ],
-      "flow_score": 77,
+      "flow_source": "DRIVER_PROXY",
+      "flow_score": 74,
       "flow_grade": "STRONG_INFLOW",
+      "accumulation_flag": false,
+      "accumulation_score": null,
       "trend_alignment_state": "ALIGNED_UP_EARLY",
       "ma_stale_fallback": false,
       "overextended_flag": false,
       "valuation_confidence_score": 63.0,
+      "cb_bw_dilution_pct": null,
+      "debt_ratio": null,
+      "interest_coverage": null,
+      "next_earnings_dday": null,
+      "suggested_stop_loss_price": 1371840,
+      "stop_loss_basis": "MA20_SUPPORT",
+      "risk_reward_ratio": -17.41,
       "risk_score": 44,
       "risk_level": "MEDIUM",
       "action_code": "REVERIFY",
@@ -334,7 +378,8 @@
       "existing_hold_max_pct": 15.0,
       "single_stock_limit_pct": 20.0,
       "reasons": [
-        "이상치 태그(EXTREME_GAP) 확인 — 재무·컨센서스 전제 재검증 필요"
+        "이상치 태그(EXTREME_GAP) 확인 — 재무·컨센서스 전제 재검증 필요",
+        "손익비 열위 경고 (R:R -17.41 < 1.5, 제안 손절가 1,371,840원 · PROPOSAL_ONLY)"
       ]
     },
     {
@@ -350,12 +395,22 @@
       "tier1_upside_pct": 56.3,
       "tier2_3y_explosive": 505720,
       "anomaly_tags": [],
-      "flow_score": 38,
+      "flow_source": "DRIVER_PROXY",
+      "flow_score": 40,
       "flow_grade": "WEAK_OUTFLOW",
+      "accumulation_flag": false,
+      "accumulation_score": null,
       "trend_alignment_state": "REVERSE_ALIGNED",
       "ma_stale_fallback": false,
       "overextended_flag": false,
       "valuation_confidence_score": 63.0,
+      "cb_bw_dilution_pct": null,
+      "debt_ratio": null,
+      "interest_coverage": null,
+      "next_earnings_dday": null,
+      "suggested_stop_loss_price": 171030,
+      "stop_loss_basis": "DEFAULT_MINUS_7PCT",
+      "risk_reward_ratio": 8.05,
       "risk_score": 60,
       "risk_level": "HIGH",
       "action_code": "STAGED_REVIEW",
@@ -367,7 +422,7 @@
       "reasons": [
         "이상치 없음 + 1층 저평가(+56.3%) — REDUCE 규칙 초안(단일 종목 상한 20%) 내 분할 검토",
         "[PROP-MACRO-CONCENTRATION 제안] 반도체 편중(40% > REDUCE 상한 35%) — 동일 섹터 합산 비중 조정 검토",
-        "소속 드라이버 수급 약세(flow 38점)"
+        "소속 드라이버 수급 약세(flow 40점)"
       ]
     }
   ]
