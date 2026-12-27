@@ -196,7 +196,7 @@
       <div class="kpi-card">
         <div class="kpi-lbl">종가 기준일</div>
         <div class="kpi-val num">2026-12-24</div>
-        <div class="kpi-sub">생성 2026-12-25 10:24 KST</div>
+        <div class="kpi-sub">생성 2026-12-27 09:00 KST</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-lbl">매크로 브레이크</div>
@@ -210,7 +210,7 @@
         <div class="kpi-lbl">파이프라인 상태</div>
         <div class="kpi-val num">
           <span class="pill pill-pos">SUCCESS</span>
-          <span>2.62초</span>
+          <span>2.48초</span>
         </div>
         <div class="kpi-sub">6단계 일일 에이전트 러너</div>
       </div>
@@ -233,7 +233,7 @@
     <section class="panel active" id="panel-briefing">
       <div class="card">
         <div class="card-head">
-          <h2>보유·관심 4종목 행동 권고 (Phase 2~4 통합)</h2>
+          <h2>실보유 5종목 행동 권고 (Phase 2~4 통합)</h2>
           <span class="pill pill-neutral num">유니버스 2,711종목</span>
         </div>
         <div class="table-scroll">
@@ -382,6 +382,133 @@
               <span class="reason-txt">이상치 없음 + 1층 저평가(+56.3%) — REDUCE 규칙 초안(단일 종목 상한 20%) 내 분할 검토</span>
             </div>
             
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>1→2→3단계 적정주가 분류 트리</h2>
+          <span class="pill pill-accent num">월고정 2026-12 · ±12% 완충</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>종목 (코드)</th>
+                <th>1단계 (자산군·덩치)</th>
+                <th>2단계 (성격·경고)</th>
+                <th>3단계 (주력 계산 · 보조 점검)</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+            <tr>
+              <td>
+                <div class="stock-cell">
+                  <strong>대덕전자</strong>
+                  <span class="code num">353200</span>
+                </div>
+              </td>
+              <td>
+                <div><strong>개별 주식</strong> · 대형주</div>
+                <div class="sub-num txt-muted">코스피200 편입 우대 (±12%)</div>
+              </td>
+              <td>
+                <span class="pill pill-accent">장기계약·신사업 완충형</span>
+                <div class="sub-num txt-muted">업황 순환 축 + 완충 조건 3/3 충족 (AI·고부가 비중 확대, 1년+ 장기계약/수주, 3년 영업이익 흑자 유지)</div>
+              </td>
+              <td>
+                <div><strong>초과이익(S-RIM) + 선행 PER 혼합(하락 감점 완화)</strong></div>
+                <div class="sub-num txt-muted">보조: AI 비중, 장기계약, 20/60일선, 섹터 쏠림 관리</div>
+              </td>
+            </tr>
+            
+            <tr>
+              <td>
+                <div class="stock-cell">
+                  <strong>포스코퓨처엠</strong>
+                  <span class="code num">003670</span>
+                </div>
+              </td>
+              <td>
+                <div><strong>개별 주식</strong> · 대형주</div>
+                <div class="sub-num txt-muted">코스피200 편입 우대 (±12%)</div>
+              </td>
+              <td>
+                <span class="pill pill-neg">회복 대기·경고형</span>
+                <div class="sub-num txt-muted">1층 괴리율 극단치(-84.2% ≤ -60%) (즉시 경고 우선 적용)</div>
+              </td>
+              <td>
+                <div><strong>순자산 하한선 + 3년 회복 보정 밴드(신뢰도 하향)</strong></div>
+                <div class="sub-num txt-muted">보조: 되돌림 50% 가격선, 주봉 RSI(14) 50선, 증권사 목표가 중간값, 공시·재고 점검</div>
+              </td>
+            </tr>
+            
+            <tr>
+              <td>
+                <div class="stock-cell">
+                  <strong>KODEX AI전력핵심설비</strong>
+                  <span class="code num">487240</span>
+                </div>
+              </td>
+              <td>
+                <div><strong>지수·테마 묶음형</strong> · 지수·테마 묶음형</div>
+                <div class="sub-num txt-muted">월고정 2026-12 (±12%)</div>
+              </td>
+              <td>
+                <span class="pill pill-pos">지수·테마 묶음형</span>
+                <div class="sub-num txt-muted">ETF 자산군 분리 — 개별 EPS/BPS 미사용, 테마 수급·추세·레짐 기준 적용</div>
+              </td>
+              <td>
+                <div><strong>묶음 수급 복리 밴드</strong></div>
+                <div class="sub-num txt-muted">보조: 드라이버 수급, 20/60일선, 시장 레짐</div>
+              </td>
+            </tr>
+            
+            <tr>
+              <td>
+                <div class="stock-cell">
+                  <strong>삼성바이오로직스</strong>
+                  <span class="code num">207940</span>
+                </div>
+              </td>
+              <td>
+                <div><strong>개별 주식</strong> · 대형주</div>
+                <div class="sub-num txt-muted">코스피200 편입 우대 (±12%)</div>
+              </td>
+              <td>
+                <span class="pill pill-neg">회복 대기·경고형</span>
+                <div class="sub-num txt-muted">1층 괴리율 극단치(-66.1% ≤ -60%) (즉시 경고 우선 적용)</div>
+              </td>
+              <td>
+                <div><strong>순자산 하한선 + 3년 회복 보정 밴드(신뢰도 하향)</strong></div>
+                <div class="sub-num txt-muted">보조: 되돌림 50% 가격선, 주봉 RSI(14) 50선, 증권사 목표가 중간값, 공시·재고 점검</div>
+              </td>
+            </tr>
+            
+            <tr>
+              <td>
+                <div class="stock-cell">
+                  <strong>삼성전자</strong>
+                  <span class="code num">005930</span>
+                </div>
+              </td>
+              <td>
+                <div><strong>개별 주식</strong> · 대형주</div>
+                <div class="sub-num txt-muted">코스피200 편입 우대 (±12%)</div>
+              </td>
+              <td>
+                <span class="pill pill-accent">장기계약·신사업 완충형</span>
+                <div class="sub-num txt-muted">업황 순환 축 + 완충 조건 3/3 충족 (AI·고부가 비중 확대, 1년+ 장기계약/수주, 3년 영업이익 흑자 유지)</div>
+              </td>
+              <td>
+                <div><strong>초과이익(S-RIM) + 선행 PER 혼합(하락 감점 완화)</strong></div>
+                <div class="sub-num txt-muted">보조: AI 비중, 장기계약, 20/60일선, 섹터 쏠림 관리</div>
+              </td>
+            </tr>
+            
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -706,7 +833,7 @@
       <div class="card">
         <div class="card-head">
           <h2>일일 파이프라인 6단계 실행 로그</h2>
-          <span class="pill pill-pos num">SUCCESS · 2.62초</span>
+          <span class="pill pill-pos num">SUCCESS · 2.48초</span>
         </div>
         <div class="stage-list">
           
@@ -721,7 +848,7 @@
             <div class="stage-row num">
               <span>#2 <strong>valuation_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">1.556s</span>
+                <span class="txt-muted">1.618s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>
@@ -729,7 +856,7 @@
             <div class="stage-row num">
               <span>#3 <strong>flow_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">0.248s</span>
+                <span class="txt-muted">0.162s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>
@@ -737,7 +864,7 @@
             <div class="stage-row num">
               <span>#4 <strong>risk_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">0.236s</span>
+                <span class="txt-muted">0.156s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>
@@ -745,7 +872,7 @@
             <div class="stage-row num">
               <span>#5 <strong>briefing_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">0.378s</span>
+                <span class="txt-muted">0.329s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>
@@ -753,7 +880,7 @@
             <div class="stage-row num">
               <span>#6 <strong>learning_agent</strong></span>
               <span class="stage-right">
-                <span class="txt-muted">0.203s</span>
+                <span class="txt-muted">0.213s</span>
                 <span class="pill pill-pos">SUCCESS</span>
               </span>
             </div>

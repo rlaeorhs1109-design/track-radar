@@ -1,6 +1,6 @@
 {
-  "schema_version": "track-radar-valuation-agent/1.1",
-  "generated_at": "2026-12-27 08:43 KST",
+  "schema_version": "track-radar-valuation-agent/1.2",
+  "generated_at": "2026-12-27 09:00 KST",
   "market_close_date": "2026-12-24",
   "price_as_of": "2026-12-24 장종료 (2026-12-26 00:17 KST)",
   "macro_signal": "REDUCE",
@@ -24,8 +24,22 @@
     ],
     "preferred_forward_year": "2027E",
     "ttl_days": 7,
-    "age_days": 2.36,
+    "age_days": 2.37,
     "expires_at": "2027-01-01 00:11 KST"
+  },
+  "classification_tree_summary": {
+    "schema_version": "track-radar-tree/1.0",
+    "locked_month": "2026-12",
+    "hysteresis_pct": 12,
+    "portfolio_size_distribution": {
+      "대형주": 4,
+      "지수·테마 묶음형": 1
+    },
+    "portfolio_style_distribution": {
+      "장기계약·신사업 완충형": 2,
+      "회복 대기·경고형": 2,
+      "지수·테마 묶음형": 1
+    }
   },
   "universe_count": 2711,
   "consensus_count": 27,
@@ -127,7 +141,45 @@
       },
       "anomaly_tags": [],
       "anomaly_reasons": [],
-      "manual_review_note": null
+      "manual_review_note": null,
+      "tree_tier1": {
+        "asset_class": "개별 주식",
+        "size_tier": "대형주",
+        "index_bonus": "코스피200 편입 우대",
+        "locked_month": "2026-12",
+        "hysteresis_pct": 12
+      },
+      "tree_tier2": {
+        "style_tag": "장기계약·신사업 완충형",
+        "style_reason": "업황 순환 축 + 완충 조건 3/3 충족 (AI·고부가 비중 확대, 1년+ 장기계약/수주, 3년 영업이익 흑자 유지)",
+        "is_immediate_alert": false
+      },
+      "tree_tier3": {
+        "primary_formula": "초과이익(S-RIM) + 선행 PER 혼합(하락 감점 완화)",
+        "secondary_checks": [
+          "AI 비중",
+          "장기계약",
+          "20/60일선",
+          "섹터 쏠림 관리"
+        ],
+        "size_adjustment": "대형주 기준 유지 (표준 밴드·컨센서스 신뢰도 기본 적용)",
+        "action_guide": "AI·장기계약 실적 방어력을 확인하되 20/60일선 추세와 섹터 상한(REDUCE 35%) 내 선별 접근 (매크로 REDUCE)",
+        "reference_anchors": {
+          "bps_floor_price": 25190,
+          "retracement_50_price": null,
+          "high_52w_price": 190900,
+          "low_52w_price": null,
+          "weekly_rsi_14": null,
+          "broker_target_median": null,
+          "ma20_price": 83565,
+          "ma60_price": 102415,
+          "tier2_3y_range": {
+            "low": 115850,
+            "base": 139580,
+            "high": 160940
+          }
+        }
+      }
     },
     {
       "ticker": "003670",
@@ -235,7 +287,47 @@
         "consensus_updated_at": "2026-12-25 00:11 KST",
         "needs_source_check": false,
         "source_check_note": "컨센서스 캐시 기준일(2026-12-25 00:11 KST) 정상 — 롤링 선행 추정치(2027E/2028E) 최신성 수동 대조 권장",
-        "bps_anchor_proposal": "현재가 168,600원 대비 BPS 45,048원(PBR 3.74x) · ROE 1.1% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 47,300원 반영)"
+        "bps_anchor_proposal": "현재가 168,600원 대비 BPS 45,048원(PBR 3.74x) · ROE 1.1% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 47,300원 반영)",
+        "dart_check": null,
+        "dart_status": "API_ERROR"
+      },
+      "tree_tier1": {
+        "asset_class": "개별 주식",
+        "size_tier": "대형주",
+        "index_bonus": "코스피200 편입 우대",
+        "locked_month": "2026-12",
+        "hysteresis_pct": 12
+      },
+      "tree_tier2": {
+        "style_tag": "회복 대기·경고형",
+        "style_reason": "1층 괴리율 극단치(-84.2% ≤ -60%) (즉시 경고 우선 적용)",
+        "is_immediate_alert": true
+      },
+      "tree_tier3": {
+        "primary_formula": "순자산 하한선 + 3년 회복 보정 밴드(신뢰도 하향)",
+        "secondary_checks": [
+          "되돌림 50% 가격선",
+          "주봉 RSI(14) 50선",
+          "증권사 목표가 중간값",
+          "공시·재고 점검"
+        ],
+        "size_adjustment": "대형주 기준 유지 (표준 밴드·컨센서스 신뢰도 기본 적용)",
+        "action_guide": "신규 추격 금지 · 순자산(BPS) 하한과 보조 기술·컨센서스 지표 회복 확인 후 재검증 (매크로 REDUCE)",
+        "reference_anchors": {
+          "bps_floor_price": 47300,
+          "retracement_50_price": null,
+          "high_52w_price": 296000,
+          "low_52w_price": null,
+          "weekly_rsi_14": null,
+          "broker_target_median": null,
+          "ma20_price": 181540,
+          "ma60_price": 174985,
+          "tier2_3y_range": {
+            "low": 106120,
+            "base": 141490,
+            "high": 173330
+          }
+        }
       }
     },
     {
@@ -331,7 +423,44 @@
       "anomaly_reasons": [
         "ETF 상품 — 개별주 섹터 편중 집계 및 개별주 S-RIM/BPS 계산식에서 완전 분리"
       ],
-      "manual_review_note": null
+      "manual_review_note": null,
+      "tree_tier1": {
+        "asset_class": "지수·테마 묶음형",
+        "size_tier": null,
+        "index_bonus": null,
+        "locked_month": "2026-12",
+        "hysteresis_pct": 12
+      },
+      "tree_tier2": {
+        "style_tag": "지수·테마 묶음형",
+        "style_reason": "ETF 자산군 분리 — 개별 EPS/BPS 미사용, 테마 수급·추세·레짐 기준 적용",
+        "is_immediate_alert": false
+      },
+      "tree_tier3": {
+        "primary_formula": "묶음 수급 복리 밴드",
+        "secondary_checks": [
+          "드라이버 수급",
+          "20/60일선",
+          "시장 레짐"
+        ],
+        "size_adjustment": "ETF 묶음형 — 개별주 덩치 보정 미적용 (테마 수급·레짐 기준)",
+        "action_guide": "개별 EPS/BPS 대신 드라이버 수급 강도·20/60일선 정배열·시장 레짐 기준으로 분할 비중 관리 (매크로 REDUCE)",
+        "reference_anchors": {
+          "bps_floor_price": null,
+          "retracement_50_price": null,
+          "high_52w_price": 63685,
+          "low_52w_price": null,
+          "weekly_rsi_14": null,
+          "broker_target_median": null,
+          "ma20_price": 26776,
+          "ma60_price": 26483,
+          "tier2_3y_range": {
+            "low": 39110,
+            "base": 45480,
+            "high": 50890
+          }
+        }
+      }
     },
     {
       "ticker": "207940",
@@ -437,7 +566,47 @@
         "consensus_updated_at": "2026-12-25 00:11 KST",
         "needs_source_check": false,
         "source_check_note": "컨센서스 캐시 기준일(2026-12-25 00:11 KST) 정상 — 롤링 선행 추정치(2027E/2028E) 최신성 수동 대조 권장",
-        "bps_anchor_proposal": "현재가 1,426,000원 대비 BPS 206,541원(PBR 6.9x) · ROE 18.5% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 309,810원 반영)"
+        "bps_anchor_proposal": "현재가 1,426,000원 대비 BPS 206,541원(PBR 6.9x) · ROE 18.5% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 309,810원 반영)",
+        "dart_check": null,
+        "dart_status": "API_ERROR"
+      },
+      "tree_tier1": {
+        "asset_class": "개별 주식",
+        "size_tier": "대형주",
+        "index_bonus": "코스피200 편입 우대",
+        "locked_month": "2026-12",
+        "hysteresis_pct": 12
+      },
+      "tree_tier2": {
+        "style_tag": "회복 대기·경고형",
+        "style_reason": "1층 괴리율 극단치(-66.1% ≤ -60%) (즉시 경고 우선 적용)",
+        "is_immediate_alert": true
+      },
+      "tree_tier3": {
+        "primary_formula": "순자산 하한선 + 3년 회복 보정 밴드(신뢰도 하향)",
+        "secondary_checks": [
+          "되돌림 50% 가격선",
+          "주봉 RSI(14) 50선",
+          "증권사 목표가 중간값",
+          "공시·재고 점검"
+        ],
+        "size_adjustment": "대형주 기준 유지 (표준 밴드·컨센서스 신뢰도 기본 적용)",
+        "action_guide": "신규 추격 금지 · 순자산(BPS) 하한과 보조 기술·컨센서스 지표 회복 확인 후 재검증 (매크로 REDUCE)",
+        "reference_anchors": {
+          "bps_floor_price": 309810,
+          "retracement_50_price": null,
+          "high_52w_price": 1965000,
+          "low_52w_price": null,
+          "weekly_rsi_14": null,
+          "broker_target_median": null,
+          "ma20_price": 1385700,
+          "ma60_price": 1378000,
+          "tier2_3y_range": {
+            "low": 1188680,
+            "base": 1523950,
+            "high": 1825690
+          }
+        }
       }
     },
     {
@@ -530,7 +699,45 @@
       },
       "anomaly_tags": [],
       "anomaly_reasons": [],
-      "manual_review_note": null
+      "manual_review_note": null,
+      "tree_tier1": {
+        "asset_class": "개별 주식",
+        "size_tier": "대형주",
+        "index_bonus": "코스피200 편입 우대",
+        "locked_month": "2026-12",
+        "hysteresis_pct": 12
+      },
+      "tree_tier2": {
+        "style_tag": "장기계약·신사업 완충형",
+        "style_reason": "업황 순환 축 + 완충 조건 3/3 충족 (AI·고부가 비중 확대, 1년+ 장기계약/수주, 3년 영업이익 흑자 유지)",
+        "is_immediate_alert": false
+      },
+      "tree_tier3": {
+        "primary_formula": "초과이익(S-RIM) + 선행 PER 혼합(하락 감점 완화)",
+        "secondary_checks": [
+          "AI 비중",
+          "장기계약",
+          "20/60일선",
+          "섹터 쏠림 관리"
+        ],
+        "size_adjustment": "대형주 기준 유지 (표준 밴드·컨센서스 신뢰도 기본 적용)",
+        "action_guide": "AI·장기계약 실적 방어력을 확인하되 20/60일선 추세와 섹터 상한(REDUCE 35%) 내 선별 접근 (매크로 REDUCE)",
+        "reference_anchors": {
+          "bps_floor_price": 126930,
+          "retracement_50_price": null,
+          "high_52w_price": 362500,
+          "low_52w_price": null,
+          "weekly_rsi_14": null,
+          "broker_target_median": null,
+          "ma20_price": 183990,
+          "ma60_price": 206750,
+          "tier2_3y_range": {
+            "low": 419750,
+            "base": 505720,
+            "high": 566410
+          }
+        }
+      }
     }
   ],
   "sector_undervalued_top10": {
@@ -560,7 +767,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 10751306,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "장기계약·신사업 완충형"
         },
         {
           "ticker": "005490",
@@ -576,7 +785,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 221084,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "일반 업황 순환형"
         },
         {
           "ticker": "000660",
@@ -592,7 +803,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 8304889,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "장기계약·신사업 완충형"
         },
         {
           "ticker": "055550",
@@ -608,7 +821,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 397641,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "086790",
@@ -624,7 +839,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 306487,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "000270",
@@ -640,7 +857,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 436872,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "105560",
@@ -656,7 +875,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 509686,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "011200",
@@ -672,7 +893,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 224962,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "005380",
@@ -688,7 +911,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 663301,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "일반 업황 순환형"
         },
         {
           "ticker": "030200",
@@ -704,7 +929,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 119962,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         }
       ],
       "semi": [
@@ -722,7 +949,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 10751306,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "장기계약·신사업 완충형"
         },
         {
           "ticker": "000660",
@@ -738,7 +967,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 8304889,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "장기계약·신사업 완충형"
         }
       ],
       "battery": [
@@ -756,7 +987,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 221084,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "일반 업황 순환형"
         }
       ],
       "ai_power": [
@@ -774,7 +1007,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 119962,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "259960",
@@ -790,7 +1025,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 89692,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "고성장형"
         },
         {
           "ticker": "323410",
@@ -808,7 +1045,9 @@
           "market_cap_eok": 103953,
           "anomaly_tags": [
             "DATA_ESTIMATED"
-          ]
+          ],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "377300",
@@ -826,7 +1065,9 @@
           "market_cap_eok": 44526,
           "anomaly_tags": [
             "DATA_ESTIMATED"
-          ]
+          ],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "229640",
@@ -844,7 +1085,9 @@
           "market_cap_eok": 13597,
           "anomaly_tags": [
             "DATA_ESTIMATED"
-          ]
+          ],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         }
       ],
       "bio": [
@@ -864,7 +1107,9 @@
           "market_cap_eok": 7561,
           "anomaly_tags": [
             "DATA_ESTIMATED"
-          ]
+          ],
+          "tree_size_tier": "중형주",
+          "tree_style_tag": "고성장형"
         }
       ],
       "defense_space": [
@@ -882,7 +1127,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 79674,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "고성장형"
         },
         {
           "ticker": "347700",
@@ -898,7 +1145,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 13945,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "중형주",
+          "tree_style_tag": "고성장형"
         },
         {
           "ticker": "005810",
@@ -916,7 +1165,9 @@
           "market_cap_eok": 5043,
           "anomaly_tags": [
             "DATA_ESTIMATED"
-          ]
+          ],
+          "tree_size_tier": "중형주",
+          "tree_style_tag": "고성장형"
         }
       ],
       "other": [
@@ -934,7 +1185,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 397641,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "086790",
@@ -950,7 +1203,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 306487,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "000270",
@@ -966,7 +1221,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 436872,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "105560",
@@ -982,7 +1239,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 509686,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "011200",
@@ -998,7 +1257,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 224962,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "005380",
@@ -1014,7 +1275,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 663301,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "일반 업황 순환형"
         },
         {
           "ticker": "003490",
@@ -1030,7 +1293,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 109177,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "고성장형"
         },
         {
           "ticker": "138040",
@@ -1046,7 +1311,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 223409,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
         },
         {
           "ticker": "012330",
@@ -1062,7 +1329,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 414073,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "일반 업황 순환형"
         },
         {
           "ticker": "051910",
@@ -1078,7 +1347,9 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 184952,
-          "anomaly_tags": []
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "일반 업황 순환형"
         }
       ]
     }
