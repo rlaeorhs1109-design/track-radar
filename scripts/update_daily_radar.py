@@ -367,35 +367,78 @@ def _compute_5d_return(hist_df, chg_pct_fallback=0.0):
     return round(float(chg_pct_fallback or 0.0), 2)
 
 
-def _load_dart_corp_code_map(session, api_key, simulate_offline=False):
+DART_CORP_CODES_PATH = os.path.join(ROOT_DIR, "data", "dart_corp_codes.json")
+DART_CONNECT_TIMEOUT = 3
+DART_READ_TIMEOUT = 5
+
+
+def _load_dart_corp_code_map(session, api_key, simulate_offline=False, cache_path=DART_CORP_CODES_PATH, ttl_days=30):
     """
-    DART corpCode.xml ZIP에서 종목코드(6자리) -> corp_code(8자리) 매핑 로드.
-    실패/오프라인 시 빈 dict 반환 (전체 배치 폴백 유발 금지).
+    로컬 캐시(data/dart_corp_codes.json, TTL 30일) 최우선 사용.
+    캐시 없거나 만료 시에만 DART corpCode.xml ZIP을 짧은 타임아웃(connect 3s, read 5s)으로 1회 다운로드.
+    실패/오프라인 시 기존 로컬 캐시 보존 (전체 배치 중단 금지).
     """
-    if not api_key or simulate_offline:
-        return {}
+    local_codes = {}
+    cache_fresh = False
+    if cache_path and os.path.exists(cache_path):
+        try:
+            with open(cache_path, "r", encoding="utf-8") as f:
+                doc = json.load(f)
+            raw_codes = doc.get("codes") if isinstance(doc, dict) else None
+            if isinstance(raw_codes, dict):
+                local_codes = {
+                    str(k).strip().zfill(6): str(v).strip()
+                    for k, v in raw_codes.items()
+                    if str(k).strip() and str(v or "").strip()
+                }
+            upd = _parse_kst_timestamp(doc.get("updated_at") if isinstance(doc, dict) else "")
+            eff_ttl = int((doc or {}).get("ttl_days") or ttl_days) if isinstance(doc, dict) else ttl_days
+            if upd is not None and ((datetime.now(ve.KST) - upd).total_seconds() / 86400.0) <= float(eff_ttl):
+                cache_fresh = len(local_codes) > 0
+        except Exception:
+            local_codes = {}
+
+    if cache_fresh:
+        print(f"[DART] 로컬 corpCode 캐시 사용 ({len(local_codes)}개, ZIP 재다운로드 생략)")
+        return local_codes
+
+    if not api_key or simulate_offline or session is None:
+        return local_codes
     try:
         url = f"https://opendart.fss.or.kr/api/corpCode.xml?crtfc_key={api_key}"
-        res = session.get(url, timeout=max(HTTP_TIMEOUT, 15))
+        res = session.get(url, timeout=(DART_CONNECT_TIMEOUT, DART_READ_TIMEOUT))
         if res.status_code != 200 or not res.content:
-            print(f"[DART] corpCode 응답 비정상 (HTTP {res.status_code}) → DART 보강 생략")
-            return {}
+            print(f"[DART] corpCode 응답 비정상 (HTTP {res.status_code}) → 로컬 캐시 유지({len(local_codes)}개)")
+            return local_codes
         with zipfile.ZipFile(io.BytesIO(res.content)) as zf:
             xml_names = [n for n in zf.namelist() if n.lower().endswith(".xml")]
             if not xml_names:
-                return {}
+                return local_codes
             root = ET.fromstring(zf.read(xml_names[0]))
-        mapping = {}
+        mapping = dict(local_codes)
         for node in root.findall("list"):
             stock_code = (node.findtext("stock_code") or "").strip()
             corp_code = (node.findtext("corp_code") or "").strip()
             if len(stock_code) == 6 and corp_code:
                 mapping[stock_code] = corp_code
-        print(f"[DART] corpCode 매핑 로드 완료 ({len(mapping)}개 상장사)")
+        try:
+            _write_json_atomic(
+                cache_path,
+                {
+                    "schema_version": "track-radar-dart-corp-codes/1.0",
+                    "updated_at": _now_kst_str(),
+                    "ttl_days": int(ttl_days),
+                    "source": "opendart-corpCode-cache",
+                    "codes": dict(sorted(mapping.items())),
+                },
+            )
+        except Exception:
+            pass
+        print(f"[DART] corpCode 매핑 로드 및 캐시 저장 완료 ({len(mapping)}개 상장사)")
         return mapping
     except Exception as exc:
-        print(f"[DART] corpCode 매핑 로드 실패 (배치 계속 진행): {exc}")
-        return {}
+        print(f"[DART] corpCode 매핑 로드 실패 (로컬 캐시 {len(local_codes)}개 유지, 배치 계속 진행): {exc}")
+        return local_codes
 
 
 def _parse_dart_amount(val_str):
@@ -438,19 +481,19 @@ def fetch_dart_disclosure_check(session, api_key, corp_code, ticker, simulate_of
                 "end_de": end_de,
                 "page_count": 10,
             },
-            timeout=HTTP_TIMEOUT,
+            timeout=(DART_CONNECT_TIMEOUT, DART_READ_TIMEOUT),
         )
         status_code = getattr(res, "status_code", 0)
         if status_code != 200:
-            return None, f"HTTP_{status_code}"
+            return None, "API_ERROR"
         payload = res.json()
         if not isinstance(payload, dict):
-            return None, "INVALID_RESPONSE"
+            return None, "API_ERROR"
         dart_code = str(payload.get("status") or "")
         if dart_code == "013":
             return None, "NO_DISCLOSURE"
         if dart_code != "000":
-            return None, f"API_ERROR_{dart_code or 'UNKNOWN'}"
+            return None, "API_ERROR"
         items = payload.get("list") or []
         if not isinstance(items, list) or not items:
             return None, "NO_DISCLOSURE"

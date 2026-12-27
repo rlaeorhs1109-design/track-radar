@@ -9,13 +9,16 @@ Phase 2: 추적 레이더 독립 밸류에이션 에이전트 (agents/valuation_
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import math
 import os
 import re
 import socket
+import ssl
 import sys
+import time
 import types
 import urllib.error
 import urllib.parse
@@ -35,10 +38,15 @@ MA_SNAPSHOTS_PATH = os.path.join(DATA_DIR, "ma_snapshots.json")
 DRIVER_SIGNALS_PATH = os.path.join(DATA_DIR, "driver_signals.json")
 DRIVER_MAP_PATH = os.path.join(DATA_DIR, "driver_map.json")
 LOCAL_MARKET_DATA_PATH = os.path.join(DATA_DIR, "market_data.json")
+DART_CORP_CODES_PATH = os.path.join(DATA_DIR, "dart_corp_codes.json")
 DEFAULT_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 
 DEFAULT_PORTFOLIO_TICKERS = ["353200", "003670", "487240", "207940", "005930"]
 CONSENSUS_CACHE_TTL_DAYS = 7
+DART_CORP_CODES_TTL_DAYS = 30
+DART_CONNECT_TIMEOUT_SEC = 3.0
+DART_READ_TIMEOUT_SEC = 5.0
+DART_TOTAL_BUDGET_SEC = 18.0
 
 SECTOR_PBR_FLOOR = {
     "semi": 1.15,
@@ -110,30 +118,181 @@ import classification_tree as ctree  # type: ignore
 _DATA_CACHE: dict | None = None
 _DART_CORP_MAP_CACHE: dict[str, str] | None = None
 _DART_CORP_MAP_STATUS: str = "UNINITIALIZED"
+_DART_ZIP_ATTEMPTED: bool = False
+_DART_BUDGET_DEADLINE: float | None = None
 _DART_CHECK_CACHE: dict[str, tuple[dict | None, str]] = {}
 
 
-def _load_dart_corp_map_stdlib(api_key: str) -> tuple[dict[str, str], str]:
-    global _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
-    if _DART_CORP_MAP_CACHE is not None:
-        return _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
-    if not api_key:
-        _DART_CORP_MAP_CACHE = {}
-        _DART_CORP_MAP_STATUS = "NO_API_KEY"
-        return _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
+def _reset_dart_budget(budget_sec: float = DART_TOTAL_BUDGET_SEC) -> float:
+    global _DART_BUDGET_DEADLINE, _DART_ZIP_ATTEMPTED
+    _DART_BUDGET_DEADLINE = time.monotonic() + float(budget_sec)
+    _DART_ZIP_ATTEMPTED = False
+    _DART_CHECK_CACHE.clear()
+    return _DART_BUDGET_DEADLINE
+
+
+def _get_dart_deadline() -> float:
+    global _DART_BUDGET_DEADLINE
+    if _DART_BUDGET_DEADLINE is None:
+        _DART_BUDGET_DEADLINE = time.monotonic() + DART_TOTAL_BUDGET_SEC
+    return _DART_BUDGET_DEADLINE
+
+
+def _dart_https_get_bounded(
+    path_and_query: str,
+    deadline: float,
+    connect_timeout: float = DART_CONNECT_TIMEOUT_SEC,
+    read_timeout: float = DART_READ_TIMEOUT_SEC,
+    max_bytes: int = 8 * 1024 * 1024,
+) -> tuple[bytes | None, str]:
+    """
+    OpenDART 전용 엄격 타임아웃 HTTP GET (연결 3s / 읽기 5s + 전체 월클럭 상한 deadline 준수).
+    느린 스트리밍/드립 응답에서도 deadline 초과 시 즉시 중단하고 (None, 'TIMEOUT') 반환.
+    """
+    rem = deadline - time.monotonic()
+    if rem <= 0.15:
+        return None, "TIMEOUT"
+
+    conn = None
     try:
-        url = f"https://opendart.fss.or.kr/api/corpCode.xml?crtfc_key={urllib.parse.quote(api_key)}"
-        req = urllib.request.Request(url, headers={"User-Agent": "track-radar/1.0"})
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            raw = resp.read()
+        ctx = ssl.create_default_context()
+        conn = http.client.HTTPSConnection(
+            "opendart.fss.or.kr",
+            timeout=min(float(connect_timeout), max(0.5, rem)),
+            context=ctx,
+        )
+        conn.connect()
+        rem_after_conn = deadline - time.monotonic()
+        if rem_after_conn <= 0.15:
+            return None, "TIMEOUT"
+        if conn.sock is not None:
+            conn.sock.settimeout(min(float(read_timeout), max(0.5, rem_after_conn)))
+        conn.request(
+            "GET",
+            path_and_query,
+            headers={"User-Agent": "track-radar/1.0", "Connection": "close"},
+        )
+        resp = conn.getresponse()
+        if resp.status != 200:
+            return None, "API_ERROR"
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            rem_chunk = deadline - time.monotonic()
+            if rem_chunk <= 0.0:
+                return None, "TIMEOUT"
+            if conn.sock is not None:
+                conn.sock.settimeout(min(float(read_timeout), max(0.25, rem_chunk)))
+            chunk = resp.read(16384)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+            if total > max_bytes:
+                return None, "API_ERROR"
+        return b"".join(chunks), "OK"
+    except (TimeoutError, socket.timeout):
+        return None, "TIMEOUT"
+    except Exception as exc:
+        msg = str(exc).lower()
+        if "timed out" in msg or "timeout" in msg:
+            return None, "TIMEOUT"
+        return None, "API_ERROR"
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
+def _load_local_dart_corp_cache(cache_path: str = DART_CORP_CODES_PATH) -> tuple[dict[str, str], bool]:
+    """로컬 data/dart_corp_codes.json 캐시 로드. 반환: (codes_map, is_fresh)."""
+    if not os.path.exists(cache_path):
+        return {}, False
+    try:
+        with open(cache_path, "r", encoding="utf-8") as f:
+            doc = json.load(f)
+        codes_raw = doc.get("codes") if isinstance(doc, dict) else None
+        if not isinstance(codes_raw, dict):
+            return {}, False
+        codes = {
+            _pad_ticker(k): str(v).strip()
+            for k, v in codes_raw.items()
+            if _pad_ticker(k) and str(v or "").strip()
+        }
+        ttl = int(doc.get("ttl_days") or DART_CORP_CODES_TTL_DAYS)
+        upd = _parse_kst_ts(str(doc.get("updated_at") or ""))
+        is_fresh = bool(upd and ((datetime.now(KST) - upd).total_seconds() / 86400.0) <= float(ttl))
+        return codes, is_fresh
+    except Exception:
+        return {}, False
+
+
+def _save_local_dart_corp_cache(codes: dict[str, str], cache_path: str = DART_CORP_CODES_PATH) -> None:
+    if not codes:
+        return
+    try:
+        os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+        payload = {
+            "schema_version": "track-radar-dart-corp-codes/1.0",
+            "updated_at": _now_kst_str(),
+            "ttl_days": DART_CORP_CODES_TTL_DAYS,
+            "source": "opendart-corpCode-cache",
+            "codes": dict(sorted(codes.items())),
+        }
+        tmp = f"{cache_path}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, cache_path)
+    except Exception:
+        pass
+
+
+def _resolve_corp_code_fast(api_key: str, ticker: str, deadline: float) -> tuple[str | None, str]:
+    """
+    로컬 TTL 캐시(data/dart_corp_codes.json) 최우선 조회 → 미포함 시에만 짧은 상한으로 ZIP 1회 다운로드.
+    """
+    global _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS, _DART_ZIP_ATTEMPTED
+    tk = _pad_ticker(ticker)
+
+    if _DART_CORP_MAP_CACHE is None:
+        local_codes, _ = _load_local_dart_corp_cache()
+        _DART_CORP_MAP_CACHE = dict(local_codes)
+        _DART_CORP_MAP_STATUS = "OK" if _DART_CORP_MAP_CACHE else "UNINITIALIZED"
+
+    # 1) 로컬 캐시에 해당 종목 corp_code가 있으면 대용량 ZIP 재다운로드 없이 즉시 반환
+    if tk in _DART_CORP_MAP_CACHE:
+        return _DART_CORP_MAP_CACHE[tk], "OK"
+
+    # 2) 캐시 미포함 종목만 제한 시간 내 1회 ZIP 다운로드 시도 (실패 시 재시도 금지)
+    if _DART_ZIP_ATTEMPTED:
+        return None, (_DART_CORP_MAP_STATUS if _DART_CORP_MAP_STATUS in ("TIMEOUT", "API_ERROR") else "API_ERROR")
+    _DART_ZIP_ATTEMPTED = True
+
+    if not api_key:
+        _DART_CORP_MAP_STATUS = "NO_API_KEY"
+        return None, "NO_API_KEY"
+
+    zip_deadline = min(deadline, time.monotonic() + 8.0)
+    raw, st = _dart_https_get_bounded(
+        f"/api/corpCode.xml?crtfc_key={urllib.parse.quote(api_key)}",
+        deadline=zip_deadline,
+        connect_timeout=DART_CONNECT_TIMEOUT_SEC,
+        read_timeout=DART_READ_TIMEOUT_SEC,
+    )
+    if st != "OK" or not raw:
+        _DART_CORP_MAP_STATUS = st
+        return None, st
+
+    try:
         with zipfile.ZipFile(io.BytesIO(raw)) as zf:
             xml_names = [n for n in zf.namelist() if n.lower().endswith(".xml")]
             if not xml_names:
-                _DART_CORP_MAP_CACHE = {}
                 _DART_CORP_MAP_STATUS = "API_ERROR"
-                return _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
+                return None, "API_ERROR"
             root = ET.fromstring(zf.read(xml_names[0]))
-        mapping: dict[str, str] = {}
+        mapping: dict[str, str] = dict(_DART_CORP_MAP_CACHE)
         for node in root.findall("list"):
             sc = (node.findtext("stock_code") or "").strip()
             cc = (node.findtext("corp_code") or "").strip()
@@ -141,15 +300,11 @@ def _load_dart_corp_map_stdlib(api_key: str) -> tuple[dict[str, str], str]:
                 mapping[sc] = cc
         _DART_CORP_MAP_CACHE = mapping
         _DART_CORP_MAP_STATUS = "OK"
-        return _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
-    except (TimeoutError, socket.timeout):
-        _DART_CORP_MAP_CACHE = {}
-        _DART_CORP_MAP_STATUS = "TIMEOUT"
-        return _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
-    except Exception as exc:
-        _DART_CORP_MAP_CACHE = {}
-        _DART_CORP_MAP_STATUS = "TIMEOUT" if ("timed out" in str(exc).lower() or "timeout" in str(exc).lower()) else "API_ERROR"
-        return _DART_CORP_MAP_CACHE, _DART_CORP_MAP_STATUS
+        _save_local_dart_corp_cache(mapping)
+        return (_DART_CORP_MAP_CACHE.get(tk), "OK" if tk in _DART_CORP_MAP_CACHE else "API_ERROR")
+    except Exception:
+        _DART_CORP_MAP_STATUS = "API_ERROR"
+        return None, "API_ERROR"
 
 
 def _resolve_dart_check(
@@ -161,9 +316,9 @@ def _resolve_dart_check(
     """
     manual_review_note 전용 PROPOSAL_ONLY DART 공시 교차검증.
     반환: (dart_check_or_none, dart_status)
-    1) valuation_data.json의 manual_review_note.dart_check 우선 재사용
-    2) 없으면 allow_live_fetch=True & DART_API_KEY 환경변수 존재 시 OpenDART list.json 조회
-    3) 키 미설정·타임아웃·API 오류 시 예외 없이 (None, 사유코드) 반환
+    - connect 3s / read 5s 및 전체 월클럭 상한(18s) 준수
+    - 로컬 data/dart_corp_codes.json 우선 사용으로 대용량 ZIP 재다운로드 회피
+    - 키 미설정·타임아웃·API 오류 시 예외 없이 (None, 사유코드) 반환
     """
     tk = _pad_ticker(ticker)
     cached_mrn = (val_row or {}).get("manual_review_note") if isinstance(val_row, dict) else None
@@ -181,15 +336,18 @@ def _resolve_dart_check(
         _DART_CHECK_CACHE[tk] = (None, "NO_API_KEY")
         return None, "NO_API_KEY"
 
+    deadline = _get_dart_deadline()
+    if time.monotonic() >= deadline:
+        _DART_CHECK_CACHE[tk] = (None, "TIMEOUT")
+        return None, "TIMEOUT"
+
     try:
-        corp_map, map_status = _load_dart_corp_map_stdlib(api_key)
-        if map_status != "OK":
-            _DART_CHECK_CACHE[tk] = (None, map_status)
-            return None, map_status
-        corp_code = corp_map.get(tk)
+        corp_code, corp_status = _resolve_corp_code_fast(api_key, tk, deadline)
         if not corp_code:
-            _DART_CHECK_CACHE[tk] = (None, "API_ERROR")
-            return None, "API_ERROR"
+            final_st = corp_status if corp_status in ("TIMEOUT", "NO_API_KEY") else "API_ERROR"
+            _DART_CHECK_CACHE[tk] = (None, final_st)
+            return None, final_st
+
         now_dt = datetime.now(KST)
         params = urllib.parse.urlencode(
             {
@@ -200,10 +358,19 @@ def _resolve_dart_check(
                 "page_count": 10,
             }
         )
-        url = f"https://opendart.fss.or.kr/api/list.json?{params}"
-        req = urllib.request.Request(url, headers={"User-Agent": "track-radar/1.0"})
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            payload = json.loads(resp.read().decode("utf-8", errors="replace"))
+        per_call_deadline = min(deadline, time.monotonic() + DART_CONNECT_TIMEOUT_SEC + DART_READ_TIMEOUT_SEC)
+        raw, st = _dart_https_get_bounded(
+            f"/api/list.json?{params}",
+            deadline=per_call_deadline,
+            connect_timeout=DART_CONNECT_TIMEOUT_SEC,
+            read_timeout=DART_READ_TIMEOUT_SEC,
+            max_bytes=512 * 1024,
+        )
+        if st != "OK" or not raw:
+            _DART_CHECK_CACHE[tk] = (None, st)
+            return None, st
+
+        payload = json.loads(raw.decode("utf-8", errors="replace"))
         if not isinstance(payload, dict):
             _DART_CHECK_CACHE[tk] = (None, "API_ERROR")
             return None, "API_ERROR"
@@ -242,9 +409,6 @@ def _resolve_dart_check(
     except (TimeoutError, socket.timeout):
         _DART_CHECK_CACHE[tk] = (None, "TIMEOUT")
         return None, "TIMEOUT"
-    except urllib.error.HTTPError:
-        _DART_CHECK_CACHE[tk] = (None, "API_ERROR")
-        return None, "API_ERROR"
     except Exception as exc:
         st = "TIMEOUT" if ("timed out" in str(exc).lower() or "timeout" in str(exc).lower()) else "API_ERROR"
         _DART_CHECK_CACHE[tk] = (None, st)
@@ -1435,6 +1599,7 @@ def run_agent_report(
     macro_signal: str = "AUTO",
     output_path: str = DEFAULT_REPORT_PATH,
 ) -> dict:
+    _reset_dart_budget(DART_TOTAL_BUDGET_SEC)
     bundle = _load_data_bundle(force_reload=True)
     eff_macro = (
         bundle["auto_macro_signal"]

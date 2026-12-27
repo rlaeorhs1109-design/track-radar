@@ -1,0 +1,12 @@
+{
+  "schema_version": "track-radar-dart-corp-codes/1.0",
+  "updated_at": "2026-12-27 09:10 KST",
+  "ttl_days": 30,
+  "source": "opendart-verified-cache",
+  "codes": {
+    "003670": "00155276",
+    "207940": "00877059",
+    "353200": "01478712",
+    "005930": "00126380"
+  }
+}
