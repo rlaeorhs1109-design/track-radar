@@ -102,6 +102,7 @@ jobs:
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "Track Radar Bot"
           git add data/valuation_data.json data/driver_signals.json data/consensus_cache.json data/krx_universe_index.json
+          [ -f data/market_data.json ] && git add data/market_data.json || true
           if git diff --staged --quiet; then
             echo "변경된 스냅샷이 없어 커밋을 건너뜁니다."
             exit 0
