@@ -46,6 +46,23 @@ def _write_json_atomic(path: str, payload: dict) -> None:
     os.replace(tmp_path, path)
 
 
+def _sync_market_data_safely() -> None:
+    """stock-money 유동성 스냅샷(data/market_data.json)을 원격에서 동기화한다.
+    - .github/workflows 수정 없이 파이썬 진입점에서 실행하기 위한 단계.
+    - 어떤 이유로 실패하더라도 기존 스냅샷을 유지하고 파이프라인은 정상 진행한다.
+    - `python scripts/run_daily_agents.py` 실행과 `scripts.run_daily_agents` 모듈 import 모두 지원.
+    """
+    try:
+        scripts_dir = os.path.dirname(os.path.abspath(__file__))
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        from sync_market_data import sync_market_data
+
+        sync_market_data()
+    except Exception as exc:
+        print(f"⚠ market_data.json 동기화 실패 — 기존 스냅샷을 유지하고 계속 진행합니다: {exc}")
+
+
 def _parse_target_tickers(raw: str | None) -> list[str]:
     tickers = list(DEFAULT_PORTFOLIO_TICKERS)
     if not raw:
@@ -216,6 +233,7 @@ def run_pipeline(
 ) -> dict:
     run_started_perf = time.perf_counter()
     run_started_kst = _now_kst_str()
+    _sync_market_data_safely()
     tickers = _parse_target_tickers(target_ticker)
     custom_ticker_args = tickers if target_ticker else []
     briefing_args = ["--send-telegram"] if (send_telegram and not dry_run) else []

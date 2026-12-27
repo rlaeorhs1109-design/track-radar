@@ -2949,6 +2949,22 @@ def enrich_target_tickers_into_cache(
     return cache, enriched_count
 
 
+def _sync_market_data_safely() -> None:
+    """stock-money 유동성 스냅샷(data/market_data.json)을 원격에서 동기화한다.
+    - .github/workflows 수정 없이 파이썬 진입점에서 실행하기 위한 단계.
+    - 어떤 이유로 실패하더라도 기존 스냅샷을 유지하고 레이더 파이프라인은 정상 진행한다.
+    - `python scripts/update_daily_radar.py` 실행과 모듈 import 모두 지원.
+    """
+    try:
+        if SCRIPT_DIR not in sys.path:
+            sys.path.insert(0, SCRIPT_DIR)
+        from sync_market_data import sync_market_data
+
+        sync_market_data()
+    except Exception as exc:
+        print(f"⚠ market_data.json 동기화 실패 — 기존 스냅샷을 유지하고 계속 진행합니다: {exc}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="추적 레이더 일간 자동 갱신 + KRX 전종목 인덱스 파이프라인")
     parser.add_argument("--watchlist", default="data/watchlist.json", help="관심종목 JSON 경로")
@@ -2963,6 +2979,8 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="파일을 저장하지 않고 결과 요약만 출력")
     parser.add_argument("--simulate-offline", action="store_true", help="외부 장애/폴백 방어 동작 테스트용")
     args = parser.parse_args()
+
+    _sync_market_data_safely()
 
     watchlist_cfg = _load_json_safe(args.watchlist, {"required_return_pct": args.req_return, "stocks": []})
     driver_map = _load_json_safe(args.driver_map, {"drivers": []})
