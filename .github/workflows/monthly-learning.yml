@@ -1,0 +1,114 @@
+name: Monthly Track Radar Self-Learning
+
+on:
+  schedule:
+    # 매월 1일 한국시간(KST) 오후 5시 05분 자동 실행 (UTC 08:05)
+    - cron: '5 8 1 * *'
+  workflow_dispatch:
+    inputs:
+      skip_news_sync:
+        description: '뉴스 수집 생략 (기존 스냅샷으로 월간 학습만 실행)'
+        required: false
+        default: false
+        type: boolean
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monthly-track-radar-learning
+  cancel-in-progress: false
+
+jobs:
+  monthly-learning:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install existing dependencies
+        run: |
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+
+      - name: Sync latest news snapshot (optional safe fallback)
+        if: ${{ inputs.skip_news_sync != true }}
+        run: |
+          python scripts/sync_news_events.py || true
+
+      - name: Run 4-stage dynamic weights & monthly learning review
+        run: |
+          python agents/learning_agent.py
+          python agents/feedback_summary.py
+          python scripts/build_preview_dashboard.py
+
+      - name: Verify learned weights & reports
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          lw = json.loads(Path("data/learned_weights.json").read_text(encoding="utf-8"))
+          assert lw.get("mode") == "PROPOSAL_ONLY", "PROPOSAL_ONLY guardrail missing"
+          assert lw.get("auto_apply_weights") is False, "auto_apply_weights must be False"
+          assert isinstance(lw.get("tickers"), dict) and len(lw["tickers"]) > 0, "learned_weights tickers empty"
+          for tk, row in lw["tickers"].items():
+              w = row.get("weights") or {}
+              s = sum(float(v) for v in w.values())
+              assert abs(s - 1.0) <= 0.01, f"{tk} weight sum != 1.0: {s}"
+          assert Path("reports/learning_agent_latest.json").exists()
+          assert Path("reports/learning_review_latest.md").exists()
+          assert Path("reports/dashboard_preview.html").exists()
+          print(f"✅ Monthly learning verified: sample_status={lw.get('sample_status')}, tickers={len(lw['tickers'])}")
+          PY
+
+      - name: Commit and push learned weights & learning reports
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "Track Radar Learning Bot"
+          [ -f data/learned_weights.json ] && git add data/learned_weights.json || true
+          [ -f data/news_events_snapshots.json ] && git add data/news_events_snapshots.json || true
+          [ -f reports/learning_agent_latest.json ] && git add reports/learning_agent_latest.json || true
+          [ -f reports/learning_review_latest.md ] && git add reports/learning_review_latest.md || true
+          [ -f reports/feedback_summary_latest.json ] && git add reports/feedback_summary_latest.json || true
+          [ -f reports/dashboard_preview.html ] && git add reports/dashboard_preview.html || true
+          if git diff --staged --quiet; then
+            echo "변경된 월간 학습 산출물이 없어 커밋을 건너뜁니다."
+            exit 0
+          fi
+          git commit -m "🧠 Monthly dynamic weights & learning update: $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST') [skip ci]"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git pull --rebase --autostash -X theirs origin main; then
+              git rebase --abort || true
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "✅ Push succeeded (attempt $attempt)"
+              exit 0
+            fi
+            echo "⚠ Push rejected (attempt $attempt/3), retrying after fetch+rebase..."
+            sleep 2
+          done
+          echo "❌ Push failed after 3 attempts"
+          exit 1
+
+      - name: Write failure diagnostic summary
+        if: failure()
+        run: |
+          {
+            echo "### Monthly Learning Failure Summary"
+            echo "- **Workflow:** ${{ github.workflow }}"
+            echo "- **Status:** ${{ job.status }}"
+            echo "- **Commit:** \`${{ github.sha }}\`"
+            echo "- **Run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } >> "$GITHUB_STEP_SUMMARY"

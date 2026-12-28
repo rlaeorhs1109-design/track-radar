@@ -1,9 +1,9 @@
 {
   "schema_version": "track-radar-feedback-summary/1.0",
   "mode": "PROPOSAL_ONLY",
-  "generated_at": "2026-12-28 09:08 KST",
+  "generated_at": "2026-12-28 22:01 KST",
   "as_of_date": "2026-12-28",
-  "ledger_path": "C:\\Users\\rundl\\OneDrive\\바탕 화면\\track-radar-git\\reports\\prediction_ledger.jsonl",
+  "ledger_path": "C:\\Users\\rundl\\OneDrive\\바탕 화면\\모음\\track-radar-git\\reports\\prediction_ledger.jsonl",
   "total_ledger_records": 5,
   "unique_dates": 1,
   "unique_tickers": 5,

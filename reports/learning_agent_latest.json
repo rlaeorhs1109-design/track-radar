@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-learning-agent/1.1",
-  "generated_at": "2026-12-28 19:40 KST",
+  "generated_at": "2026-12-28 22:01 KST",
   "market_close_date": "2026-12-24",
   "guardrail_policy": {
     "mode": "PROPOSAL_ONLY",
@@ -32,7 +32,7 @@
   "latest_recorded_entries": [
     {
       "market_close_date": "2026-12-24",
-      "recorded_at": "2026-12-28 19:40 KST",
+      "recorded_at": "2026-12-28 22:01 KST",
       "ticker": "353200",
       "name": "대덕전자",
       "screener_sector": "semi",
@@ -63,7 +63,7 @@
     },
     {
       "market_close_date": "2026-12-24",
-      "recorded_at": "2026-12-28 19:40 KST",
+      "recorded_at": "2026-12-28 22:01 KST",
       "ticker": "003670",
       "name": "포스코퓨처엠",
       "screener_sector": "battery",
@@ -97,7 +97,7 @@
     },
     {
       "market_close_date": "2026-12-24",
-      "recorded_at": "2026-12-28 19:40 KST",
+      "recorded_at": "2026-12-28 22:01 KST",
       "ticker": "487240",
       "name": "KODEX AI전력핵심설비",
       "screener_sector": "etf",
@@ -130,7 +130,7 @@
     },
     {
       "market_close_date": "2026-12-24",
-      "recorded_at": "2026-12-28 19:40 KST",
+      "recorded_at": "2026-12-28 22:01 KST",
       "ticker": "207940",
       "name": "삼성바이오로직스",
       "screener_sector": "bio",
@@ -163,7 +163,7 @@
     },
     {
       "market_close_date": "2026-12-24",
-      "recorded_at": "2026-12-28 19:40 KST",
+      "recorded_at": "2026-12-28 22:01 KST",
       "ticker": "005930",
       "name": "삼성전자",
       "screener_sector": "semi",
@@ -349,6 +349,12 @@
       }
     ],
     "note": "실제 원장 미오염 메모리 검증용 테스트 스냅샷(35D/95D 경과 가상 대조)"
+  },
+  "learned_weights_summary": {
+    "output_path": "C:\\Users\\rundl\\OneDrive\\바탕 화면\\모음\\track-radar-git\\data\\learned_weights.json",
+    "sample_status": "INSUFFICIENT_HISTORY",
+    "macro_signal": "REDUCE",
+    "ticker_count": 5
   },
   "calibration_proposals": [
     {

@@ -99,6 +99,24 @@ def _sync_dart_events_safely(dry_run: bool = False) -> None:
         print(f"⚠ dart_events_snapshots.json 동기화 실패 — 기존 스냅샷을 유지하고 계속 진행합니다: {exc}")
 
 
+def _sync_news_events_safely(dry_run: bool = False) -> None:
+    """종목별 최근 뉴스/RSS 스냅샷(data/news_events_snapshots.json)을 안전 동기화한다.
+    - dry_run 모드에서는 외부 뉴스 조회를 생략한다.
+    - 실패 시에도 예외를 전파하지 않고 빈 배열/stale 폴백으로 계속 진행한다.
+    """
+    if dry_run:
+        return
+    try:
+        scripts_dir = os.path.dirname(os.path.abspath(__file__))
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        from sync_news_events import sync_news_events
+
+        sync_news_events(dry_run=dry_run)
+    except Exception as exc:
+        print(f"⚠ news_events_snapshots.json 동기화 실패 — 기존 스냅샷을 유지하고 계속 진행합니다: {exc}")
+
+
 def _parse_target_tickers(raw: str | None) -> list[str]:
     tickers = list(DEFAULT_PORTFOLIO_TICKERS)
     if not raw:
@@ -272,6 +290,7 @@ def run_pipeline(
     _sync_market_data_safely()
     _sync_investor_flow_safely(dry_run=dry_run)
     _sync_dart_events_safely(dry_run=dry_run)
+    _sync_news_events_safely(dry_run=dry_run)
     tickers = _parse_target_tickers(target_ticker)
     custom_ticker_args = tickers if target_ticker else []
     briefing_args = ["--send-telegram"] if (send_telegram and not dry_run) else []

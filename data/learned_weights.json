@@ -1,0 +1,467 @@
+{
+  "schema_version": "track-radar-learned-weights/1.0",
+  "mode": "PROPOSAL_ONLY",
+  "auto_apply_weights": false,
+  "generated_at": "2026-12-28 22:01 KST",
+  "as_of_date": "2026-12-24",
+  "macro_signal": "REDUCE",
+  "sample_status": "INSUFFICIENT_HISTORY",
+  "online_learning": {
+    "matured_count": 0,
+    "min_samples": 20,
+    "mape_pct": null,
+    "within_3pct_hit_rate_pct": null,
+    "recency_half_life_days": 45.0,
+    "multipliers": null
+  },
+  "stage1_bucket_priors": {
+    "LARGE": {
+      "val": 0.38,
+      "flow": 0.28,
+      "cons": 0.26,
+      "news": 0.08
+    },
+    "MID": {
+      "val": 0.4,
+      "flow": 0.34,
+      "cons": 0.16,
+      "news": 0.1
+    },
+    "SMALL": {
+      "val": 0.42,
+      "flow": 0.4,
+      "cons": 0.06,
+      "news": 0.12
+    },
+    "ETF_SEPARATED": {
+      "val": 0.0,
+      "flow": 0.65,
+      "cons": 0.0,
+      "news": 0.35
+    }
+  },
+  "stage3_macro_multipliers": {
+    "ALLOW": {
+      "val": 0.95,
+      "flow": 1.15,
+      "cons": 1.0,
+      "news": 1.1
+    },
+    "REDUCE": {
+      "val": 1.15,
+      "flow": 0.95,
+      "cons": 1.0,
+      "news": 0.8
+    },
+    "BLOCK": {
+      "val": 1.3,
+      "flow": 0.75,
+      "cons": 0.95,
+      "news": 0.5
+    }
+  },
+  "tickers": {
+    "353200": {
+      "ticker": "353200",
+      "name": "대덕전자",
+      "bucket": "LARGE",
+      "weights": {
+        "val": 0.5946,
+        "flow": 0.3619,
+        "cons": 0.0,
+        "news": 0.0435
+      },
+      "weights_pct": {
+        "val": 59.5,
+        "flow": 36.2,
+        "cons": 0.0,
+        "news": 4.3
+      },
+      "consensus_target_price": null,
+      "sigma_daily_pct": 6.34,
+      "band_sigma_mult": 1.25,
+      "quality_flags": [
+        "NO_BROKER_TARGET_CONS_ZERO",
+        "HIGH_VOLATILITY_BAND_WIDEN"
+      ],
+      "online_update_applied": false,
+      "sample_status": "INSUFFICIENT_HISTORY",
+      "trace": [
+        {
+          "stage": 1,
+          "name": "시총·자산군 사전 분포",
+          "bucket": "LARGE",
+          "weights": {
+            "val": 0.38,
+            "flow": 0.28,
+            "cons": 0.26,
+            "news": 0.08
+          },
+          "detail": "시총 대형주 구간(대형주)"
+        },
+        {
+          "stage": 2,
+          "name": "품질·불확실성 할인",
+          "weights": {
+            "val": 0.5429,
+            "flow": 0.4,
+            "cons": 0.0,
+            "news": 0.0571
+          },
+          "flags": [
+            "NO_BROKER_TARGET_CONS_ZERO",
+            "HIGH_VOLATILITY_BAND_WIDEN"
+          ],
+          "detail": "증권사 목표가 결측 → cons=0% 고정 / 초고변동성(일σ 6.34% ≥ 3.2%) → 밴드 ×1.25 확장, news ×0.50 할인"
+        },
+        {
+          "stage": 3,
+          "name": "매크로 국면 보정",
+          "macro_signal": "REDUCE",
+          "weights": {
+            "val": 0.5946,
+            "flow": 0.3619,
+            "cons": 0.0,
+            "news": 0.0435
+          },
+          "detail": "매크로 REDUCE 보정 승수 적용({'val': 1.15, 'flow': 0.95, 'cons': 1.0, 'news': 0.8})"
+        },
+        {
+          "stage": 4,
+          "name": "사후 오차 온라인 역가중 보정",
+          "sample_status": "INSUFFICIENT_HISTORY",
+          "online_update_applied": false,
+          "weights": {
+            "val": 0.5946,
+            "flow": 0.3619,
+            "cons": 0.0,
+            "news": 0.0435
+          },
+          "detail": "표본 부족(0/20건, INSUFFICIENT_HISTORY) — 1~3단계 사전·할인 분포 유지"
+        }
+      ]
+    },
+    "003670": {
+      "ticker": "003670",
+      "name": "포스코퓨처엠",
+      "bucket": "LARGE",
+      "weights": {
+        "val": 0.5065,
+        "flow": 0.4405,
+        "cons": 0.0,
+        "news": 0.053
+      },
+      "weights_pct": {
+        "val": 50.6,
+        "flow": 44.0,
+        "cons": 0.0,
+        "news": 5.3
+      },
+      "consensus_target_price": null,
+      "sigma_daily_pct": 3.72,
+      "band_sigma_mult": 1.25,
+      "quality_flags": [
+        "NO_BROKER_TARGET_CONS_ZERO",
+        "REVERIFY_UNCERTAINTY_DISCOUNT",
+        "HIGH_VOLATILITY_BAND_WIDEN"
+      ],
+      "online_update_applied": false,
+      "sample_status": "INSUFFICIENT_HISTORY",
+      "trace": [
+        {
+          "stage": 1,
+          "name": "시총·자산군 사전 분포",
+          "bucket": "LARGE",
+          "weights": {
+            "val": 0.38,
+            "flow": 0.28,
+            "cons": 0.26,
+            "news": 0.08
+          },
+          "detail": "시총 대형주 구간(대형주)"
+        },
+        {
+          "stage": 2,
+          "name": "품질·불확실성 할인",
+          "weights": {
+            "val": 0.4539,
+            "flow": 0.4778,
+            "cons": 0.0,
+            "news": 0.0683
+          },
+          "flags": [
+            "NO_BROKER_TARGET_CONS_ZERO",
+            "REVERIFY_UNCERTAINTY_DISCOUNT",
+            "HIGH_VOLATILITY_BAND_WIDEN"
+          ],
+          "detail": "증권사 목표가 결측 → cons=0% 고정 / REVERIFY/극단괴리 감지 → val ×0.70 보수 할인 / 초고변동성(일σ 3.72% ≥ 3.2%) → 밴드 ×1.25 확장, news ×0.50 할인"
+        },
+        {
+          "stage": 3,
+          "name": "매크로 국면 보정",
+          "macro_signal": "REDUCE",
+          "weights": {
+            "val": 0.5065,
+            "flow": 0.4405,
+            "cons": 0.0,
+            "news": 0.053
+          },
+          "detail": "매크로 REDUCE 보정 승수 적용({'val': 1.15, 'flow': 0.95, 'cons': 1.0, 'news': 0.8})"
+        },
+        {
+          "stage": 4,
+          "name": "사후 오차 온라인 역가중 보정",
+          "sample_status": "INSUFFICIENT_HISTORY",
+          "online_update_applied": false,
+          "weights": {
+            "val": 0.5065,
+            "flow": 0.4405,
+            "cons": 0.0,
+            "news": 0.053
+          },
+          "detail": "표본 부족(0/20건, INSUFFICIENT_HISTORY) — 1~3단계 사전·할인 분포 유지"
+        }
+      ]
+    },
+    "487240": {
+      "ticker": "487240",
+      "name": "KODEX AI전력핵심설비",
+      "bucket": "ETF_SEPARATED",
+      "weights": {
+        "val": 0.0,
+        "flow": 0.8152,
+        "cons": 0.0,
+        "news": 0.1848
+      },
+      "weights_pct": {
+        "val": 0.0,
+        "flow": 81.5,
+        "cons": 0.0,
+        "news": 18.5
+      },
+      "consensus_target_price": null,
+      "sigma_daily_pct": 4.8,
+      "band_sigma_mult": 1.25,
+      "quality_flags": [
+        "ETF_SEPARATED",
+        "HIGH_VOLATILITY_BAND_WIDEN"
+      ],
+      "online_update_applied": false,
+      "sample_status": "INSUFFICIENT_HISTORY",
+      "trace": [
+        {
+          "stage": 1,
+          "name": "시총·자산군 사전 분포",
+          "bucket": "ETF_SEPARATED",
+          "weights": {
+            "val": 0.0,
+            "flow": 0.65,
+            "cons": 0.0,
+            "news": 0.35
+          },
+          "detail": "ETF 자산군 분리(개별 EPS/BPS·컨센서스 미사용)"
+        },
+        {
+          "stage": 2,
+          "name": "품질·불확실성 할인",
+          "weights": {
+            "val": 0.0,
+            "flow": 0.7879,
+            "cons": 0.0,
+            "news": 0.2121
+          },
+          "flags": [
+            "ETF_SEPARATED",
+            "HIGH_VOLATILITY_BAND_WIDEN"
+          ],
+          "detail": "ETF 자산군: 개별 적정가(val=0%)·목표가(cons=0%) 배제 / 초고변동성(일σ 4.80% ≥ 3.2%) → 밴드 ×1.25 확장, news ×0.50 할인"
+        },
+        {
+          "stage": 3,
+          "name": "매크로 국면 보정",
+          "macro_signal": "REDUCE",
+          "weights": {
+            "val": 0.0,
+            "flow": 0.8152,
+            "cons": 0.0,
+            "news": 0.1848
+          },
+          "detail": "매크로 REDUCE 보정 승수 적용({'val': 1.15, 'flow': 0.95, 'cons': 1.0, 'news': 0.8})"
+        },
+        {
+          "stage": 4,
+          "name": "사후 오차 온라인 역가중 보정",
+          "sample_status": "INSUFFICIENT_HISTORY",
+          "online_update_applied": false,
+          "weights": {
+            "val": 0.0,
+            "flow": 0.8152,
+            "cons": 0.0,
+            "news": 0.1848
+          },
+          "detail": "표본 부족(0/20건, INSUFFICIENT_HISTORY) — 1~3단계 사전·할인 분포 유지"
+        }
+      ]
+    },
+    "207940": {
+      "ticker": "207940",
+      "name": "삼성바이오로직스",
+      "bucket": "LARGE",
+      "weights": {
+        "val": 0.4811,
+        "flow": 0.4183,
+        "cons": 0.0,
+        "news": 0.1006
+      },
+      "weights_pct": {
+        "val": 48.1,
+        "flow": 41.8,
+        "cons": 0.0,
+        "news": 10.1
+      },
+      "consensus_target_price": null,
+      "sigma_daily_pct": 2.04,
+      "band_sigma_mult": 1.0,
+      "quality_flags": [
+        "NO_BROKER_TARGET_CONS_ZERO",
+        "REVERIFY_UNCERTAINTY_DISCOUNT"
+      ],
+      "online_update_applied": false,
+      "sample_status": "INSUFFICIENT_HISTORY",
+      "trace": [
+        {
+          "stage": 1,
+          "name": "시총·자산군 사전 분포",
+          "bucket": "LARGE",
+          "weights": {
+            "val": 0.38,
+            "flow": 0.28,
+            "cons": 0.26,
+            "news": 0.08
+          },
+          "detail": "시총 대형주 구간(대형주)"
+        },
+        {
+          "stage": 2,
+          "name": "품질·불확실성 할인",
+          "weights": {
+            "val": 0.4249,
+            "flow": 0.4473,
+            "cons": 0.0,
+            "news": 0.1278
+          },
+          "flags": [
+            "NO_BROKER_TARGET_CONS_ZERO",
+            "REVERIFY_UNCERTAINTY_DISCOUNT"
+          ],
+          "detail": "증권사 목표가 결측 → cons=0% 고정 / REVERIFY/극단괴리 감지 → val ×0.70 보수 할인"
+        },
+        {
+          "stage": 3,
+          "name": "매크로 국면 보정",
+          "macro_signal": "REDUCE",
+          "weights": {
+            "val": 0.4811,
+            "flow": 0.4183,
+            "cons": 0.0,
+            "news": 0.1006
+          },
+          "detail": "매크로 REDUCE 보정 승수 적용({'val': 1.15, 'flow': 0.95, 'cons': 1.0, 'news': 0.8})"
+        },
+        {
+          "stage": 4,
+          "name": "사후 오차 온라인 역가중 보정",
+          "sample_status": "INSUFFICIENT_HISTORY",
+          "online_update_applied": false,
+          "weights": {
+            "val": 0.4811,
+            "flow": 0.4183,
+            "cons": 0.0,
+            "news": 0.1006
+          },
+          "detail": "표본 부족(0/20건, INSUFFICIENT_HISTORY) — 1~3단계 사전·할인 분포 유지"
+        }
+      ]
+    },
+    "005930": {
+      "ticker": "005930",
+      "name": "삼성전자",
+      "bucket": "LARGE",
+      "weights": {
+        "val": 0.5946,
+        "flow": 0.3619,
+        "cons": 0.0,
+        "news": 0.0435
+      },
+      "weights_pct": {
+        "val": 59.5,
+        "flow": 36.2,
+        "cons": 0.0,
+        "news": 4.3
+      },
+      "consensus_target_price": null,
+      "sigma_daily_pct": 3.74,
+      "band_sigma_mult": 1.25,
+      "quality_flags": [
+        "NO_BROKER_TARGET_CONS_ZERO",
+        "HIGH_VOLATILITY_BAND_WIDEN"
+      ],
+      "online_update_applied": false,
+      "sample_status": "INSUFFICIENT_HISTORY",
+      "trace": [
+        {
+          "stage": 1,
+          "name": "시총·자산군 사전 분포",
+          "bucket": "LARGE",
+          "weights": {
+            "val": 0.38,
+            "flow": 0.28,
+            "cons": 0.26,
+            "news": 0.08
+          },
+          "detail": "시총 대형주 구간(대형주)"
+        },
+        {
+          "stage": 2,
+          "name": "품질·불확실성 할인",
+          "weights": {
+            "val": 0.5429,
+            "flow": 0.4,
+            "cons": 0.0,
+            "news": 0.0571
+          },
+          "flags": [
+            "NO_BROKER_TARGET_CONS_ZERO",
+            "HIGH_VOLATILITY_BAND_WIDEN"
+          ],
+          "detail": "증권사 목표가 결측 → cons=0% 고정 / 초고변동성(일σ 3.74% ≥ 3.2%) → 밴드 ×1.25 확장, news ×0.50 할인"
+        },
+        {
+          "stage": 3,
+          "name": "매크로 국면 보정",
+          "macro_signal": "REDUCE",
+          "weights": {
+            "val": 0.5946,
+            "flow": 0.3619,
+            "cons": 0.0,
+            "news": 0.0435
+          },
+          "detail": "매크로 REDUCE 보정 승수 적용({'val': 1.15, 'flow': 0.95, 'cons': 1.0, 'news': 0.8})"
+        },
+        {
+          "stage": 4,
+          "name": "사후 오차 온라인 역가중 보정",
+          "sample_status": "INSUFFICIENT_HISTORY",
+          "online_update_applied": false,
+          "weights": {
+            "val": 0.5946,
+            "flow": 0.3619,
+            "cons": 0.0,
+            "news": 0.0435
+          },
+          "detail": "표본 부족(0/20건, INSUFFICIENT_HISTORY) — 1~3단계 사전·할인 분포 유지"
+        }
+      ]
+    }
+  }
+}

@@ -96,6 +96,8 @@ jobs:
           [ -f data/market_data.json ] && git add data/market_data.json || true
           [ -f data/investor_flow_snapshots.json ] && git add data/investor_flow_snapshots.json || true
           [ -f data/dart_events_snapshots.json ] && git add data/dart_events_snapshots.json || true
+          [ -f data/news_events_snapshots.json ] && git add data/news_events_snapshots.json || true
+          [ -f data/learned_weights.json ] && git add data/learned_weights.json || true
           [ -f reports/feedback_summary_latest.json ] && git add reports/feedback_summary_latest.json || true
           if git diff --staged --quiet; then
             echo "변경된 에이전트 리포트·종가 데이터가 없어 커밋을 건너뜁니다."

@@ -13,22 +13,52 @@ Phase 5: 독립 학습·복기 에이전트 (agents/learning_agent.py)
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AGENTS_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(ROOT_DIR, "data")
 REPORTS_DIR = os.path.join(ROOT_DIR, "reports")
+if AGENTS_DIR not in sys.path:
+    sys.path.insert(0, AGENTS_DIR)
+
+try:
+    import feedback_summary as fb_mod  # type: ignore
+except Exception:
+    fb_mod = None
 
 BRIEFING_JSON_PATH = os.path.join(REPORTS_DIR, "daily_briefing_latest.json")
 VALUATION_JSON_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 FLOW_JSON_PATH = os.path.join(REPORTS_DIR, "flow_agent_latest.json")
 RISK_JSON_PATH = os.path.join(REPORTS_DIR, "risk_agent_latest.json")
 UNIVERSE_INDEX_PATH = os.path.join(DATA_DIR, "krx_universe_index.json")
+TREE_LOCK_PATH = os.path.join(DATA_DIR, "tree_monthly_lock.json")
+MA_SNAPSHOTS_PATH = os.path.join(DATA_DIR, "ma_snapshots.json")
+NEWS_SNAPSHOTS_PATH = os.path.join(DATA_DIR, "news_events_snapshots.json")
+LEARNED_WEIGHTS_PATH = os.path.join(DATA_DIR, "learned_weights.json")
 
 EXPOST_SAMPLE_TARGET = 20
+HIGH_VOL_DAILY_SIGMA_PCT = 3.2
+RECENCY_HALF_LIFE_DAYS = 45.0
+
+# Stage 1 시총·자산군 구간별 사전 분포 (고정 단일 가중치 대신 동적 파이프라인 출발점)
+STAGE1_BUCKET_PRIORS: dict[str, dict[str, float]] = {
+    "LARGE": {"val": 0.38, "flow": 0.28, "cons": 0.26, "news": 0.08},
+    "MID": {"val": 0.40, "flow": 0.34, "cons": 0.16, "news": 0.10},
+    "SMALL": {"val": 0.42, "flow": 0.40, "cons": 0.06, "news": 0.12},
+    "ETF_SEPARATED": {"val": 0.0, "flow": 0.65, "cons": 0.0, "news": 0.35},
+}
+
+# Stage 3 매크로 국면별 보정 승수
+STAGE3_MACRO_MULTIPLIERS: dict[str, dict[str, float]] = {
+    "ALLOW": {"val": 0.95, "flow": 1.15, "cons": 1.00, "news": 1.10},
+    "REDUCE": {"val": 1.15, "flow": 0.95, "cons": 1.00, "news": 0.80},
+    "BLOCK": {"val": 1.30, "flow": 0.75, "cons": 0.95, "news": 0.50},
+}
 
 LEDGER_PATH = os.path.join(REPORTS_DIR, "prediction_ledger.jsonl")
 OUTPUT_JSON_PATH = os.path.join(REPORTS_DIR, "learning_agent_latest.json")
@@ -154,6 +184,442 @@ def upsert_prediction_ledger(
         "unique_tickers": len({r["ticker"] for r in ordered}),
     }
     return ordered, stats
+
+
+def _to_float_or_none(val) -> float | None:
+    if val is None or val == "":
+        return None
+    try:
+        v = float(val)
+        return None if (math.isnan(v) or math.isinf(v)) else v
+    except Exception:
+        return None
+
+
+def _normalize_weights(raw: dict[str, float], fallback_key: str = "flow") -> dict[str, float]:
+    keys = ("val", "flow", "cons", "news")
+    cleaned = {k: max(0.0, float(raw.get(k) if raw.get(k) is not None else 0.0)) for k in keys}
+    total = sum(cleaned.values())
+    if total <= 0.0:
+        cleaned = {k: (1.0 if k == fallback_key else 0.0) for k in keys}
+        total = 1.0
+    norm = {k: round(cleaned[k] / total, 4) for k in keys}
+    # 반올림 오차 보정 (합계 정확히 1.0000)
+    diff = round(1.0 - sum(norm.values()), 4)
+    if abs(diff) > 0:
+        top_k = max(keys, key=lambda k: norm[k])
+        norm[top_k] = round(max(0.0, norm[top_k] + diff), 4)
+    return norm
+
+
+def _estimate_daily_sigma_pct(ma_row: dict | None) -> float | None:
+    """
+    data/ma_snapshots.json의 주봉 종가(weekly_closes)에서 실측 일 변동성(σ, %) 산출.
+    표본이 부족하면 None 유지 (가짜 변동성 생성 금지).
+    """
+    if not isinstance(ma_row, dict):
+        return None
+    closes = [
+        float(x) for x in (ma_row.get("weekly_closes") or [])
+        if x is not None and _to_float_or_none(x) is not None and float(x) > 0
+    ]
+    if len(closes) >= 10:
+        rets = [math.log(closes[i] / closes[i - 1]) for i in range(1, len(closes))]
+        if len(rets) >= 8:
+            mean_r = sum(rets) / len(rets)
+            var = sum((r - mean_r) ** 2 for r in rets) / max(1, len(rets) - 1)
+            weekly_std = math.sqrt(max(0.0, var))
+            daily_sigma_pct = (weekly_std / math.sqrt(5.0)) * 100.0
+            return round(daily_sigma_pct, 2)
+    return None
+
+
+def _resolve_stage1_bucket(val_row: dict, tree_lock_row: dict | None) -> tuple[str, str]:
+    """(1) 시총·자산군 구간 분류: LARGE / MID / SMALL / ETF_SEPARATED."""
+    is_etf = bool(
+        val_row.get("is_etf")
+        or str(val_row.get("asset_type") or "").upper() == "ETF"
+        or (tree_lock_row or {}).get("asset_class") == "지수·테마 묶음형"
+        or ((val_row.get("tree_tier1") or {}).get("asset_class") == "지수·테마 묶음형")
+    )
+    if is_etf:
+        return "ETF_SEPARATED", "ETF 자산군 분리(개별 EPS/BPS·컨센서스 미사용)"
+
+    size_tier = str(
+        (tree_lock_row or {}).get("size_tier")
+        or (val_row.get("tree_tier1") or {}).get("size_tier")
+        or ""
+    ).strip()
+    mcap_eok = _to_float_or_none(
+        (tree_lock_row or {}).get("market_cap_eok_at_lock")
+        if (tree_lock_row or {}).get("market_cap_eok_at_lock") is not None
+        else val_row.get("market_cap_eok")
+    )
+
+    if size_tier == "대형주" or (mcap_eok is not None and mcap_eok >= 30000.0):
+        return "LARGE", f"시총 대형주 구간({size_tier or f'{mcap_eok:,.0f}억'})"
+    if size_tier == "중형주" or (mcap_eok is not None and mcap_eok >= 3000.0):
+        return "MID", f"시총 중형주 구간({size_tier or f'{mcap_eok:,.0f}억'})"
+    return "SMALL", f"시총 소형주 구간({size_tier or (f'{mcap_eok:,.0f}억' if mcap_eok is not None else '미확인')})"
+
+
+def compute_dynamic_weights_for_stock(
+    ticker: str,
+    name: str,
+    val_row: dict | None,
+    flow_row: dict | None,
+    risk_row: dict | None,
+    ma_row: dict | None,
+    news_row: dict | None,
+    tree_lock_row: dict | None,
+    macro_signal: str,
+    online_multipliers: dict[str, float] | None = None,
+    sample_status: str = "INSUFFICIENT_HISTORY",
+    matured_count: int = 0,
+    min_samples: int = EXPOST_SAMPLE_TARGET,
+) -> dict:
+    """
+    4단계 동적 가중치 엔진 (PROPOSAL_ONLY · 고정 가중치 금지 · 결측 억지 추정 금지):
+      (1) 시총 구간 사전 분포 (LARGE / MID / SMALL / ETF_SEPARATED)
+      (2) 품질·불확실성 할인 (목표가 결측 cons=0%, REVERIFY/ETF 분리, ma_stale_fallback 할인, 초고변동성·뉴스 과열 할인)
+      (3) 매크로 국면 보정 (ALLOW / REDUCE / BLOCK)
+      (4) prediction_ledger.jsonl 사후 오차 기반 온라인 역가중 보정 (표본 부족 시 사전 분포 유지)
+    """
+    val_r = val_row if isinstance(val_row, dict) else {}
+    flow_r = flow_row if isinstance(flow_row, dict) else {}
+    risk_r = risk_row if isinstance(risk_row, dict) else {}
+    news_r = news_row if isinstance(news_row, dict) else {}
+    tech = flow_r.get("technical") if isinstance(flow_r.get("technical"), dict) else {}
+    anchors = ((val_r.get("tree_tier3") or {}).get("reference_anchors") or {}) if isinstance(val_r.get("tree_tier3"), dict) else {}
+
+    trace: list[dict] = []
+    quality_flags: list[str] = []
+
+    # --- Stage 1: 시총·자산군 사전 분포 ---
+    bucket, bucket_reason = _resolve_stage1_bucket(val_r, tree_lock_row)
+    w = dict(STAGE1_BUCKET_PRIORS[bucket])
+    trace.append(
+        {
+            "stage": 1,
+            "name": "시총·자산군 사전 분포",
+            "bucket": bucket,
+            "weights": _normalize_weights(w),
+            "detail": bucket_reason,
+        }
+    )
+
+    # --- Stage 2: 품질·불확실성 할인 ---
+    disc_notes: list[str] = []
+    broker_target = _to_float_or_none(anchors.get("broker_target_median"))
+    t1_upside = _to_float_or_none((val_r.get("tier1_current") or {}).get("upside_pct"))
+    action_code = str(risk_r.get("action_code") or "").upper()
+    anom_tags = set(val_r.get("anomaly_tags") or risk_r.get("anomaly_tags") or [])
+    ma_stale = bool(tech.get("ma_stale_fallback") or (ma_row or {}).get("stale_fallback"))
+    sigma_daily_pct = _estimate_daily_sigma_pct(ma_row)
+    news_stale = bool(news_r.get("stale", True))
+    news_count = int(news_r.get("news_count") or 0)
+    news_overheat = bool(news_r.get("news_overheat_flag"))
+    band_sigma_mult = 1.0
+
+    # (2-a) ETF 분리 엄수
+    if bucket == "ETF_SEPARATED":
+        w["val"] = 0.0
+        w["cons"] = 0.0
+        quality_flags.append("ETF_SEPARATED")
+        disc_notes.append("ETF 자산군: 개별 적정가(val=0%)·목표가(cons=0%) 배제")
+    else:
+        # (2-b) 목표가/컨센서스 결측 시 cons=0% (억지 추정 금지)
+        if broker_target is None:
+            w["cons"] = 0.0
+            quality_flags.append("NO_BROKER_TARGET_CONS_ZERO")
+            disc_notes.append("증권사 목표가 결측 → cons=0% 고정")
+
+        # (2-c) REVERIFY / EXTREME_GAP / 1층 결측 시 펀더멘털 신뢰도 할인
+        if t1_upside is None:
+            w["val"] = 0.0
+            w["cons"] = 0.0
+            quality_flags.append("TIER1_MISSING_REVERIFY")
+            disc_notes.append("1층 적정가 결측 → val=0%, cons=0% (REVERIFY)")
+        elif action_code == "REVERIFY" or "EXTREME_GAP" in anom_tags:
+            w["val"] *= 0.70
+            w["cons"] = 0.0 if broker_target is None else w["cons"] * 0.70
+            quality_flags.append("REVERIFY_UNCERTAINTY_DISCOUNT")
+            disc_notes.append("REVERIFY/극단괴리 감지 → val ×0.70 보수 할인")
+
+    # (2-d) ma_stale_fallback 시 추세/수급 할인
+    if ma_stale:
+        w["flow"] *= 0.55
+        quality_flags.append("MA_STALE_DISCOUNT")
+        disc_notes.append("ma_stale_fallback=True → flow ×0.55 할인")
+
+    # (2-e) 초고변동성 종목 밴드 확장 + 뉴스 과열/결측 할인
+    if sigma_daily_pct is not None and sigma_daily_pct >= HIGH_VOL_DAILY_SIGMA_PCT:
+        band_sigma_mult = 1.25
+        w["news"] *= 0.50
+        quality_flags.append("HIGH_VOLATILITY_BAND_WIDEN")
+        disc_notes.append(f"초고변동성(일σ {sigma_daily_pct:.2f}% ≥ {HIGH_VOL_DAILY_SIGMA_PCT}%) → 밴드 ×1.25 확장, news ×0.50 할인")
+
+    if news_stale or news_count == 0:
+        w["news"] = 0.0
+        quality_flags.append("NEWS_STALE_OR_EMPTY")
+        disc_notes.append("뉴스 미확보/stale → news=0%")
+    elif news_overheat:
+        w["news"] *= 0.50
+        quality_flags.append("NEWS_OVERHEAT_DISCOUNT")
+        disc_notes.append("단기 뉴스 과열 감지 → news ×0.50 할인")
+
+    w = _normalize_weights(w, fallback_key="flow")
+    trace.append(
+        {
+            "stage": 2,
+            "name": "품질·불확실성 할인",
+            "weights": dict(w),
+            "flags": list(quality_flags),
+            "detail": " / ".join(disc_notes) if disc_notes else "결측·할인 사유 없음",
+        }
+    )
+
+    # --- Stage 3: 매크로 국면 보정 ---
+    macro_up = str(macro_signal or "REDUCE").strip().upper()
+    if macro_up not in STAGE3_MACRO_MULTIPLIERS:
+        macro_up = "REDUCE"
+    m_mult = STAGE3_MACRO_MULTIPLIERS[macro_up]
+    w = _normalize_weights({k: w[k] * m_mult[k] for k in ("val", "flow", "cons", "news")}, fallback_key="flow")
+    trace.append(
+        {
+            "stage": 3,
+            "name": "매크로 국면 보정",
+            "macro_signal": macro_up,
+            "weights": dict(w),
+            "detail": f"매크로 {macro_up} 보정 승수 적용({m_mult})",
+        }
+    )
+
+    # --- Stage 4: 사후 오차 기반 온라인 역가중 보정 ---
+    online_applied = False
+    if sample_status == "SUFFICIENT_HISTORY" and isinstance(online_multipliers, dict) and online_multipliers:
+        # 0.0으로 차단된 성분(cons=0%, ETF val=0% 등)은 절대 부활시키지 않음
+        blended = {k: (w[k] * float(online_multipliers.get(k, 1.0)) if w[k] > 0.0 else 0.0) for k in ("val", "flow", "cons", "news")}
+        w = _normalize_weights(blended, fallback_key="flow")
+        online_applied = True
+        stage4_detail = f"사후 실측 {matured_count}건(≥{min_samples}건) 지수감쇠 역오차 보정 반영 (PROPOSAL_ONLY)"
+    else:
+        stage4_detail = f"표본 부족({matured_count}/{min_samples}건, {sample_status}) — 1~3단계 사전·할인 분포 유지"
+
+    trace.append(
+        {
+            "stage": 4,
+            "name": "사후 오차 온라인 역가중 보정",
+            "sample_status": sample_status,
+            "online_update_applied": online_applied,
+            "weights": dict(w),
+            "detail": stage4_detail,
+        }
+    )
+
+    return {
+        "ticker": _pad_ticker(ticker),
+        "name": str(name or ticker).strip(),
+        "bucket": bucket,
+        "weights": w,
+        "weights_pct": {k: round(v * 100.0, 1) for k, v in w.items()},
+        "consensus_target_price": broker_target,
+        "sigma_daily_pct": sigma_daily_pct,
+        "band_sigma_mult": band_sigma_mult,
+        "quality_flags": quality_flags,
+        "online_update_applied": online_applied,
+        "sample_status": sample_status,
+        "trace": trace,
+    }
+
+
+def compute_online_inverse_error_multipliers(
+    ledger_rows: list[dict],
+    current_prices: dict[str, int],
+    as_of_date_str: str,
+    min_elapsed_days: int = 30,
+    min_samples: int = EXPOST_SAMPLE_TARGET,
+    half_life_days: float = RECENCY_HALF_LIFE_DAYS,
+) -> dict:
+    """
+    prediction_ledger.jsonl의 30일+ 경과 사후 오차를 지수 감쇠(recency weighting)로 집계해
+    신호별 역오차 보정 승수를 산출한다.
+    - 표본이 min_samples 미만이면 sample_status="INSUFFICIENT_HISTORY", multipliers=None 반환 (사전 분포 유지).
+    """
+    as_of_dt = _parse_iso_date(as_of_date_str) or date.today()
+    decay_lambda = math.log(2.0) / max(1.0, float(half_life_days))
+
+    weighted_err_val = 0.0
+    weighted_err_flow = 0.0
+    weight_sum = 0.0
+    matured_count = 0
+    within_3pct_hits = 0
+    mape_list: list[float] = []
+
+    for row in ledger_rows or []:
+        rec_dt = _parse_iso_date(row.get("market_close_date", ""))
+        if rec_dt is None:
+            continue
+        elapsed = (as_of_dt - rec_dt).days
+        if elapsed < min_elapsed_days:
+            continue
+        tk = _pad_ticker(row.get("ticker", ""))
+        entry_p = _to_float_or_none(row.get("close_price"))
+        cur_p = _to_float_or_none(current_prices.get(tk))
+        if entry_p is None or entry_p <= 0 or cur_p is None or cur_p <= 0:
+            continue
+
+        pred_fair = _to_float_or_none(row.get("tier1_fair_value"))
+        pred_up = _to_float_or_none(row.get("tier1_upside_pct"))
+        actual_ret = ((cur_p / entry_p) - 1.0) * 100.0
+        recency_w = math.exp(-decay_lambda * max(0, elapsed - min_elapsed_days))
+
+        if pred_fair is not None and pred_fair > 0:
+            mape = abs(cur_p - pred_fair) / cur_p * 100.0
+            mape_list.append(mape)
+            if mape <= 3.0:
+                within_3pct_hits += 1
+            val_err = mape
+        elif pred_up is not None:
+            val_err = abs(actual_ret - pred_up)
+            mape_list.append(val_err)
+            if val_err <= 3.0:
+                within_3pct_hits += 1
+        else:
+            continue
+
+        # 수급 점수(0~100)와 실제 수익률 방향 일치도 기반 수급 오차 대리 지표
+        flow_score = _to_float_or_none(row.get("flow_score"))
+        flow_expected_ret = ((flow_score - 50.0) * 0.4) if flow_score is not None else 0.0
+        flow_err = abs(actual_ret - flow_expected_ret)
+
+        weighted_err_val += recency_w * val_err
+        weighted_err_flow += recency_w * flow_err
+        weight_sum += recency_w
+        matured_count += 1
+
+    if matured_count < min_samples or weight_sum <= 0:
+        return {
+            "sample_status": "INSUFFICIENT_HISTORY",
+            "matured_count": matured_count,
+            "min_samples": min_samples,
+            "mape_pct": None,
+            "within_3pct_hit_rate_pct": None,
+            "multipliers": None,
+        }
+
+    w_val_err = weighted_err_val / weight_sum
+    w_flow_err = weighted_err_flow / weight_sum
+    inv_val = 1.0 / (w_val_err + 5.0)
+    inv_flow = 1.0 / (w_flow_err + 5.0)
+    avg_inv = (inv_val + inv_flow) / 2.0
+    alpha = min(0.35, matured_count / 100.0)
+
+    def _shrink(raw_ratio: float) -> float:
+        clamped = max(0.70, min(1.30, raw_ratio))
+        return round(1.0 + alpha * (clamped - 1.0), 4)
+
+    return {
+        "sample_status": "SUFFICIENT_HISTORY",
+        "matured_count": matured_count,
+        "min_samples": min_samples,
+        "mape_pct": round(sum(mape_list) / len(mape_list), 2) if mape_list else None,
+        "within_3pct_hit_rate_pct": round((within_3pct_hits / matured_count) * 100.0, 1),
+        "multipliers": {
+            "val": _shrink(inv_val / max(1e-6, avg_inv)),
+            "flow": _shrink(inv_flow / max(1e-6, avg_inv)),
+            "cons": 1.0,
+            "news": 1.0,
+        },
+    }
+
+
+def build_learned_weights_snapshot(
+    valuation: dict,
+    flow: dict,
+    risk: dict,
+    ledger_rows: list[dict],
+    current_prices: dict[str, int],
+    as_of_date_str: str,
+    tree_lock_doc: dict | None = None,
+    ma_doc: dict | None = None,
+    news_doc: dict | None = None,
+    output_path: str = LEARNED_WEIGHTS_PATH,
+) -> dict:
+    """4단계 동적 가중치 결과를 data/learned_weights.json으로 atomic write 저장."""
+    tree_tickers = (tree_lock_doc or {}).get("tickers") if isinstance(tree_lock_doc, dict) else {}
+    ma_tickers = (ma_doc or {}).get("tickers") if isinstance(ma_doc, dict) else {}
+    news_tickers = (news_doc or {}).get("tickers") if isinstance(news_doc, dict) else {}
+
+    macro_sig = str(
+        ((risk.get("macro_brake") or {}).get("signal"))
+        or ((flow.get("macro_liquidity") or {}).get("macro_signal"))
+        or "REDUCE"
+    ).upper()
+
+    online_res = compute_online_inverse_error_multipliers(
+        ledger_rows=ledger_rows,
+        current_prices=current_prices,
+        as_of_date_str=as_of_date_str,
+        min_elapsed_days=30,
+        min_samples=EXPOST_SAMPLE_TARGET,
+    )
+
+    flow_by_tk = {
+        _pad_ticker(r.get("ticker", "")): r
+        for r in ((flow.get("all_tracked_flow_signals") or []) + (flow.get("portfolio_flow_signals") or []))
+        if isinstance(r, dict) and r.get("ticker")
+    }
+    risk_by_tk = {
+        _pad_ticker(r.get("ticker", "")): r
+        for r in (risk.get("stock_recommendations") or [])
+        if isinstance(r, dict) and r.get("ticker")
+    }
+
+    tickers_out: dict[str, dict] = {}
+    for v_row in (valuation.get("portfolio_diagnostics") or []):
+        if not isinstance(v_row, dict) or not v_row.get("ticker"):
+            continue
+        tk = _pad_ticker(v_row["ticker"])
+        nm = v_row.get("name") or tk
+        tickers_out[tk] = compute_dynamic_weights_for_stock(
+            ticker=tk,
+            name=nm,
+            val_row=v_row,
+            flow_row=flow_by_tk.get(tk),
+            risk_row=risk_by_tk.get(tk),
+            ma_row=ma_tickers.get(tk) if isinstance(ma_tickers, dict) else None,
+            news_row=news_tickers.get(tk) if isinstance(news_tickers, dict) else None,
+            tree_lock_row=tree_tickers.get(tk) if isinstance(tree_tickers, dict) else None,
+            macro_signal=macro_sig,
+            online_multipliers=online_res.get("multipliers"),
+            sample_status=online_res["sample_status"],
+            matured_count=online_res["matured_count"],
+            min_samples=EXPOST_SAMPLE_TARGET,
+        )
+
+    payload = {
+        "schema_version": "track-radar-learned-weights/1.0",
+        "mode": "PROPOSAL_ONLY",
+        "auto_apply_weights": False,
+        "generated_at": _now_kst_str(),
+        "as_of_date": as_of_date_str,
+        "macro_signal": macro_sig,
+        "sample_status": online_res["sample_status"],
+        "online_learning": {
+            "matured_count": online_res["matured_count"],
+            "min_samples": EXPOST_SAMPLE_TARGET,
+            "mape_pct": online_res["mape_pct"],
+            "within_3pct_hit_rate_pct": online_res["within_3pct_hit_rate_pct"],
+            "recency_half_life_days": RECENCY_HALF_LIFE_DAYS,
+            "multipliers": online_res["multipliers"],
+        },
+        "stage1_bucket_priors": STAGE1_BUCKET_PRIORS,
+        "stage3_macro_multipliers": STAGE3_MACRO_MULTIPLIERS,
+        "tickers": tickers_out,
+    }
+    _write_text_atomic(output_path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+    return payload
 
 
 def _extract_current_ledger_records(briefing: dict, valuation: dict, flow: dict) -> list[dict]:
@@ -552,12 +1018,16 @@ def run_learning_agent(
     ledger_path: str = LEDGER_PATH,
     output_json_path: str = OUTPUT_JSON_PATH,
     output_md_path: str = OUTPUT_MD_PATH,
+    learned_weights_path: str = LEARNED_WEIGHTS_PATH,
 ) -> dict:
     briefing = _load_json(BRIEFING_JSON_PATH, {})
     valuation = _load_json(VALUATION_JSON_PATH, {})
     flow = _load_json(FLOW_JSON_PATH, {})
     risk = _load_json(RISK_JSON_PATH, {})
     uni_doc = _load_json(UNIVERSE_INDEX_PATH, {})
+    tree_lock_doc = _load_json(TREE_LOCK_PATH, {})
+    ma_doc = _load_json(MA_SNAPSHOTS_PATH, {})
+    news_doc = _load_json(NEWS_SNAPSHOTS_PATH, {})
 
     as_of_date = (
         briefing.get("market_close_date")
@@ -591,6 +1061,27 @@ def run_learning_agent(
         today_records, real_ex_post, test_ex_post, briefing, valuation, risk, sample_progress
     )
 
+    # 4) 4단계 동적 가중치 산출 및 data/learned_weights.json atomic write
+    learned_weights = build_learned_weights_snapshot(
+        valuation=valuation,
+        flow=flow,
+        risk=risk,
+        ledger_rows=all_ledger_rows,
+        current_prices=current_prices,
+        as_of_date_str=as_of_date,
+        tree_lock_doc=tree_lock_doc,
+        ma_doc=ma_doc,
+        news_doc=news_doc,
+        output_path=learned_weights_path,
+    )
+
+    # 5) feedback_summary.py 동기화 재사용 (실패해도 learning_agent 정상 통과)
+    if fb_mod is not None and hasattr(fb_mod, "build_feedback_summary"):
+        try:
+            fb_mod.build_feedback_summary(ledger_path=ledger_path)
+        except Exception:
+            pass
+
     tree_style_dist = dict(
         Counter(
             str(r.get("tree_style_tag") or "미분류")
@@ -611,6 +1102,12 @@ def run_learning_agent(
         "sample_progress": sample_progress,
         "ex_post_evaluation": real_ex_post,
         "self_test_snapshot_verification": test_ex_post,
+        "learned_weights_summary": {
+            "output_path": learned_weights_path,
+            "sample_status": learned_weights["sample_status"],
+            "macro_signal": learned_weights["macro_signal"],
+            "ticker_count": len(learned_weights["tickers"]),
+        },
         "calibration_proposals": proposals,
     }
 
