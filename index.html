@@ -7,14 +7,14 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>추적 레이더 (Track Radar) v2.6</title>
+  <title>추적 레이더 (Track Radar) v2.7 · 통합 허브</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="./styles.css?v=2.6.0" />
+  <link rel="stylesheet" href="./styles.css?v=2.7.0" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -25,17 +25,32 @@
           <img src="./icon.svg" alt="Track Radar" class="brand-logo" />
           <div class="brand-text">
             <span>추적 레이더</span>
-            <span class="brand-ver">v2.6</span>
+            <span class="brand-ver">v2.7</span>
           </div>
         </div>
         <button type="button" class="sidebar-toggle-btn" id="btnSidebarToggle" title="사이드바 접기/펼치기" aria-label="사이드바 접기/펼치기">⟨</button>
       </div>
 
       <nav class="sidebar-nav" aria-label="핵심 메뉴">
-        <div class="sidebar-group-label">핵심 분석</div>
-        <button type="button" class="sidebar-nav-btn active" data-tab="calc">
+        <div class="sidebar-group-label">통합 허브</div>
+        <button type="button" class="sidebar-nav-btn active" data-tab="market">
+          <span class="nav-ico" aria-hidden="true">🌊</span>
+          <span class="nav-lbl">시장 수급</span>
+        </button>
+        <button type="button" class="sidebar-nav-btn" data-tab="radar">
+          <span class="nav-ico" aria-hidden="true">📡</span>
+          <span class="nav-lbl">종목 레이더</span>
+        </button>
+        <button type="button" class="sidebar-nav-btn" data-tab="portfolio">
+          <span class="nav-ico" aria-hidden="true">🛡️</span>
+          <span class="nav-lbl">내 포트폴리오 · 리스크</span>
+        </button>
+
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-group-label">상세 분석</div>
+        <button type="button" class="sidebar-nav-btn" data-tab="calc">
           <span class="nav-ico" aria-hidden="true">🧮</span>
-          <span class="nav-lbl">주가계산</span>
+          <span class="nav-lbl">적정주가 계산기</span>
         </button>
         <button type="button" class="sidebar-nav-btn" data-tab="leaders">
           <span class="nav-ico" aria-hidden="true">🏆</span>
@@ -47,7 +62,7 @@
         </button>
         <button type="button" class="sidebar-nav-btn" data-tab="agent">
           <span class="nav-ico" aria-hidden="true">🤖</span>
-          <span class="nav-lbl">에이전트</span>
+          <span class="nav-lbl">에이전트 전체</span>
         </button>
 
         <div class="sidebar-divider"></div>
@@ -86,7 +101,7 @@
               <img src="./icon.svg" alt="Track Radar" class="brand-logo" />
               <div class="brand-text">
                 <span>추적 레이더</span>
-                <span class="brand-ver">v2.6</span>
+                <span class="brand-ver">v2.7</span>
               </div>
             </div>
           </div>
@@ -99,18 +114,39 @@
         </div>
       </header>
 
+      <!-- Unified 3-Tab Top Hub Navigation (Mobile Scrollable + Desktop Clean) -->
+      <nav class="hub-top-tabs-wrap" aria-label="통합 허브 상단 탭">
+        <div class="hub-top-tabs" id="hubTopTabs" role="tablist">
+          <button type="button" class="hub-tab-btn active" role="tab" aria-selected="true" data-tab="market" data-hub-group="market">
+            <span class="hub-tab-ico" aria-hidden="true">🌊</span>
+            <span>시장 수급</span>
+          </button>
+          <button type="button" class="hub-tab-btn" role="tab" aria-selected="false" data-tab="radar" data-hub-group="radar">
+            <span class="hub-tab-ico" aria-hidden="true">📡</span>
+            <span>종목 레이더</span>
+          </button>
+          <button type="button" class="hub-tab-btn" role="tab" aria-selected="false" data-tab="portfolio" data-hub-group="portfolio">
+            <span class="hub-tab-ico" aria-hidden="true">🛡️</span>
+            <span>내 포트폴리오 · 리스크</span>
+          </button>
+        </div>
+      </nav>
+
       <!-- Mobile Top Slide Drawer -->
       <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
       <nav class="mobile-drawer" id="mobileDrawer" aria-label="모바일 상단 드로어 메뉴" aria-hidden="true">
-        <div class="drawer-section-title">핵심 분석</div>
+        <div class="drawer-section-title">통합 허브</div>
         <div class="drawer-grid">
-          <button type="button" class="drawer-nav-btn active" data-tab="calc">🧮 주가계산</button>
+          <button type="button" class="drawer-nav-btn active" data-tab="market">🌊 시장 수급</button>
+          <button type="button" class="drawer-nav-btn" data-tab="radar">📡 종목 레이더</button>
+          <button type="button" class="drawer-nav-btn" data-tab="portfolio">🛡️ 내 포트폴리오 · 리스크</button>
+        </div>
+        <div class="drawer-section-title">상세 도구 · 연동</div>
+        <div class="drawer-grid">
+          <button type="button" class="drawer-nav-btn" data-tab="calc">🧮 적정주가 계산기</button>
           <button type="button" class="drawer-nav-btn" data-tab="leaders">🏆 대장주 Top3</button>
           <button type="button" class="drawer-nav-btn" data-tab="sector">📊 섹터별 저평가 Top10</button>
-          <button type="button" class="drawer-nav-btn" data-tab="agent">🤖 에이전트</button>
-        </div>
-        <div class="drawer-section-title">추적 · 연동</div>
-        <div class="drawer-grid">
+          <button type="button" class="drawer-nav-btn" data-tab="agent">🤖 에이전트 전체</button>
           <button type="button" class="drawer-nav-btn" data-tab="board">🎯 추적 보드</button>
           <button type="button" class="drawer-nav-btn" data-tab="logs">📒 완료/복기</button>
           <button type="button" class="drawer-nav-btn" data-tab="sync">🔌 JSON·연동</button>
@@ -155,8 +191,142 @@
           </div>
         </section>
 
-        <!-- MAIN TAB 1 (DEFAULT): 주가계산 > 적정주가 계산기 (1층 + 2층 최상단) -->
-        <section class="tab-pane active" id="tab-calc">
+        <!-- HUB TAB 1 (DEFAULT): 시장 수급 (구 수급 레이더 통합 + 매크로 히스테리시스) -->
+        <section class="tab-pane active" id="tab-market">
+          <div class="agent-fallback-banner" id="marketFallbackBanner" style="display:none;"></div>
+
+          <div class="card card-compact market-hero-card" id="marketHeroCard">
+            <div class="card-title">
+              <span>시장 유동성 · 매크로 브레이크</span>
+              <div class="meta-chip-row">
+                <span class="pill pill-neutral num" id="mktTradeDateBadge">기준일 -</span>
+                <button type="button" class="btn-sm primary" id="btnRefreshMarketHub">↻ 새로고침</button>
+              </div>
+            </div>
+            <div class="market-hero-grid" id="marketHeroGrid">
+              <div class="market-score-box">
+                <div class="kpi-label">유동성 점수 · 시장 국면</div>
+                <div class="market-score-row">
+                  <strong class="market-score-big num" id="mktLiquidityScore">-</strong>
+                  <span class="pill pill-neutral" id="mktPhaseBadge">국면 확인 중</span>
+                  <span class="pill pill-neutral" id="mktBrakeBadge">신호 대기</span>
+                </div>
+                <div class="market-verdict-title" id="mktVerdictTitle">시장 수급 데이터를 불러오는 중입니다.</div>
+                <div class="market-verdict-msg" id="mktVerdictMsg"></div>
+              </div>
+              <div class="market-hysteresis-box" id="mktHysteresisBox">
+                <div class="kpi-label">매크로 히스테리시스 상태</div>
+                <div class="mkt-hyst-status" id="mktHystStatus">확인 중...</div>
+                <div class="mkt-hyst-rules num" id="mktHystRules">진입 72/52 · 이탈 67/47</div>
+                <div class="mkt-hyst-note" id="mktHystNote"></div>
+              </div>
+            </div>
+            <div class="market-kpi-grid" id="marketKpiGrid"></div>
+          </div>
+
+          <div class="market-two-col">
+            <div class="card card-compact">
+              <div class="card-title">
+                <span>시장 수급 진단 · 체크리스트</span>
+                <span class="pill pill-blue" id="mktAiSignalBadge">AI 20D</span>
+              </div>
+              <div class="market-brief-notes" id="mktBriefNotes"></div>
+              <div class="market-checklist" id="mktChecklist"></div>
+            </div>
+
+            <div class="card card-compact">
+              <div class="card-title">
+                <span>섹터 · 드라이버 수급 요약</span>
+                <span class="pill pill-neutral" id="mktDriverCountBadge">드라이버 로딩 중</span>
+              </div>
+              <div class="market-sector-note" id="mktSectorNote"></div>
+              <div class="market-driver-grid" id="mktDriverGrid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- HUB TAB 2: 종목 레이더 (적정주가 · 스크리너 + Phase 2/3 실수급·매집·경고) -->
+        <section class="tab-pane" id="tab-radar">
+          <div class="card card-compact" id="radarScreenerCard">
+            <div class="card-title">
+              <span>종목 레이더 · 실수급 &amp; 적정주가 통합</span>
+              <div class="meta-chip-row">
+                <span class="pill pill-blue num" id="radarCountBadge">스캔 중</span>
+                <button type="button" class="btn-sm primary" id="btnGoQuickCalcFromRadar">🧮 계산기</button>
+              </div>
+            </div>
+
+            <div class="radar-toolbar">
+              <div class="filter-scroll seg-bar" id="radarFilterRow" role="group" aria-label="종목 레이더 필터">
+                <button type="button" class="filter-btn active" data-radar-filter="all">전체 종목</button>
+                <button type="button" class="filter-btn" data-radar-filter="stock_level">실수급만</button>
+                <button type="button" class="filter-btn" data-radar-filter="accumulation">매집 신호만 보기</button>
+                <button type="button" class="filter-btn" data-radar-filter="trend">추세 전환 후보</button>
+              </div>
+              <div class="filter-scroll seg-bar" id="radarSortRow" role="group" aria-label="종목 레이더 정렬">
+                <button type="button" class="filter-btn active" data-radar-sort="stock_first">실수급 우선</button>
+                <button type="button" class="filter-btn" data-radar-sort="upside">선행 괴리율 순</button>
+                <button type="button" class="filter-btn" data-radar-sort="flow">수급 점수 순</button>
+              </div>
+            </div>
+
+            <div class="radar-legend-strip">
+              <span class="pill pill-green">실수급</span>
+              <span class="pill pill-neutral">테마대리</span>
+              <span class="pill pill-blue">매집 점수</span>
+              <span class="pill pill-amber">가짜 반등 주의</span>
+              <span class="pill pill-red">과열/추격주의</span>
+            </div>
+
+            <div class="radar-list" id="radarStockList"></div>
+          </div>
+        </section>
+
+        <!-- HUB TAB 3: 내 포트폴리오 · 리스크 (보유 5종목 + 행동 권고 + 피드백 요약) -->
+        <section class="tab-pane" id="tab-portfolio">
+          <div class="proposal-only-banner" id="portfolioProposalBanner">
+            <div class="proposal-banner-left">
+              <span class="pill pill-blue">PROPOSAL_ONLY</span>
+              <strong>수동 검토 제안 · 자동매매 없음</strong>
+            </div>
+            <div class="proposal-banner-right num" id="portfolioAsOfMeta">기준일 확인 중</div>
+          </div>
+
+          <div class="agent-fallback-banner" id="portfolioFallbackBanner" style="display:none;"></div>
+
+          <div class="card card-compact" id="portfolioConcCard">
+            <div class="card-title">
+              <span>포트폴리오 섹터 편중 · 비중 산출 기준</span>
+              <div class="meta-chip-row">
+                <span class="pill pill-neutral" id="pfWeightModeBadge">비중 기준 확인 중</span>
+                <span class="pill pill-neutral" id="pfConcLevelBadge">편중도 -</span>
+              </div>
+            </div>
+            <div class="pf-conc-body" id="pfConcBody"></div>
+          </div>
+
+          <div class="card card-compact" id="portfolioHoldingsCard">
+            <div class="card-title">
+              <span>보유 5종목 리스크 · 행동 권고</span>
+              <div class="meta-chip-row">
+                <span class="pill pill-neutral" id="pfActionSummaryBadge">집계 중</span>
+                <button type="button" class="btn-sm primary" id="btnRefreshPortfolioHub">↻ 새로고침</button>
+              </div>
+            </div>
+            <div class="pf-cards-grid" id="pfHoldingsGrid"></div>
+          </div>
+
+          <div class="card card-compact" id="portfolioFeedbackCard">
+            <div class="card-title">
+              <span>예측 원장 · 적중률 피드백 요약</span>
+              <span class="pill pill-blue" id="pfFeedbackStatusBadge">표본 확인 중</span>
+            </div>
+            <div class="pf-feedback-body" id="pfFeedbackBody"></div>
+          </div>
+        </section>
+
+        <!-- DETAIL TAB: 주가계산 > 적정주가 계산기 (1층 + 2층) -->
+        <section class="tab-pane" id="tab-calc">
           <div class="card card-compact" id="quickCalcCard">
             <div class="card-title">
               <span>적정주가 계산기 · 2층 전망</span>
@@ -536,21 +706,21 @@
 
   <!-- Mobile Bottom Quick-Tab Bar (Safe Area) -->
   <nav class="bottom-nav" aria-label="모바일 하단 퀵탭 바">
-    <button type="button" class="nav-btn active" data-tab="calc">
+    <button type="button" class="nav-btn active" data-tab="market" data-hub-group="market">
+      <span class="ico">🌊</span>
+      <span>시장 수급</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="radar" data-hub-group="radar">
+      <span class="ico">📡</span>
+      <span>종목 레이더</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="portfolio" data-hub-group="portfolio">
+      <span class="ico">🛡️</span>
+      <span>포트폴리오</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="calc">
       <span class="ico">🧮</span>
       <span>주가계산</span>
-    </button>
-    <button type="button" class="nav-btn" data-tab="leaders">
-      <span class="ico">🏆</span>
-      <span>대장주 Top3</span>
-    </button>
-    <button type="button" class="nav-btn" data-tab="sector">
-      <span class="ico">📊</span>
-      <span>섹터 Top10</span>
-    </button>
-    <button type="button" class="nav-btn" data-tab="agent">
-      <span class="ico">🤖</span>
-      <span>에이전트</span>
     </button>
   </nav>
 
@@ -856,7 +1026,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=2.6.0"></script>
-  <script src="./app.js?v=2.6.0"></script>
+  <script src="./valuation.js?v=2.7.0"></script>
+  <script src="./app.js?v=2.7.0"></script>
 </body>
 </html>
