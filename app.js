@@ -13,7 +13,8 @@
     MACRO: 'track_radar_macro_v1',
     PAPER_MODE: 'track_radar_paper_mode_v1',
     SIDEBAR_COLLAPSED: 'track_radar_sidebar_collapsed_v1',
-    RECENT_STOCKS: 'track_radar_recent_v1'
+    RECENT_STOCKS: 'track_radar_recent_v1',
+    PORTFOLIO_HOLDINGS: 'track_radar_portfolio_v1'
   };
 
   // 수급 레이더 공개 데이터: 로컬 스냅샷 우선 + 원격 폴백
@@ -330,7 +331,9 @@
       selectedTicker: null,
       searchQuery: '',
       searchSelectedTicker: null,
-      recentStocks: []
+      recentStocks: [],
+      customPortfolio: null, // null | { unit: 'pct' | 'krw', holdings: [{ ticker, name, value, sector, is_etf }] }
+      editorDraft: { unit: 'pct', holdings: [] }
     },
     modalValuation: null,
     paperMode: false,
@@ -2690,19 +2693,442 @@
     }
   }
 
+  // --- v2.8.1 User Portfolio Editor & Real-Time Concentration Recalculation ---
+  function loadCustomPortfolio() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.PORTFOLIO_HOLDINGS) || 'null');
+      if (raw && Array.isArray(raw.holdings) && raw.holdings.length > 0) {
+        const unit = raw.unit === 'krw' ? 'krw' : 'pct';
+        const seen = new Set();
+        const holdings = [];
+        raw.holdings.forEach((h) => {
+          const tk = ValEngine.padTicker(h?.ticker || '');
+          if (!tk || seen.has(tk)) return;
+          seen.add(tk);
+          const v = safeFinite(h?.value);
+          holdings.push({
+            ticker: tk,
+            name: String(h?.name || tk).trim(),
+            value: (v !== null && v > 0) ? v : null,
+            sector: String(h?.sector || '').trim(),
+            is_etf: Boolean(h?.is_etf)
+          });
+        });
+        state.hub.customPortfolio = holdings.length ? { unit, holdings } : null;
+        return;
+      }
+    } catch {}
+    state.hub.customPortfolio = null;
+  }
+
+  function saveCustomPortfolio(payload) {
+    if (!payload || !Array.isArray(payload.holdings) || !payload.holdings.length) {
+      state.hub.customPortfolio = null;
+      try { localStorage.removeItem(STORAGE_KEYS.PORTFOLIO_HOLDINGS); } catch {}
+      return;
+    }
+    state.hub.customPortfolio = payload;
+    try {
+      localStorage.setItem(STORAGE_KEYS.PORTFOLIO_HOLDINGS, JSON.stringify(payload));
+    } catch {}
+  }
+
+  function detectEtfHolding(ticker, name, rawAssetType = '', rawSector = '') {
+    const tk = ValEngine.padTicker(ticker || '');
+    if (tk === '487240') return true;
+    if (String(rawAssetType || '').toUpperCase().includes('ETF')) return true;
+    const text = `${name || ''} ${rawSector || ''}`.toUpperCase();
+    return /\b(ETF|KODEX|TIGER|ACE|RISE|SOL|KBSTAR|HANARO|ARIRANG|PLUS|TIMEFOLIO|KOSEF)\b/.test(text)
+      || text.includes('ETF');
+  }
+
+  function classifyPortfolioSectorBucket(ticker, name, rawSector = '', isEtf = false) {
+    if (isEtf) {
+      return { sector_key: 'etf', sector_label: 'ETF(분산바스켓)', asset_class: 'ETF_SEPARATED' };
+    }
+    const labelMap = {
+      semi: '반도체',
+      battery: '2차전지',
+      ai_power: 'AI·전력',
+      bio: '바이오',
+      defense_space: '방산·우주',
+      fin: '금융',
+      auto: '자동차',
+      other: '기타'
+    };
+    const combined = `${name || ''} ${rawSector || ''}`;
+    let key = 'other';
+    if (typeof ValEngine.classifyScreenerSector === 'function') {
+      key = ValEngine.classifyScreenerSector({ ticker, name, sector: rawSector }) || 'other';
+    }
+    if (key === 'other') {
+      if (/반도체|하이닉스|기판|HBM|메모리/i.test(combined)) key = 'semi';
+      else if (/2차전지|양극재|음극재|배터리|에코프로|포스코퓨처/i.test(combined)) key = 'battery';
+      else if (/전력|변압기|중공업|원전|에너지|LS\s*ELECTRIC/i.test(combined)) key = 'ai_power';
+      else if (/바이오|제약|셀트리온|CDMO|신약/i.test(combined)) key = 'bio';
+      else if (/방산|우주|항공|한화에어로|현대로템/i.test(combined)) key = 'defense_space';
+      else if (/은행|금융|증권|보험|지주/i.test(combined)) key = 'fin';
+      else if (/자동차|현대차|기아|모비스/i.test(combined)) key = 'auto';
+    }
+    return {
+      sector_key: key,
+      sector_label: labelMap[key] || (rawSector ? String(rawSector).split('·')[0].trim() : '기타'),
+      asset_class: 'EQUITY'
+    };
+  }
+
+  function buildEffectivePortfolioRecord(entry, risk, macroSig) {
+    const tk = ValEngine.padTicker(entry.ticker || '');
+    const riskRecs = Array.isArray(risk?.stock_recommendations) ? risk.stock_recommendations : [];
+    const hitRisk = riskRecs.find((x) => ValEngine.padTicker(x.ticker || '') === tk) || null;
+    if (hitRisk) {
+      return {
+        ...hitRisk,
+        _source_tier: 'RISK_AGENT',
+        _user_value: safeFinite(entry.value)
+      };
+    }
+
+    // Priority 2: flow_agent_latest.json OR valuation.js / universe
+    const det = resolveStockDetailData(tk, entry.name);
+    const hasLiveOrFlow = Boolean(det.flow || det.evaluated || det.price !== null);
+    const isEtf = Boolean(entry.is_etf || detectEtfHolding(tk, det.name || entry.name, '', det.sector || entry.sector));
+    const bucket = classifyPortfolioSectorBucket(tk, det.name || entry.name, det.sector || entry.sector, isEtf);
+
+    const isBlock = macroSig === 'BLOCK';
+    const isReduce = macroSig === 'REDUCE';
+    const newCap = isBlock ? 0 : (isReduce ? 10 : 20);
+    const holdCap = isBlock ? 10 : (isReduce ? 20 : 25);
+    const sugCap = isBlock ? 0 : (isReduce ? 15 : 20);
+
+    if (hasLiveOrFlow) {
+      const rrLabel = (!isEtf && det.upside !== null && det.upside <= 0) ? 'OVERVALUED_NA' : 'UNAVAILABLE';
+      return {
+        ticker: tk,
+        name: det.name || entry.name || tk,
+        is_etf: isEtf,
+        asset_type: isEtf ? 'ETF' : 'EQUITY',
+        sector_label: bucket.sector_label,
+        sector_key: bucket.sector_key,
+        current_price: det.price,
+        tier1_fair_value: det.fair,
+        tier1_upside_pct: det.upside,
+        tier2_3y_explosive: safeFinite(det.tier2?.['3Y']?.explosive ?? det.tier2?.horizons?.['3Y']?.explosive),
+        flow_source: det.flow?.flow_source || 'UNAVAILABLE',
+        flow_score: safeFinite(det.flow?.flow_score),
+        accumulation_flag: Boolean(det.flow?.accumulation_flag ?? det.tech?.accumulation_flag),
+        accumulation_score: safeFinite(det.flow?.accumulation_score ?? det.tech?.accumulation_score),
+        slope_warning: Boolean(det.flow?.slope_warning ?? det.tech?.slope_warning),
+        overextended_flag: Boolean(det.flow?.overextended_flag ?? det.tech?.overextended_flag),
+        trend_alignment_state: det.tech?.trend_alignment_state || det.flow?.trend_alignment_state || null,
+        suggested_stop_loss_price: null,
+        stop_loss_basis: '정밀분석 대기',
+        risk_reward_ratio: null,
+        risk_reward_label: rrLabel,
+        risk_score: null,
+        risk_level: null,
+        action_code: isBlock ? 'HOLD_OFF' : 'LIVE_PENDING',
+        action_label: isBlock ? '보류 (BLOCK · 정밀분석 대기)' : '실시간 조회 · 에이전트 정밀분석 대기',
+        suggested_weight_cap_pct: sugCap,
+        new_entry_cap_pct: newCap,
+        existing_hold_max_pct: holdCap,
+        anomaly_tags: [],
+        _flow_obj: det.flow,
+        _source_tier: 'LIVE_OR_FLOW',
+        _user_value: safeFinite(entry.value)
+      };
+    }
+
+    // Priority 3: 완전히 미확보 종목 안전 폴백
+    return {
+      ticker: tk,
+      name: entry.name || tk,
+      is_etf: isEtf,
+      asset_type: isEtf ? 'ETF' : 'EQUITY',
+      sector_label: bucket.sector_label,
+      sector_key: bucket.sector_key,
+      current_price: null,
+      tier1_fair_value: null,
+      tier1_upside_pct: null,
+      tier2_3y_explosive: null,
+      flow_source: 'UNAVAILABLE',
+      flow_score: null,
+      accumulation_flag: false,
+      accumulation_score: null,
+      slope_warning: false,
+      overextended_flag: false,
+      trend_alignment_state: null,
+      suggested_stop_loss_price: null,
+      stop_loss_basis: '데이터 대기',
+      risk_reward_ratio: null,
+      risk_reward_label: 'UNAVAILABLE',
+      risk_score: null,
+      risk_level: null,
+      action_code: 'DATA_PENDING',
+      action_label: '데이터 대기',
+      suggested_weight_cap_pct: sugCap,
+      new_entry_cap_pct: newCap,
+      existing_hold_max_pct: holdCap,
+      anomaly_tags: [],
+      _flow_obj: null,
+      _source_tier: 'FALLBACK_EMPTY',
+      _user_value: safeFinite(entry.value)
+    };
+  }
+
+  function computeClientPortfolioConcentration(effectiveRecs, macroSig) {
+    const totalCount = effectiveRecs.length;
+    if (!totalCount) {
+      return {
+        holding_count: 0,
+        equity_count: 0,
+        etf_count: 0,
+        weighting_mode: 'EQUAL_COUNT_FALLBACK',
+        sector_distribution: [],
+        max_sector_share_pct: 0,
+        concentration_level: 'LOW',
+        rebalance_summary: ''
+      };
+    }
+
+    const sectorLimitPct = macroSig === 'ALLOW' ? 45.0 : macroSig === 'BLOCK' ? 25.0 : 35.0;
+    const allHaveValues = effectiveRecs.every((r) => safeFinite(r._user_value) !== null && Number(r._user_value) > 0);
+    const weightingMode = allHaveValues ? 'ACTUAL_VALUE' : 'EQUAL_COUNT_FALLBACK';
+    const totalVal = allHaveValues
+      ? effectiveRecs.reduce((acc, r) => acc + Number(r._user_value), 0)
+      : totalCount;
+
+    const bucketMap = new Map();
+    let equityCount = 0;
+    let etfCount = 0;
+
+    effectiveRecs.forEach((r) => {
+      const sharePct = allHaveValues && totalVal > 0
+        ? (Number(r._user_value) / totalVal) * 100
+        : (100 / totalCount);
+      r._computed_share_pct = Math.round(sharePct * 10) / 10;
+
+      const isEtf = Boolean(r.is_etf || detectEtfHolding(r.ticker, r.name, r.asset_type, r.sector_label));
+      if (isEtf) etfCount += 1;
+      else equityCount += 1;
+
+      const bucket = classifyPortfolioSectorBucket(r.ticker, r.name, r.sector_label || '', isEtf);
+      const prev = bucketMap.get(bucket.sector_key) || {
+        sector_key: bucket.sector_key,
+        sector_label: bucket.sector_label,
+        asset_class: bucket.asset_class,
+        count: 0,
+        share_pct: 0,
+        limit_pct: isEtf ? null : sectorLimitPct,
+        limit_breached: false,
+        tickers: []
+      };
+      prev.count += 1;
+      prev.share_pct += sharePct;
+      prev.tickers.push(r.ticker);
+      bucketMap.set(bucket.sector_key, prev);
+    });
+
+    const dist = Array.from(bucketMap.values())
+      .map((b) => {
+        const rounded = Math.round(b.share_pct * 10) / 10;
+        const isEtf = b.asset_class === 'ETF_SEPARATED';
+        return {
+          ...b,
+          share_pct: rounded,
+          limit_breached: !isEtf && rounded > sectorLimitPct
+        };
+      })
+      .sort((a, b) => {
+        if (a.asset_class === 'ETF_SEPARATED' && b.asset_class !== 'ETF_SEPARATED') return 1;
+        if (b.asset_class === 'ETF_SEPARATED' && a.asset_class !== 'ETF_SEPARATED') return -1;
+        return b.share_pct - a.share_pct;
+      });
+
+    const equityBuckets = dist.filter((b) => b.asset_class !== 'ETF_SEPARATED');
+    const maxEquityShare = equityBuckets.length ? Math.max(...equityBuckets.map((b) => b.share_pct)) : 0;
+    const breached = equityBuckets.filter((b) => b.limit_breached);
+    const level = breached.length > 0 || maxEquityShare >= 40 ? 'HIGH' : maxEquityShare >= 30 ? 'MEDIUM' : 'LOW';
+    const rebalanceSummary = breached.length
+      ? breached.map((b) => `[${b.sector_label} ${b.share_pct}% > ${macroSig} 상한 ${sectorLimitPct}% (+${(b.share_pct - sectorLimitPct).toFixed(1)}%p)] 비중 분산 검토 제안`).join(' · ')
+      : `모든 개별 섹터가 ${macroSig} 상한(${sectorLimitPct}%) 이내입니다.`;
+
+    return {
+      holding_count: totalCount,
+      equity_count: equityCount,
+      etf_count: etfCount,
+      weighting_mode: weightingMode,
+      sector_distribution: dist,
+      max_sector_share_pct: maxEquityShare,
+      concentration_level: level,
+      rebalance_summary: rebalanceSummary
+    };
+  }
+
+  function renderPortfolioEditorList() {
+    const listEl = $('pfEditorList');
+    const draft = state.hub.editorDraft || { unit: 'pct', holdings: [] };
+    const unit = draft.unit === 'krw' ? 'krw' : 'pct';
+    const placeholder = unit === 'krw' ? '평가액(원)' : '비중(%)';
+
+    $('pfEditorUnitSeg')?.querySelectorAll('[data-pf-unit]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.pfUnit === unit);
+    });
+
+    const allFilled = draft.holdings.length > 0
+      && draft.holdings.every((h) => safeFinite(h.value) !== null && Number(h.value) > 0);
+    if ($('pfEditorCountText')) {
+      $('pfEditorCountText').textContent = `총 ${draft.holdings.length}종목`;
+    }
+    if ($('pfEditorModeHint')) {
+      $('pfEditorModeHint').textContent = allFilled
+        ? '모드: 실평가비중 (ACTUAL_VALUE) 적용 예정'
+        : '모드: 동일비중 폴백 (빈 칸이 있으면 균등 계산)';
+    }
+
+    if (!listEl) return;
+    if (!draft.holdings.length) {
+      listEl.innerHTML = '<div class="mts-compact-item muted-txt">보유 종목이 비어 있습니다. 상단에서 KRX 종목을 검색해 추가하세요.</div>';
+      return;
+    }
+
+    listEl.innerHTML = draft.holdings.map((h, idx) => {
+      const valStr = safeFinite(h.value) !== null ? String(h.value) : '';
+      const isEtf = Boolean(h.is_etf || detectEtfHolding(h.ticker, h.name, '', h.sector));
+      return `
+        <div class="pf-editor-item">
+          <div class="pf-editor-item-info">
+            <div class="mts-row-title">
+              <strong style="font-size:12.5px;">${escapeHtml(h.name || h.ticker)}</strong>
+              <span class="mts-row-code mts-num">${escapeHtml(h.ticker)}</span>
+              ${isEtf ? '<span class="mbadge mbadge-real">ETF</span>' : ''}
+            </div>
+          </div>
+          <div class="pf-editor-item-controls">
+            <input type="number" class="pf-weight-inp" data-pf-edit-idx="${idx}" min="0" step="any" placeholder="${placeholder}" value="${escapeHtml(valStr)}" aria-label="${escapeHtml(h.name)} ${placeholder}" />
+            <button type="button" class="pf-del-btn" data-pf-del-idx="${idx}" title="삭제" aria-label="${escapeHtml(h.name)} 삭제">×</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderPortfolioEditorSearchDropdown(query) {
+    const dd = $('pfEditSearchDropdown');
+    if (!dd) return;
+    const q = String(query || '').trim();
+    if (!q) {
+      dd.style.display = 'none';
+      dd.innerHTML = '';
+      return;
+    }
+
+    const matches = [];
+    const seen = new Set();
+    const pushItem = (ticker, name, sector, price, isEtfFlag) => {
+      const tk = ValEngine.padTicker(ticker || '');
+      if (!tk || seen.has(tk)) return;
+      seen.add(tk);
+      matches.push({
+        ticker: tk,
+        name: String(name || tk).trim(),
+        sector: String(sector || '').trim(),
+        price: safeFinite(price),
+        is_etf: Boolean(isEtfFlag || detectEtfHolding(tk, name, '', sector))
+      });
+    };
+
+    // 1) KRX 2,711종목 인덱스 검색
+    if (typeof ValEngine.searchUniverseIndex === 'function') {
+      ValEngine.searchUniverseIndex(q, 15).forEach((u) => {
+        pushItem(u.ticker, u.name, u.sector, u.price, false);
+      });
+    }
+    // 2) 추적/리스크 종목(ETF 487240 등 포함) 보강 검색
+    const ql = q.toLowerCase();
+    (state.agent.risk?.stock_recommendations || []).forEach((r) => {
+      if (String(r.name || '').toLowerCase().includes(ql) || String(r.ticker || '').includes(q)) {
+        pushItem(r.ticker, r.name, r.sector_label, r.current_price, r.is_etf);
+      }
+    });
+    buildRadarCombinedItems().forEach((r) => {
+      if (String(r.name || '').toLowerCase().includes(ql) || String(r.ticker || '').includes(q)) {
+        pushItem(r.ticker, r.name, r.sector, r.price, false);
+      }
+    });
+
+    if (!matches.length) {
+      // 6자리 숫자 직접 입력 시 미등록 종목도 추가 가능(Priority 3 데이터 대기 테스트·실전 지원)
+      if (/^\d{6}$/.test(q)) {
+        dd.style.display = 'block';
+        dd.innerHTML = `
+          <button type="button" class="ac-item" data-pf-add-ticker="${escapeHtml(q)}" data-pf-add-name="${escapeHtml(q)}" data-pf-add-sector="" data-pf-add-etf="0">
+            <span class="ac-name">코드 직접 추가 (${escapeHtml(q)})</span>
+            <span class="ac-meta">데이터 대기</span>
+          </button>
+        `;
+        return;
+      }
+      dd.style.display = 'none';
+      dd.innerHTML = '';
+      return;
+    }
+
+    dd.style.display = 'block';
+    dd.innerHTML = matches.slice(0, 12).map((m) => `
+      <button type="button" class="ac-item" data-pf-add-ticker="${escapeHtml(m.ticker)}" data-pf-add-name="${escapeHtml(m.name)}" data-pf-add-sector="${escapeHtml(m.sector)}" data-pf-add-etf="${m.is_etf ? '1' : '0'}">
+        <span class="ac-name">${escapeHtml(m.name)} <small class="muted-txt mts-num">${escapeHtml(m.ticker)}</small></span>
+        <span class="ac-meta mts-num">${m.price !== null ? fmtKRW(m.price) : (m.is_etf ? 'ETF' : 'KRX')}</span>
+      </button>
+    `).join('');
+  }
+
+  function openPortfolioEditorModal() {
+    const custom = state.hub.customPortfolio;
+    if (custom && Array.isArray(custom.holdings) && custom.holdings.length) {
+      state.hub.editorDraft = {
+        unit: custom.unit === 'krw' ? 'krw' : 'pct',
+        holdings: custom.holdings.map((h) => ({ ...h }))
+      };
+    } else {
+      const defaults = Array.isArray(state.agent.risk?.stock_recommendations)
+        ? state.agent.risk.stock_recommendations
+        : [];
+      state.hub.editorDraft = {
+        unit: 'pct',
+        holdings: defaults.map((r) => ({
+          ticker: ValEngine.padTicker(r.ticker || ''),
+          name: r.name || r.ticker,
+          value: null,
+          sector: r.sector_label || '',
+          is_etf: Boolean(r.is_etf)
+        }))
+      };
+    }
+    if ($('pfEditSearchInput')) $('pfEditSearchInput').value = '';
+    if ($('pfEditSearchDropdown')) $('pfEditSearchDropdown').style.display = 'none';
+    renderPortfolioEditorList();
+    openModal('portfolioEditorModal');
+  }
+
   function renderPortfolioTab() {
     const risk = state.agent.risk || null;
     const fb = state.hub.feedback || null;
     const banner = $('portfolioFallbackBanner');
+    const macroSig = normalizeMacroSignal(risk?.macro_brake?.signal || state.macro.signal, 'REDUCE');
 
+    const custom = state.hub.customPortfolio;
+    const isCustom = Boolean(custom && Array.isArray(custom.holdings) && custom.holdings.length > 0);
+
+    if ($('pfCustomBadge')) {
+      $('pfCustomBadge').style.display = isCustom ? 'inline-flex' : 'none';
+    }
     if ($('portfolioAsOfMeta')) {
       const closeDate = risk?.market_close_date || state.agent.briefing?.market_close_date || '-';
-      const mSig = risk?.macro_brake?.signal || state.macro.signal || '-';
-      $('portfolioAsOfMeta').textContent = `${closeDate} · ${mSig}`;
+      $('portfolioAsOfMeta').textContent = `${closeDate} · ${macroSig}`;
     }
-
     if (banner) {
-      if (!risk) {
+      if (!risk && !isCustom) {
         banner.style.display = 'block';
         banner.textContent = '리스크 리포트(reports/risk_agent_latest.json) 미로드 — 폴백 표시 중';
       } else {
@@ -2710,16 +3136,39 @@
       }
     }
 
+    // 활성 보유 종목 리스트 구성 (사용자 편집 우선 / 기본값 risk_agent 5종목)
+    let recs = [];
+    let conc = null;
+    let hintLineText = '';
+
+    if (isCustom) {
+      recs = custom.holdings.map((entry) => buildEffectivePortfolioRecord(entry, risk, macroSig));
+      conc = computeClientPortfolioConcentration(recs, macroSig);
+      hintLineText = conc.rebalance_summary || '';
+    } else {
+      recs = Array.isArray(risk?.stock_recommendations) ? risk.stock_recommendations : [];
+      conc = risk?.portfolio_concentration || {};
+      const hints = Array.isArray(risk?.rebalance_priority_hint)
+        ? risk.rebalance_priority_hint
+        : (Array.isArray(conc.policy_draft_evaluation?.rebalance_priority_hint) ? conc.policy_draft_evaluation.rebalance_priority_hint : []);
+      hintLineText = hints.length && hints[0].summary_hint
+        ? String(hints[0].summary_hint).replace(/REVERSE_ALIGNED/g, '역배열')
+        : '';
+    }
+
+    if ($('pfHoldingsTitle')) {
+      $('pfHoldingsTitle').textContent = `보유 ${recs.length}종목 행동 권고 · 손절 · R:R`;
+    }
+
     // 1) weighting_mode + 가로 누적 섹터 편중 바
-    const conc = risk?.portfolio_concentration || {};
-    const isActualWeight = String(conc.weighting_mode || '').toUpperCase() === 'ACTUAL_VALUE';
+    const isActualWeight = String(conc?.weighting_mode || '').toUpperCase() === 'ACTUAL_VALUE';
     if ($('pfWeightModeBadge')) {
-      $('pfWeightModeBadge').textContent = risk
+      $('pfWeightModeBadge').textContent = (risk || isCustom)
         ? (isActualWeight ? '실평가비중' : '동일비중 폴백')
         : '비중 미확인';
       $('pfWeightModeBadge').className = `pill ${isActualWeight ? 'pill-emerald' : 'pill-kr-warn'}`;
     }
-    const concLevel = String(conc.concentration_level || '').toUpperCase();
+    const concLevel = String(conc?.concentration_level || '').toUpperCase();
     if ($('pfConcLevelBadge')) {
       $('pfConcLevelBadge').textContent = concLevel ? `편중 ${concLevel}` : '편중 -';
       $('pfConcLevelBadge').className = `pill ${concLevel === 'HIGH' ? 'pill-kr-up' : concLevel === 'MEDIUM' ? 'pill-kr-warn' : 'pill-emerald'}`;
@@ -2727,10 +3176,10 @@
 
     const concBody = $('pfConcBody');
     if (concBody) {
-      if (!risk) {
+      if (!recs.length) {
         concBody.innerHTML = '<div class="mts-compact-item muted-txt">섹터 편중 데이터 없음</div>';
       } else {
-        const dist = Array.isArray(conc.sector_distribution) ? conc.sector_distribution : [];
+        const dist = Array.isArray(conc?.sector_distribution) ? conc.sector_distribution : [];
         let normalIdx = 0;
         const segsHtml = dist.map((s) => {
           const share = safeFinite(s.share_pct) ?? 0;
@@ -2752,11 +3201,8 @@
           return `<span class="mts-num"><i class="mts-legend-dot" style="background:${color};"></i>${escapeHtml(lbl)} <strong>${share.toFixed(0)}%</strong>${s.limit_breached ? ' (초과)' : ''}</span>`;
         }).join('');
 
-        const hints = Array.isArray(risk.rebalance_priority_hint)
-          ? risk.rebalance_priority_hint
-          : (Array.isArray(conc.policy_draft_evaluation?.rebalance_priority_hint) ? conc.policy_draft_evaluation.rebalance_priority_hint : []);
-        const hintLine = hints.length && hints[0].summary_hint
-          ? `<div class="mts-compact-item" style="margin-top:8px;"><span class="mts-compact-item-sub" style="white-space:normal; color:var(--text-soft);">${escapeHtml(String(hints[0].summary_hint).replace(/REVERSE_ALIGNED/g, '역배열'))}</span></div>`
+        const hintHtml = hintLineText
+          ? `<div class="mts-compact-item" style="margin-top:8px;"><span class="mts-compact-item-sub" style="white-space:normal; color:var(--text-soft);">${escapeHtml(hintLineText)}</span></div>`
           : '';
 
         concBody.innerHTML = `
@@ -2764,17 +3210,14 @@
             <div class="mts-stacked-bar">${segsHtml || '<div class="sec-bar-seg normal-1" style="width:100%;">집계 없음</div>'}</div>
             <div class="mts-stacked-legend">${legendHtml}</div>
           </div>
-          ${hintLine}
+          ${hintHtml}
         `;
       }
     }
 
-    // 2) 보유 5종목 압축 카드
-    const recs = Array.isArray(risk?.stock_recommendations) ? risk.stock_recommendations : [];
-    const macroSig = normalizeMacroSignal(risk?.macro_brake?.signal || state.macro.signal, 'REDUCE');
-
+    // 2) 보유 종목 압축 카드
     if ($('pfActionSummaryBadge')) {
-      const counts = { STAGED_REVIEW: 0, WATCH: 0, REVERIFY: 0, HOLD_OFF: 0 };
+      const counts = { STAGED_REVIEW: 0, WATCH: 0, REVERIFY: 0, HOLD_OFF: 0, LIVE_PENDING: 0, DATA_PENDING: 0 };
       recs.forEach((r) => {
         const c = String(r.action_code || '').toUpperCase();
         if (counts[c] !== undefined) counts[c] += 1;
@@ -2784,24 +3227,35 @@
       if (counts.WATCH) parts.push(`관찰 ${counts.WATCH}`);
       if (counts.REVERIFY) parts.push(`재검증 ${counts.REVERIFY}`);
       if (counts.HOLD_OFF) parts.push(`보류 ${counts.HOLD_OFF}`);
+      if (counts.LIVE_PENDING) parts.push(`실시간조회 ${counts.LIVE_PENDING}`);
+      if (counts.DATA_PENDING) parts.push(`데이터대기 ${counts.DATA_PENDING}`);
       $('pfActionSummaryBadge').textContent = parts.length ? parts.join(' · ') : `${recs.length}종목`;
     }
 
     const grid = $('pfHoldingsGrid');
     if (grid) {
       if (!recs.length) {
-        grid.innerHTML = '<div class="empty-box" style="padding:16px; grid-column:1/-1;"><p>보유 종목 리스크 권고 데이터가 없습니다.</p></div>';
+        grid.innerHTML = '<div class="empty-box" style="padding:16px; grid-column:1/-1;"><p>보유 종목 데이터가 없습니다. 상단 [종목 편집]에서 추가하세요.</p></div>';
       } else {
         grid.innerHTML = recs.map((r) => {
           const code = String(r.action_code || '').toUpperCase();
-          const actionCls = code === 'STAGED_REVIEW' ? 'pill-emerald' : code === 'REVERIFY' ? 'pill-kr-warn' : code === 'HOLD_OFF' ? 'pill-kr-down' : 'pill-neutral';
+          const actionCls = code === 'STAGED_REVIEW'
+            ? 'pill-emerald'
+            : (code === 'REVERIFY' || code === 'LIVE_PENDING')
+              ? 'pill-kr-warn'
+              : code === 'HOLD_OFF'
+                ? 'pill-kr-down'
+                : 'pill-neutral';
           const isBlock = macroSig === 'BLOCK' || code === 'HOLD_OFF';
           const newCap = safeFinite(r.new_entry_cap_pct) ?? 0;
           const holdCap = safeFinite(r.existing_hold_max_pct) ?? safeFinite(r.suggested_weight_cap_pct) ?? 0;
           const sugCap = safeFinite(r.suggested_weight_cap_pct) ?? holdCap;
 
+          const userShare = safeFinite(r._computed_share_pct);
           const capText = isBlock ? `신규 ${newCap}% · 보유 ${holdCap}%` : `권고 ${sugCap}%`;
-          const capSub = isBlock ? '신규 매수 중단 분리' : `보유상한 ${holdCap}%`;
+          const capSub = isBlock
+            ? '신규 매수 중단 분리'
+            : (userShare !== null ? `보유비중 ${userShare.toFixed(1)}% · 상한 ${holdCap}%` : `보유상한 ${holdCap}%`);
 
           // 엄격한 R:R 배지 (VALID=숫자 / OVERVALUED_NA=고평가 구간 / UNAVAILABLE=산출불가)
           const rrLabel = String(r.risk_reward_label || '').toUpperCase();
@@ -2818,6 +3272,9 @@
 
           const t1Up = safeFinite(r.tier1_upside_pct);
           const t1Cls = t1Up !== null ? (t1Up > 0 ? 'kr-up' : t1Up < 0 ? 'kr-down' : 'muted-txt') : 'muted-txt';
+          const t1Sub = r.is_etf
+            ? 'ETF 별도'
+            : (r._source_tier === 'FALLBACK_EMPTY' ? '데이터 대기' : fmtPctOpt(t1Up, 1, '괴리 미산출'));
 
           const rawTags = Array.isArray(r.anomaly_tags) ? [...r.anomaly_tags] : [];
           if (safeFinite(r.next_earnings_dday) !== null && Number(r.next_earnings_dday) <= 14 && !rawTags.includes('EARNINGS_SOON')) {
@@ -2840,6 +3297,15 @@
             return `<span class="mbadge ${isCrit ? 'mbadge-over' : 'mbadge-slope'}">${escapeHtml(map[up] || tg)}</span>`;
           }).join('');
 
+          const liveFlowHtml = r._source_tier === 'LIVE_OR_FLOW' && r._flow_obj
+            ? renderMicroFlowBadges(r._flow_obj)
+            : '';
+          const riskBadgeHtml = safeFinite(r.risk_score) !== null
+            ? `<span class="mbadge mbadge-proxy mts-num">리스크 ${num(r.risk_score, 0)}</span>`
+            : (r._source_tier === 'FALLBACK_EMPTY'
+              ? '<span class="mbadge mbadge-muted">데이터 대기</span>'
+              : '<span class="mbadge mbadge-slope">간이조회</span>');
+
           return `
             <article class="mts-pf-card" role="button" tabindex="0" data-pf-detail-ticker="${escapeHtml(r.ticker)}" data-pf-detail-name="${escapeHtml(r.name)}">
               <div class="mts-pf-head">
@@ -2850,17 +3316,17 @@
                 </div>
                 <div class="meta-chip-row">
                   <span class="pill ${actionCls}">${escapeHtml(r.action_label || code || '-')}</span>
-                  <span class="mbadge mbadge-proxy mts-num">리스크 ${num(r.risk_score, 0)}</span>
+                  ${riskBadgeHtml}
                 </div>
               </div>
 
-              ${tagHtml ? `<div class="mts-micro-badges" style="margin-bottom:6px;">${tagHtml}</div>` : ''}
+              ${(tagHtml || liveFlowHtml) ? `<div class="mts-micro-badges" style="margin-bottom:6px;">${liveFlowHtml}${tagHtml}</div>` : ''}
 
               <div class="mts-pf-stats">
                 <div class="mts-pf-stat">
                   <div class="pf-stat-lbl">현재가</div>
-                  <div class="pf-stat-val">${fmtKRWOpt(r.current_price)}</div>
-                  <div class="pf-stat-sub ${t1Cls}">${r.is_etf ? 'ETF 별도' : fmtPctOpt(t1Up, 1, '괴리 미산출')}</div>
+                  <div class="pf-stat-val">${fmtKRWOpt(r.current_price, r._source_tier === 'FALLBACK_EMPTY' ? '데이터 대기' : '-')}</div>
+                  <div class="pf-stat-sub ${t1Cls}">${escapeHtml(t1Sub)}</div>
                 </div>
                 <div class="mts-pf-stat">
                   <div class="pf-stat-lbl">비중 한도</div>
@@ -4870,6 +5336,89 @@
       if (e.target === $('stockDetailSheet')) closeStockDetailSheet();
     });
 
+    // v2.8.1 보유 종목 편집 모달 이벤트
+    $('btnOpenPortfolioEditor')?.addEventListener('click', openPortfolioEditorModal);
+    $('pfEditorUnitSeg')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pf-unit]');
+      if (!btn) return;
+      state.hub.editorDraft.unit = btn.dataset.pfUnit === 'krw' ? 'krw' : 'pct';
+      renderPortfolioEditorList();
+    });
+    $('pfEditSearchInput')?.addEventListener('input', (e) => {
+      renderPortfolioEditorSearchDropdown(e.target.value);
+    });
+    $('pfEditSearchDropdown')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pf-add-ticker]');
+      if (!btn) return;
+      const tk = ValEngine.padTicker(btn.dataset.pfAddTicker || '');
+      const nm = btn.dataset.pfAddName || tk;
+      const sec = btn.dataset.pfAddSector || '';
+      const isEtf = btn.dataset.pfAddEtf === '1';
+      if (state.hub.editorDraft.holdings.some((x) => x.ticker === tk)) {
+        showToast(`${nm} (${tk})은 이미 보유 목록에 있습니다.`);
+        return;
+      }
+      state.hub.editorDraft.holdings.push({ ticker: tk, name: nm, value: null, sector: sec, is_etf: isEtf });
+      if ($('pfEditSearchInput')) $('pfEditSearchInput').value = '';
+      if ($('pfEditSearchDropdown')) $('pfEditSearchDropdown').style.display = 'none';
+      renderPortfolioEditorList();
+      showToast(`${nm} (${tk}) 추가됨`);
+    });
+    $('pfEditorList')?.addEventListener('input', (e) => {
+      const inp = e.target.closest('[data-pf-edit-idx]');
+      if (!inp) return;
+      const idx = Number(inp.dataset.pfEditIdx);
+      const item = state.hub.editorDraft.holdings[idx];
+      if (!item) return;
+      const v = safeFinite(inp.value);
+      item.value = (v !== null && v > 0) ? v : null;
+      const allFilled = state.hub.editorDraft.holdings.length > 0
+        && state.hub.editorDraft.holdings.every((h) => safeFinite(h.value) !== null && Number(h.value) > 0);
+      if ($('pfEditorModeHint')) {
+        $('pfEditorModeHint').textContent = allFilled
+          ? '모드: 실평가비중 (ACTUAL_VALUE) 적용 예정'
+          : '모드: 동일비중 폴백 (빈 칸이 있으면 균등 계산)';
+      }
+    });
+    $('pfEditorList')?.addEventListener('click', (e) => {
+      const del = e.target.closest('[data-pf-del-idx]');
+      if (!del) return;
+      const idx = Number(del.dataset.pfDelIdx);
+      if (idx >= 0 && idx < state.hub.editorDraft.holdings.length) {
+        const removed = state.hub.editorDraft.holdings.splice(idx, 1)[0];
+        renderPortfolioEditorList();
+        showToast(`${removed?.name || ''} 제거됨`);
+      }
+    });
+    $('btnPfEditorSave')?.addEventListener('click', () => {
+      const holdings = (state.hub.editorDraft.holdings || []).map((h) => ({
+        ticker: ValEngine.padTicker(h.ticker),
+        name: h.name || h.ticker,
+        value: (safeFinite(h.value) !== null && Number(h.value) > 0) ? Number(h.value) : null,
+        sector: h.sector || '',
+        is_etf: Boolean(h.is_etf)
+      }));
+      if (!holdings.length) {
+        showToast('최소 1개 이상의 보유 종목을 추가해 주세요.');
+        return;
+      }
+      saveCustomPortfolio({ unit: state.hub.editorDraft.unit === 'krw' ? 'krw' : 'pct', holdings });
+      closeModal('portfolioEditorModal');
+      renderPortfolioTab();
+      showToast(`사용자 보유 목록 ${holdings.length}종목 저장·재계산 완료`);
+    });
+    $('btnPfEditorReset')?.addEventListener('click', () => {
+      saveCustomPortfolio(null);
+      closeModal('portfolioEditorModal');
+      renderPortfolioTab();
+      showToast('기본 5종목(risk_agent_latest.json)으로 복원했습니다.');
+    });
+    $('btnPfEditorCopyCode')?.addEventListener('click', () => {
+      const lines = (state.hub.editorDraft.holdings || []).map((h) => `    "${ValEngine.padTicker(h.ticker)}",  # ${h.name || h.ticker}`);
+      const snippet = `DEFAULT_PORTFOLIO_TICKERS = [\n${lines.join('\n')}\n]`;
+      copyText(snippet, 'portfolio_config.py DEFAULT_PORTFOLIO_TICKERS 코드 복사 완료');
+    });
+
     $('btnRefreshAgentReports')?.addEventListener('click', () => fetchAgentReports(true));
 
     ['agentPortfolioTableWrap', 'agentTrendTableWrap'].forEach((wrapId) => {
@@ -5462,6 +6011,7 @@
   function init() {
     loadState();
     loadRecentStocks();
+    loadCustomPortfolio();
     bindEvents();
     renderAll();
     initValuationEngine();

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="./styles.css?v=2.8.0" />
+  <link rel="stylesheet" href="./styles.css?v=2.8.1" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -306,15 +306,19 @@
           </div>
         </section>
 
-        <!-- MTS TAB 3: 보유·리스크 (실보유 5종목 + PROPOSAL_ONLY + 섹터 가로 누적 바 + 피드백) -->
+        <!-- MTS TAB 3: 보유·리스크 (실보유 + 사용자 편집 + PROPOSAL_ONLY + 섹터 가로 누적 바 + 피드백) -->
         <section class="tab-pane" id="tab-portfolio">
           <div class="mts-proposal-bar" id="portfolioProposalBanner">
             <div class="proposal-banner-left">
               <span class="pill pill-kr-warn">PROPOSAL_ONLY</span>
               <strong>PROPOSAL_ONLY · 자동매매 없음</strong>
               <span class="pill pill-neutral" id="pfWeightModeBadge">비중 확인 중</span>
+              <span class="pill pill-emerald" id="pfCustomBadge" style="display:none;">사용자 편집 목록 적용 중</span>
             </div>
-            <div class="proposal-banner-right num" id="portfolioAsOfMeta">기준일 -</div>
+            <div class="pf-banner-actions">
+              <span class="proposal-banner-right num" id="portfolioAsOfMeta">기준일 -</span>
+              <button type="button" class="btn-sm primary" id="btnOpenPortfolioEditor">✎ 종목 편집</button>
+            </div>
           </div>
 
           <div class="agent-fallback-banner" id="portfolioFallbackBanner" style="display:none;"></div>
@@ -332,7 +336,7 @@
 
           <div class="mts-panel" style="margin-bottom:10px;" id="portfolioHoldingsCard">
             <div class="mts-panel-head">
-              <span class="mts-panel-title">보유 5종목 행동 권고 · 손절 · R:R</span>
+              <span class="mts-panel-title" id="pfHoldingsTitle">보유 5종목 행동 권고 · 손절 · R:R</span>
               <span class="pill pill-neutral num" id="pfActionSummaryBadge">집계 중</span>
             </div>
             <div class="mts-pf-grid" id="pfHoldingsGrid"></div>
@@ -1078,9 +1082,46 @@
     </div>
   </div>
 
+  <!-- MODAL 4: Portfolio Holdings Editor (v2.8.1 Hero S# Dark MTS) -->
+  <div class="modal-backdrop" id="portfolioEditorModal" role="dialog" aria-modal="true" aria-labelledby="pfEditorTitle">
+    <div class="modal-panel pf-editor-panel">
+      <div class="modal-head">
+        <div class="modal-title" id="pfEditorTitle">보유 종목 편집 · 실시간 편중 재계산</div>
+        <button type="button" class="modal-close" data-close-modal="portfolioEditorModal" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="pf-editor-add-box">
+        <div class="pf-editor-row-head">
+          <label for="pfEditSearchInput" class="pf-editor-lbl">KRX 전종목 검색 추가 (2,711종목)</label>
+          <div class="pf-unit-seg" id="pfEditorUnitSeg" role="group" aria-label="비중 입력 단위">
+            <button type="button" class="pf-unit-btn active" data-pf-unit="pct">비중 (%)</button>
+            <button type="button" class="pf-unit-btn" data-pf-unit="krw">평가금액 (원)</button>
+          </div>
+        </div>
+        <div class="ac-wrap">
+          <input id="pfEditSearchInput" type="search" class="mts-search-input" autocomplete="off" placeholder="종목명 또는 6자리 코드 입력 (예: SK하이닉스, LS ELECTRIC, 000660)" />
+          <div id="pfEditSearchDropdown" class="ac-dropdown" style="display:none;" role="listbox" aria-label="보유 종목 추가 검색 결과"></div>
+        </div>
+      </div>
+
+      <div class="pf-editor-meta-line">
+        <span id="pfEditorCountText" class="mts-num">0종목</span>
+        <span id="pfEditorModeHint" class="muted-txt">모든 칸 입력 시 실평가비중 · 빈 칸 있으면 동일비중 폴백</span>
+      </div>
+
+      <div class="pf-editor-list" id="pfEditorList"></div>
+
+      <div class="pf-editor-actions">
+        <button type="button" class="btn-sm" id="btnPfEditorReset" title="기본 5종목으로 복원">기본값 복원</button>
+        <button type="button" class="btn-sm" id="btnPfEditorCopyCode" title="portfolio_config.py DEFAULT_PORTFOLIO_TICKERS 복사">코드 복사</button>
+        <button type="button" class="btn-primary pf-save-btn" id="btnPfEditorSave">저장 적용</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=2.8.0"></script>
-  <script src="./app.js?v=2.8.0"></script>
+  <script src="./valuation.js?v=2.8.1"></script>
+  <script src="./app.js?v=2.8.1"></script>
 </body>
 </html>
