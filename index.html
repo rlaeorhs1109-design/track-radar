@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#141923" />
+  <meta name="theme-color" content="#0B0F17" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>추적 레이더 (Track Radar) v2.7 · 통합 허브</title>
+  <title>추적 레이더 S# (Track Radar) v2.8</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="./styles.css?v=2.7.0" />
+  <link rel="stylesheet" href="./styles.css?v=2.8.0" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -92,7 +92,7 @@
 
     <!-- Main Workspace Column -->
     <div class="app-main main-content">
-      <!-- Top Header (Mobile Drawer Trigger + Brand + Quick Actions) -->
+      <!-- Top Header (Slim Hero S# MTS Header + PC 1200px+ Top Nav) -->
       <header class="app-header">
         <div class="header-inner">
           <div class="header-left">
@@ -100,11 +100,23 @@
             <div class="brand">
               <img src="./icon.svg" alt="Track Radar" class="brand-logo" />
               <div class="brand-text">
-                <span>추적 레이더</span>
-                <span class="brand-ver">v2.7</span>
+                <span>추적 레이더 S#</span>
+                <span class="brand-ver">v2.8</span>
               </div>
             </div>
           </div>
+
+          <nav class="mts-pc-nav" id="mtsPcNav" aria-label="데스크톱 상단 네비게이션">
+            <button type="button" class="mts-pc-tab active" data-tab="market" data-hub-group="market">시장수급</button>
+            <button type="button" class="mts-pc-tab" data-tab="radar" data-hub-group="radar">종목레이더</button>
+            <button type="button" class="mts-pc-tab" data-tab="portfolio" data-hub-group="portfolio">보유·리스크</button>
+            <button type="button" class="mts-pc-tab" data-tab="search" data-hub-group="search">검색/상세</button>
+            <span class="mts-pc-sep" aria-hidden="true"></span>
+            <button type="button" class="mts-pc-tab sub-tool" data-tab="calc">계산기</button>
+            <button type="button" class="mts-pc-tab sub-tool" data-tab="leaders">대장주</button>
+            <button type="button" class="mts-pc-tab sub-tool" data-tab="sector">섹터Top10</button>
+            <button type="button" class="mts-pc-tab sub-tool" data-tab="board">추적보드</button>
+          </nav>
 
           <div class="header-actions">
             <button class="btn-chip" id="btnQuickExport" title="JSON 내보내기">내보내기</button>
@@ -114,39 +126,22 @@
         </div>
       </header>
 
-      <!-- Unified 3-Tab Top Hub Navigation (Mobile Scrollable + Desktop Clean) -->
-      <nav class="hub-top-tabs-wrap" aria-label="통합 허브 상단 탭">
-        <div class="hub-top-tabs" id="hubTopTabs" role="tablist">
-          <button type="button" class="hub-tab-btn active" role="tab" aria-selected="true" data-tab="market" data-hub-group="market">
-            <span class="hub-tab-ico" aria-hidden="true">🌊</span>
-            <span>시장 수급</span>
-          </button>
-          <button type="button" class="hub-tab-btn" role="tab" aria-selected="false" data-tab="radar" data-hub-group="radar">
-            <span class="hub-tab-ico" aria-hidden="true">📡</span>
-            <span>종목 레이더</span>
-          </button>
-          <button type="button" class="hub-tab-btn" role="tab" aria-selected="false" data-tab="portfolio" data-hub-group="portfolio">
-            <span class="hub-tab-ico" aria-hidden="true">🛡️</span>
-            <span>내 포트폴리오 · 리스크</span>
-          </button>
-        </div>
-      </nav>
-
       <!-- Mobile Top Slide Drawer -->
       <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
       <nav class="mobile-drawer" id="mobileDrawer" aria-label="모바일 상단 드로어 메뉴" aria-hidden="true">
-        <div class="drawer-section-title">통합 허브</div>
+        <div class="drawer-section-title">MTS 핵심 4탭</div>
         <div class="drawer-grid">
-          <button type="button" class="drawer-nav-btn active" data-tab="market">🌊 시장 수급</button>
-          <button type="button" class="drawer-nav-btn" data-tab="radar">📡 종목 레이더</button>
-          <button type="button" class="drawer-nav-btn" data-tab="portfolio">🛡️ 내 포트폴리오 · 리스크</button>
+          <button type="button" class="drawer-nav-btn active" data-tab="market">🌊 시장수급</button>
+          <button type="button" class="drawer-nav-btn" data-tab="radar">📡 종목레이더</button>
+          <button type="button" class="drawer-nav-btn" data-tab="portfolio">🛡️ 보유·리스크</button>
+          <button type="button" class="drawer-nav-btn" data-tab="search">🔎 검색/상세</button>
         </div>
-        <div class="drawer-section-title">상세 도구 · 연동</div>
+        <div class="drawer-section-title">보조 분석 · 연동</div>
         <div class="drawer-grid">
           <button type="button" class="drawer-nav-btn" data-tab="calc">🧮 적정주가 계산기</button>
           <button type="button" class="drawer-nav-btn" data-tab="leaders">🏆 대장주 Top3</button>
           <button type="button" class="drawer-nav-btn" data-tab="sector">📊 섹터별 저평가 Top10</button>
-          <button type="button" class="drawer-nav-btn" data-tab="agent">🤖 에이전트 전체</button>
+          <button type="button" class="drawer-nav-btn" data-tab="agent">🤖 에이전트 브리핑</button>
           <button type="button" class="drawer-nav-btn" data-tab="board">🎯 추적 보드</button>
           <button type="button" class="drawer-nav-btn" data-tab="logs">📒 완료/복기</button>
           <button type="button" class="drawer-nav-btn" data-tab="sync">🔌 JSON·연동</button>
@@ -191,137 +186,191 @@
           </div>
         </section>
 
-        <!-- HUB TAB 1 (DEFAULT): 시장 수급 (구 수급 레이더 통합 + 매크로 히스테리시스) -->
+        <!-- MTS TAB 1 (DEFAULT): 시장수급 (유동성 게이지 + 3단 브레이크 + 외인·기관 수급 막대) -->
         <section class="tab-pane active" id="tab-market">
           <div class="agent-fallback-banner" id="marketFallbackBanner" style="display:none;"></div>
 
-          <div class="card card-compact market-hero-card" id="marketHeroCard">
-            <div class="card-title">
-              <span>시장 유동성 · 매크로 브레이크</span>
-              <div class="meta-chip-row">
-                <span class="pill pill-neutral num" id="mktTradeDateBadge">기준일 -</span>
-                <button type="button" class="btn-sm primary" id="btnRefreshMarketHub">↻ 새로고침</button>
-              </div>
-            </div>
-            <div class="market-hero-grid" id="marketHeroGrid">
-              <div class="market-score-box">
-                <div class="kpi-label">유동성 점수 · 시장 국면</div>
-                <div class="market-score-row">
-                  <strong class="market-score-big num" id="mktLiquidityScore">-</strong>
-                  <span class="pill pill-neutral" id="mktPhaseBadge">국면 확인 중</span>
-                  <span class="pill pill-neutral" id="mktBrakeBadge">신호 대기</span>
+          <div class="mts-market-grid">
+            <!-- Panel A: 대형 유동성 게이지 + 매크로 브레이크 3단 시그널 바 -->
+            <div class="mts-panel" id="marketGaugePanel">
+              <div class="mts-panel-head">
+                <span class="mts-panel-title">시장 유동성 · 매크로 브레이크</span>
+                <div class="meta-chip-row">
+                  <span class="pill pill-neutral num" id="mktTradeDateBadge">기준일 -</span>
+                  <button type="button" class="btn-sm" id="btnRefreshMarketHub" title="새로고침">↻</button>
                 </div>
-                <div class="market-verdict-title" id="mktVerdictTitle">시장 수급 데이터를 불러오는 중입니다.</div>
-                <div class="market-verdict-msg" id="mktVerdictMsg"></div>
               </div>
-              <div class="market-hysteresis-box" id="mktHysteresisBox">
-                <div class="kpi-label">매크로 히스테리시스 상태</div>
-                <div class="mkt-hyst-status" id="mktHystStatus">확인 중...</div>
-                <div class="mkt-hyst-rules num" id="mktHystRules">진입 72/52 · 이탈 67/47</div>
-                <div class="mkt-hyst-note" id="mktHystNote"></div>
+
+              <div class="mts-gauge-wrap">
+                <svg class="mts-gauge-svg" viewBox="0 0 220 125" aria-label="유동성 점수 게이지">
+                  <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#232E40" stroke-width="14" stroke-linecap="round" />
+                  <path id="mktGaugeArc" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#F59E0B" stroke-width="14" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="141.37" />
+                </svg>
+                <div class="mts-gauge-score-row">
+                  <span class="mts-gauge-val" id="mktLiquidityScore">-</span>
+                  <span class="mts-gauge-max">/ 100</span>
+                </div>
+                <div class="mts-gauge-meta">
+                  <span class="pill pill-neutral" id="mktPhaseBadge">국면 확인 중</span>
+                  <span class="pill pill-neutral" id="mktBrakeBadge">대기</span>
+                </div>
+              </div>
+
+              <div class="mts-brake-3seg" id="mktBrake3Seg" aria-label="매크로 브레이크 3단 시그널">
+                <div class="mts-brake-seg seg-ALLOW" data-brake-seg="ALLOW">
+                  <strong>ALLOW</strong>
+                  <span>진입허용</span>
+                </div>
+                <div class="mts-brake-seg seg-REDUCE" data-brake-seg="REDUCE">
+                  <strong>REDUCE</strong>
+                  <span>비중축소</span>
+                </div>
+                <div class="mts-brake-seg seg-BLOCK" data-brake-seg="BLOCK">
+                  <strong>BLOCK</strong>
+                  <span>신규보류</span>
+                </div>
+              </div>
+
+              <div class="mts-hyst-strip">
+                <strong id="mktHystStatus">히스테리시스 확인 중</strong>
+                <span class="num muted-txt" id="mktHystRules">진입 72/52 · 이탈 67/47</span>
               </div>
             </div>
-            <div class="market-kpi-grid" id="marketKpiGrid"></div>
-          </div>
 
-          <div class="market-two-col">
-            <div class="card card-compact">
-              <div class="card-title">
-                <span>시장 수급 진단 · 체크리스트</span>
-                <span class="pill pill-blue" id="mktAiSignalBadge">AI 20D</span>
+            <!-- Panel B: 외인·기관 수급 막대(빨강/파랑) + 시장 핵심 KPI -->
+            <div class="mts-panel" id="marketFlowKpiPanel">
+              <div class="mts-panel-head">
+                <span class="mts-panel-title">외인 · 기관 수급 현황 (억 원)</span>
+                <span class="pill pill-neutral" id="mktAiSignalBadge">AI 20D</span>
               </div>
-              <div class="market-brief-notes" id="mktBriefNotes"></div>
-              <div class="market-checklist" id="mktChecklist"></div>
+              <div class="mts-flow-bars" id="mktFlowBars"></div>
+
+              <div class="mts-panel-head" style="margin-top:12px;">
+                <span class="mts-panel-title">시장 핵심 지표</span>
+                <span class="muted-txt num" id="mktVerdictTitle" style="font-size:11px;">-</span>
+              </div>
+              <div class="mts-kpi-strip" id="marketKpiGrid"></div>
             </div>
 
-            <div class="card card-compact">
-              <div class="card-title">
-                <span>섹터 · 드라이버 수급 요약</span>
-                <span class="pill pill-neutral" id="mktDriverCountBadge">드라이버 로딩 중</span>
+            <!-- Panel C: 수급 체크리스트 + 드라이버 수급 요약 -->
+            <div class="mts-panel" id="marketDriverPanel">
+              <div class="mts-panel-head">
+                <span class="mts-panel-title">유동성 체크리스트</span>
+                <span class="pill pill-neutral" id="mktDriverCountBadge">드라이버</span>
               </div>
-              <div class="market-sector-note" id="mktSectorNote"></div>
-              <div class="market-driver-grid" id="mktDriverGrid"></div>
+              <div class="mts-compact-list" id="mktChecklist"></div>
+
+              <div class="mts-panel-head" style="margin-top:12px;">
+                <span class="mts-panel-title">드라이버 수급 강도</span>
+                <span class="muted-txt" style="font-size:10.5px;">외인·기관 방향</span>
+              </div>
+              <div class="mts-compact-list" id="mktDriverGrid"></div>
             </div>
           </div>
         </section>
 
-        <!-- HUB TAB 2: 종목 레이더 (적정주가 · 스크리너 + Phase 2/3 실수급·매집·경고) -->
+        <!-- MTS TAB 2: 종목레이더 (고밀도 1행 영웅문 리스트 + PC 우측 고정 상세 / 모바일 바텀 시트) -->
         <section class="tab-pane" id="tab-radar">
-          <div class="card card-compact" id="radarScreenerCard">
-            <div class="card-title">
-              <span>종목 레이더 · 실수급 &amp; 적정주가 통합</span>
-              <div class="meta-chip-row">
-                <span class="pill pill-blue num" id="radarCountBadge">스캔 중</span>
-                <button type="button" class="btn-sm primary" id="btnGoQuickCalcFromRadar">🧮 계산기</button>
+          <div class="mts-radar-layout">
+            <div class="mts-panel" style="padding:10px;">
+              <div class="mts-panel-head" style="margin-bottom:8px;">
+                <span class="mts-panel-title">종목레이더 · 실수급 &amp; 적정주가</span>
+                <span class="pill pill-emerald num" id="radarCountBadge">스캔 중</span>
               </div>
+
+              <div class="mts-radar-filter-bar">
+                <div class="mts-chip-row" id="radarFilterRow" role="group" aria-label="종목 필터">
+                  <button type="button" class="mts-chip active" data-radar-filter="all">전체</button>
+                  <button type="button" class="mts-chip" data-radar-filter="stock_level">실수급</button>
+                  <button type="button" class="mts-chip" data-radar-filter="accumulation">매집</button>
+                  <button type="button" class="mts-chip" data-radar-filter="early_up">상승초입</button>
+                  <button type="button" class="mts-chip" data-radar-filter="no_over">과열제외</button>
+                </div>
+                <div class="mts-chip-row" id="radarSortRow" role="group" aria-label="종목 정렬">
+                  <button type="button" class="mts-chip sort-chip active" data-radar-sort="composite">실수급·매집·상승여력순</button>
+                  <button type="button" class="mts-chip sort-chip" data-radar-sort="upside">상승여력순</button>
+                  <button type="button" class="mts-chip sort-chip" data-radar-sort="accum">매집점수순</button>
+                  <button type="button" class="mts-chip sort-chip" data-radar-sort="flow">수급점수순</button>
+                </div>
+              </div>
+
+              <div class="mts-list-head">
+                <span>종목명 · 코드 · 수급/매집 시그널</span>
+                <span>현재가 / 1층 괴리율</span>
+              </div>
+              <div class="mts-stock-list" id="radarStockList"></div>
             </div>
 
-            <div class="radar-toolbar">
-              <div class="filter-scroll seg-bar" id="radarFilterRow" role="group" aria-label="종목 레이더 필터">
-                <button type="button" class="filter-btn active" data-radar-filter="all">전체 종목</button>
-                <button type="button" class="filter-btn" data-radar-filter="stock_level">실수급만</button>
-                <button type="button" class="filter-btn" data-radar-filter="accumulation">매집 신호만 보기</button>
-                <button type="button" class="filter-btn" data-radar-filter="trend">추세 전환 후보</button>
-              </div>
-              <div class="filter-scroll seg-bar" id="radarSortRow" role="group" aria-label="종목 레이더 정렬">
-                <button type="button" class="filter-btn active" data-radar-sort="stock_first">실수급 우선</button>
-                <button type="button" class="filter-btn" data-radar-sort="upside">선행 괴리율 순</button>
-                <button type="button" class="filter-btn" data-radar-sort="flow">수급 점수 순</button>
-              </div>
-            </div>
-
-            <div class="radar-legend-strip">
-              <span class="pill pill-green">실수급</span>
-              <span class="pill pill-neutral">테마대리</span>
-              <span class="pill pill-blue">매집 점수</span>
-              <span class="pill pill-amber">가짜 반등 주의</span>
-              <span class="pill pill-red">과열/추격주의</span>
-            </div>
-
-            <div class="radar-list" id="radarStockList"></div>
+            <!-- PC (1200px+) Pinned Right Detail Panel -->
+            <aside class="mts-panel mts-pc-detail-col" id="radarDetailPanel" aria-label="선택 종목 상세 패널"></aside>
           </div>
         </section>
 
-        <!-- HUB TAB 3: 내 포트폴리오 · 리스크 (보유 5종목 + 행동 권고 + 피드백 요약) -->
+        <!-- MTS TAB 3: 보유·리스크 (실보유 5종목 + PROPOSAL_ONLY + 섹터 가로 누적 바 + 피드백) -->
         <section class="tab-pane" id="tab-portfolio">
-          <div class="proposal-only-banner" id="portfolioProposalBanner">
+          <div class="mts-proposal-bar" id="portfolioProposalBanner">
             <div class="proposal-banner-left">
-              <span class="pill pill-blue">PROPOSAL_ONLY</span>
-              <strong>수동 검토 제안 · 자동매매 없음</strong>
+              <span class="pill pill-kr-warn">PROPOSAL_ONLY</span>
+              <strong>PROPOSAL_ONLY · 자동매매 없음</strong>
+              <span class="pill pill-neutral" id="pfWeightModeBadge">비중 확인 중</span>
             </div>
-            <div class="proposal-banner-right num" id="portfolioAsOfMeta">기준일 확인 중</div>
+            <div class="proposal-banner-right num" id="portfolioAsOfMeta">기준일 -</div>
           </div>
 
           <div class="agent-fallback-banner" id="portfolioFallbackBanner" style="display:none;"></div>
 
-          <div class="card card-compact" id="portfolioConcCard">
-            <div class="card-title">
-              <span>포트폴리오 섹터 편중 · 비중 산출 기준</span>
+          <div class="mts-panel" style="margin-bottom:10px;" id="portfolioConcCard">
+            <div class="mts-panel-head">
+              <span class="mts-panel-title">섹터 편중 · ETF 분리 비중</span>
               <div class="meta-chip-row">
-                <span class="pill pill-neutral" id="pfWeightModeBadge">비중 기준 확인 중</span>
                 <span class="pill pill-neutral" id="pfConcLevelBadge">편중도 -</span>
+                <button type="button" class="btn-sm" id="btnRefreshPortfolioHub" title="새로고침">↻</button>
               </div>
             </div>
-            <div class="pf-conc-body" id="pfConcBody"></div>
+            <div id="pfConcBody"></div>
           </div>
 
-          <div class="card card-compact" id="portfolioHoldingsCard">
-            <div class="card-title">
-              <span>보유 5종목 리스크 · 행동 권고</span>
-              <div class="meta-chip-row">
-                <span class="pill pill-neutral" id="pfActionSummaryBadge">집계 중</span>
-                <button type="button" class="btn-sm primary" id="btnRefreshPortfolioHub">↻ 새로고침</button>
+          <div class="mts-panel" style="margin-bottom:10px;" id="portfolioHoldingsCard">
+            <div class="mts-panel-head">
+              <span class="mts-panel-title">보유 5종목 행동 권고 · 손절 · R:R</span>
+              <span class="pill pill-neutral num" id="pfActionSummaryBadge">집계 중</span>
+            </div>
+            <div class="mts-pf-grid" id="pfHoldingsGrid"></div>
+          </div>
+
+          <div class="mts-panel" id="portfolioFeedbackCard">
+            <div class="mts-panel-head">
+              <span class="mts-panel-title">사후 적중률 피드백 요약</span>
+              <span class="pill pill-kr-warn" id="pfFeedbackStatusBadge">표본 확인 중</span>
+            </div>
+            <div id="pfFeedbackBody"></div>
+          </div>
+        </section>
+
+        <!-- MTS TAB 4: 검색/상세 (즉시 필터 검색 + 최근 본 종목 + 실시간 상세 시트) -->
+        <section class="tab-pane" id="tab-search">
+          <div class="mts-search-grid">
+            <div class="mts-panel">
+              <div class="mts-panel-head">
+                <span class="mts-panel-title">종목 검색 · 최근 본 종목</span>
+                <span class="pill pill-neutral num" id="searchUniverseBadge">전종목 인덱싱</span>
               </div>
-            </div>
-            <div class="pf-cards-grid" id="pfHoldingsGrid"></div>
-          </div>
 
-          <div class="card card-compact" id="portfolioFeedbackCard">
-            <div class="card-title">
-              <span>예측 원장 · 적중률 피드백 요약</span>
-              <span class="pill pill-blue" id="pfFeedbackStatusBadge">표본 확인 중</span>
+              <div class="mts-search-input-wrap">
+                <input type="search" id="mtsSearchInput" class="mts-search-input" autocomplete="off" placeholder="종목명 또는 6자리 티커 즉시 검색 (예: 삼성전자, 353200)" />
+                <button type="button" class="btn-sm primary" id="btnMtsSearchClear">지우기</button>
+              </div>
+
+              <div class="mts-recent-strip" id="recentStocksStrip"></div>
+
+              <div class="mts-list-head">
+                <span id="searchListTitle">검색 결과</span>
+                <span>현재가 / 1층 괴리율</span>
+              </div>
+              <div class="mts-stock-list" id="searchResultsList"></div>
             </div>
-            <div class="pf-feedback-body" id="pfFeedbackBody"></div>
+
+            <div class="mts-panel" id="searchDetailPane"></div>
           </div>
         </section>
 
@@ -704,25 +753,30 @@
     </div>
   </div>
 
-  <!-- Mobile Bottom Quick-Tab Bar (Safe Area) -->
-  <nav class="bottom-nav" aria-label="모바일 하단 퀵탭 바">
+  <!-- Mobile Bottom Fixed 4-Tab Bar (iOS Safe Area) -->
+  <nav class="bottom-nav" aria-label="모바일 하단 4탭 바">
     <button type="button" class="nav-btn active" data-tab="market" data-hub-group="market">
       <span class="ico">🌊</span>
-      <span>시장 수급</span>
+      <span>시장수급</span>
     </button>
     <button type="button" class="nav-btn" data-tab="radar" data-hub-group="radar">
       <span class="ico">📡</span>
-      <span>종목 레이더</span>
+      <span>종목레이더</span>
     </button>
     <button type="button" class="nav-btn" data-tab="portfolio" data-hub-group="portfolio">
       <span class="ico">🛡️</span>
-      <span>포트폴리오</span>
+      <span>보유·리스크</span>
     </button>
-    <button type="button" class="nav-btn" data-tab="calc">
-      <span class="ico">🧮</span>
-      <span>주가계산</span>
+    <button type="button" class="nav-btn" data-tab="search" data-hub-group="search">
+      <span class="ico">🔎</span>
+      <span>검색/상세</span>
     </button>
   </nav>
+
+  <!-- Mobile Slide-Up Stock Detail Sheet -->
+  <div class="mts-sheet-backdrop" id="stockDetailSheet" role="dialog" aria-modal="true" aria-label="종목 상세 시트" aria-hidden="true">
+    <div class="mts-sheet-panel" id="stockDetailSheetBody"></div>
+  </div>
 
   <!-- MODAL 1: Add / Edit Target -->
   <div class="modal-backdrop" id="targetModal" role="dialog" aria-modal="true" aria-labelledby="targetModalTitle">
@@ -1026,7 +1080,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=2.7.0"></script>
-  <script src="./app.js?v=2.7.0"></script>
+  <script src="./valuation.js?v=2.8.0"></script>
+  <script src="./app.js?v=2.8.0"></script>
 </body>
 </html>
