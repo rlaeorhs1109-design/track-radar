@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-daily-briefing/1.0",
-  "generated_at": "2026-12-27 09:33 KST",
+  "generated_at": "2026-12-28 19:40 KST",
   "market_close_date": "2026-12-24",
   "price_as_of": "2026-12-24 장종료 (2026-12-27 09:15 KST)",
   "universe_count": 2711,
@@ -23,7 +23,7 @@
     ],
     "preferred_forward_year": "2027E",
     "ttl_days": 7,
-    "age_days": 2.39,
+    "age_days": 3.81,
     "expires_at": "2027-01-01 00:11 KST"
   },
   "classification_tree_summary": {
@@ -44,8 +44,8 @@
     "signal": "REDUCE",
     "label": "비중 축소",
     "weight_multiplier": 0.5,
-    "liquidity_score": 56.5,
-    "source": "derived_from_driver_signals",
+    "liquidity_score": 50.0,
+    "source": "local_market_data",
     "guide": "유동성 혼조 — REDUCE 규칙 초안(단일 섹터 상한 35% · 단일 종목 상한 20%) 기준 선별 분할 접근"
   },
   "portfolio_concentration": {
@@ -90,7 +90,7 @@
       "risk_score": 60,
       "risk_level": "HIGH",
       "suggested_weight_cap_pct": 10.0,
-      "flow_score": 38,
+      "flow_score": 46,
       "trend_state": "REVERSE_ALIGNED",
       "anomaly_tags": [],
       "primary_reason": "이상치 없으나 1층 고평가 구간(-23.0%) — 눌림목·실적 상향 확인까지 관찰",
@@ -121,10 +121,10 @@
           "retracement_50_price": 119775,
           "high_52w_price": 198000,
           "low_52w_price": 41550,
-          "weekly_rsi_14": 44.0,
+          "weekly_rsi_14": 38.7,
           "broker_target_median": null,
-          "ma20_price": 83565,
-          "ma60_price": 102415,
+          "ma20_price": 83765,
+          "ma60_price": 101503,
           "tier2_3y_range": {
             "low": 115850,
             "base": 139580,
@@ -156,7 +156,7 @@
       "risk_score": 87,
       "risk_level": "CRITICAL",
       "suggested_weight_cap_pct": 5.0,
-      "flow_score": 15,
+      "flow_score": 44,
       "trend_state": "REVERSE_ALIGNED",
       "anomaly_tags": [
         "EXTREME_GAP",
@@ -190,10 +190,10 @@
           "retracement_50_price": 207100,
           "high_52w_price": 299500,
           "low_52w_price": 114700,
-          "weekly_rsi_14": 43.8,
+          "weekly_rsi_14": 43.6,
           "broker_target_median": null,
-          "ma20_price": 181540,
-          "ma60_price": 174985,
+          "ma20_price": 181100,
+          "ma60_price": 174753,
           "tier2_3y_range": {
             "low": 106120,
             "base": 141490,
@@ -207,14 +207,14 @@
       "name": "KODEX AI전력핵심설비",
       "asset_type": "ETF",
       "sector_label": "ETF(분산바스켓)",
-      "current_price": 27750,
-      "tier1_fair_value": 27750,
+      "current_price": 27505,
+      "tier1_fair_value": 27505,
       "tier1_upside_pct": 0.0,
-      "tier2_3y_explosive": 45480,
+      "tier2_3y_explosive": 45080,
       "tier2_3y_range": {
-        "low": 39110,
-        "base": 45480,
-        "high": 50890
+        "low": 38770,
+        "base": 45080,
+        "high": 50440
       },
       "tier2_3y_confidence_score": 81,
       "tier2_3y_confidence_grade": "HIGH",
@@ -222,15 +222,15 @@
       "tier2_3y_note": "ETF 테마 바스켓 경로(AI 데이터센터 전력망 · 변압기 강도 69 · ALIGNED_UP_EARLY · 매크로 REDUCE) — 개별주 S-RIM/BPS 비혼합",
       "action_code": "STAGED_REVIEW",
       "action_label": "분할 검토",
-      "risk_score": 20,
+      "risk_score": 26,
       "risk_level": "LOW",
       "suggested_weight_cap_pct": 20.0,
-      "flow_score": 80,
+      "flow_score": 58,
       "trend_state": "ALIGNED_UP_EARLY",
       "anomaly_tags": [
         "ETF_ASSET"
       ],
-      "primary_reason": "ETF(섹터 분리 집계) · 추세 양호(ALIGNED_UP_EARLY) + 전력망 수급(80점) — 단일 종목 상한 20% 이내 분할 검토",
+      "primary_reason": "ETF(섹터 분리 집계) · 추세 양호(ALIGNED_UP_EARLY) + 전력망 수급(58점) — 단일 종목 상한 20% 이내 분할 검토",
       "tree_tier1": {
         "asset_class": "지수·테마 묶음형",
         "size_tier": null,
@@ -257,14 +257,14 @@
           "retracement_50_price": 41912,
           "high_52w_price": 64630,
           "low_52w_price": 19195,
-          "weekly_rsi_14": 34.3,
+          "weekly_rsi_14": 34.5,
           "broker_target_median": null,
-          "ma20_price": 26776,
-          "ma60_price": 26483,
+          "ma20_price": 27060,
+          "ma60_price": 26338,
           "tier2_3y_range": {
-            "low": 39110,
-            "base": 45480,
-            "high": 50890
+            "low": 38770,
+            "base": 45080,
+            "high": 50440
           }
         }
       }
@@ -289,10 +289,10 @@
       "tier2_3y_note": "매크로 REDUCE(0.90x) · 추세·수급(ALIGNED_UP_EARLY, 1.06x) · BPS 하한 앵커 309,810원(PBR 1.5x) · EXTREME_GAP 감쇄(0.84x)",
       "action_code": "REVERIFY",
       "action_label": "재검증",
-      "risk_score": 44,
+      "risk_score": 50,
       "risk_level": "MEDIUM",
       "suggested_weight_cap_pct": 5.0,
-      "flow_score": 77,
+      "flow_score": 61,
       "trend_state": "ALIGNED_UP_EARLY",
       "anomaly_tags": [
         "EXTREME_GAP"
@@ -325,10 +325,10 @@
           "retracement_50_price": 1568500,
           "high_52w_price": 1987000,
           "low_52w_price": 1150000,
-          "weekly_rsi_14": 51.4,
+          "weekly_rsi_14": 53.5,
           "broker_target_median": null,
-          "ma20_price": 1385700,
-          "ma60_price": 1378000,
+          "ma20_price": 1390450,
+          "ma60_price": 1378800,
           "tier2_3y_range": {
             "low": 1188680,
             "base": 1523950,
@@ -360,7 +360,7 @@
       "risk_score": 60,
       "risk_level": "HIGH",
       "suggested_weight_cap_pct": 17.5,
-      "flow_score": 38,
+      "flow_score": 44,
       "trend_state": "REVERSE_ALIGNED",
       "anomaly_tags": [],
       "primary_reason": "이상치 없음 + 1층 저평가(+56.3%) — REDUCE 규칙 초안(단일 종목 상한 20%) 내 분할 검토",
@@ -391,10 +391,10 @@
           "retracement_50_price": 238600,
           "high_52w_price": 374500,
           "low_52w_price": 102700,
-          "weekly_rsi_14": 31.8,
+          "weekly_rsi_14": 21.6,
           "broker_target_median": null,
-          "ma20_price": 183990,
-          "ma60_price": 206750,
+          "ma20_price": 184075,
+          "ma60_price": 205278,
           "tier2_3y_range": {
             "low": 419750,
             "base": 505720,
@@ -406,30 +406,16 @@
   ],
   "trend_candidates_status": {
     "status": "CANDIDATES_FOUND",
-    "status_message": "역배열→정배열·기준선·60일선 조건 충족 후보 12종목 탐지 (이동평균 미확보 0종목 제외)",
-    "total_candidates": 12
+    "status_message": "역배열→정배열·기준선·60일선 조건 충족 후보 11종목 탐지 (이동평균 미확보 0종목 제외)",
+    "total_candidates": 11
   },
   "top_trend_candidates": [
-    {
-      "ticker": "034020",
-      "name": "두산에너빌리티",
-      "current_price": 55000,
-      "driver_name": "AI 데이터센터 전력망 · 변압기",
-      "flow_score": 80,
-      "foreign_flow_dir": "INFLOW",
-      "inst_flow_dir": "INFLOW",
-      "trend_state": "REVERSAL_TO_ALIGNED",
-      "trend_state_ko": "역배열→정배열 전환",
-      "disparity_20d_pct": 9.7,
-      "disparity_60d_pct": 0.4,
-      "trend_note": "역배열→정배열 전환 시도(기준선 회복 +9.7% · 60일선 +0.4%)"
-    },
     {
       "ticker": "010120",
       "name": "LS ELECTRIC",
       "current_price": 155800,
       "driver_name": "AI 데이터센터 전력망 · 변압기",
-      "flow_score": 80,
+      "flow_score": 98,
       "foreign_flow_dir": "INFLOW",
       "inst_flow_dir": "INFLOW",
       "trend_state": "REVERSAL_TO_ALIGNED",
@@ -439,46 +425,60 @@
       "trend_note": "역배열→정배열 전환 시도(기준선 회복 +3.6% · 60일선 +3.6%)"
     },
     {
-      "ticker": "487240",
-      "name": "KODEX AI전력핵심설비",
-      "current_price": 27750,
-      "driver_name": "AI 데이터센터 전력망 · 변압기",
-      "flow_score": 80,
-      "foreign_flow_dir": "INFLOW",
+      "ticker": "012450",
+      "name": "한화에어로스페이스",
+      "current_price": 735000,
+      "driver_name": "K-방산 · 지상/항공 수출 랠리",
+      "flow_score": 97,
+      "foreign_flow_dir": "OUTFLOW",
       "inst_flow_dir": "INFLOW",
-      "trend_state": "ALIGNED_UP_EARLY",
-      "trend_state_ko": "정배열 초기",
-      "disparity_20d_pct": 3.6,
-      "disparity_60d_pct": 4.8,
-      "trend_note": "정배열 초기(20일선 +3.6% · 60일선 +4.8%)"
+      "trend_state": "REVERSAL_TO_ALIGNED",
+      "trend_state_ko": "역배열→정배열 전환",
+      "disparity_20d_pct": 5.1,
+      "disparity_60d_pct": -0.8,
+      "trend_note": "역배열→정배열 전환 시도(기준선 회복 +5.1% · 60일선 -0.8%)"
     },
     {
-      "ticker": "298040",
-      "name": "효성중공업",
-      "current_price": 2193000,
+      "ticker": "034020",
+      "name": "두산에너빌리티",
+      "current_price": 55000,
       "driver_name": "AI 데이터센터 전력망 · 변압기",
-      "flow_score": 80,
+      "flow_score": 62,
       "foreign_flow_dir": "INFLOW",
       "inst_flow_dir": "INFLOW",
-      "trend_state": "ALIGNED_UP_EARLY",
-      "trend_state_ko": "정배열 초기",
-      "disparity_20d_pct": 2.8,
-      "disparity_60d_pct": 8.3,
-      "trend_note": "정배열 초기(20일선 +2.8% · 60일선 +8.3%)"
+      "trend_state": "REVERSAL_TO_ALIGNED",
+      "trend_state_ko": "역배열→정배열 전환",
+      "disparity_20d_pct": 9.7,
+      "disparity_60d_pct": 0.4,
+      "trend_note": "역배열→정배열 전환 시도(기준선 회복 +9.7% · 60일선 +0.4%)"
     },
     {
-      "ticker": "207940",
-      "name": "삼성바이오로직스",
-      "current_price": 1426000,
+      "ticker": "068270",
+      "name": "셀트리온",
+      "current_price": 212000,
       "driver_name": "바이오 CDMO · 플랫폼 기술수출",
-      "flow_score": 77,
+      "flow_score": 62,
       "foreign_flow_dir": "INFLOW",
       "inst_flow_dir": "INFLOW",
-      "trend_state": "ALIGNED_UP_EARLY",
-      "trend_state_ko": "정배열 초기",
-      "disparity_20d_pct": 2.9,
-      "disparity_60d_pct": 3.5,
-      "trend_note": "정배열 초기(20일선 +2.9% · 60일선 +3.5%)"
+      "trend_state": "PULLBACK_ON_MA60",
+      "trend_state_ko": "60일선 눌림목",
+      "disparity_20d_pct": -2.5,
+      "disparity_60d_pct": 4.0,
+      "trend_note": "60일선 지지 눌림목(20일선 -2.5% · 60일선 +4.0%)"
+    },
+    {
+      "ticker": "000270",
+      "name": "기아",
+      "current_price": 111900,
+      "driver_name": "밸류업 · 주주환원 (자동차·금융)",
+      "flow_score": 62,
+      "foreign_flow_dir": "OUTFLOW",
+      "inst_flow_dir": "INFLOW",
+      "trend_state": "REVERSAL_TO_ALIGNED",
+      "trend_state_ko": "역배열→정배열 전환",
+      "disparity_20d_pct": 11.9,
+      "disparity_60d_pct": 10.5,
+      "trend_note": "역배열→정배열 전환 시도(기준선 회복 +11.9% · 60일선 +10.5%)"
     }
   ],
   "sector_undervalued_summary": [
@@ -676,12 +676,12 @@
       ]
     }
   ],
-  "telegram_text": "[추적 레이더 일간 브리핑 | 2026-12-24 종가]\n• 매크로: 비중 축소 (REDUCE, 유동성 56.5점, 비중 50%)\n• 편중도: HIGH (반도체(2/5, 40% > 상한 35%, 초과 +5.0%p), 이상치 40%)\n\n[실보유 5종목 행동 권고]\n- 대덕전자(353200): 관찰(상한 10.0%) | 종가 79,100원 · 1층 60,870원(-23.0%) · 3Y폭발 139,580원/MEDIUM\n- 포스코퓨처엠(003670): 재검증(상한 5.0%) | 종가 168,600원 · 1층 26,560원(-84.2%) · 3Y폭발 141,490원/LOW [EXTREME_GAP,TURNAROUND_CHECK]\n- KODEX AI전력핵심설비(487240): 분할 검토(상한 20.0%) | 종가 27,750원 · 1층 27,750원(+0.0%) · 3Y폭발 45,480원/HIGH [ETF_ASSET]\n- 삼성바이오로직스(207940): 재검증(상한 5.0%) | 종가 1,426,000원 · 1층 483,240원(-66.1%) · 3Y폭발 1,523,950원/MEDIUM [EXTREME_GAP]\n- 삼성전자(005930): 분할 검토(상한 17.5%) | 종가 183,900원 · 1층 287,470원(+56.3%) · 3Y폭발 505,720원/MEDIUM\n\n[수급·추세 전환 상위 5선]\n1. 두산에너빌리티(034020) · 역배열→정배열 전환 · 수급 80점\n2. LS ELECTRIC(010120) · 역배열→정배열 전환 · 수급 80점\n3. KODEX AI전력핵심설비(487240) · 정배열 초기 · 수급 80점\n4. 효성중공업(298040) · 정배열 초기 · 수급 80점\n5. 삼성바이오로직스(207940) · 정배열 초기 · 수급 77점\n\n[섹터별 저평가 TOP 요약]\n- 전체(159건): 삼성전자(+56.3%), POSCO홀딩스(+52.9%), SK하이닉스(+51.5%)\n- 반도체(2건): 삼성전자(+56.3%)\n- 2차전지(1건): POSCO홀딩스(+52.9%)\n- AI·전력(5건): 케이티(+20.5%)\n- 바이오(1건): 동아제약(+17.8%)\n- 방산·우주(3건): 현대로템(+5.3%)\n- 기타(147건): 신한지주(+50.8%)",
+  "telegram_text": "[추적 레이더 일간 브리핑 | 2026-12-24 종가]\n• 매크로: 비중 축소 (REDUCE, 유동성 50.0점, 비중 50%)\n• 편중도: HIGH (반도체(2/5, 40% > 상한 35%, 초과 +5.0%p), 이상치 40%)\n\n[실보유 5종목 행동 권고]\n- 대덕전자(353200): 관찰(상한 10.0%) | 종가 79,100원 · 1층 60,870원(-23.0%) · 3Y폭발 139,580원/MEDIUM\n- 포스코퓨처엠(003670): 재검증(상한 5.0%) | 종가 168,600원 · 1층 26,560원(-84.2%) · 3Y폭발 141,490원/LOW [EXTREME_GAP,TURNAROUND_CHECK]\n- KODEX AI전력핵심설비(487240): 분할 검토(상한 20.0%) | 종가 27,505원 · 1층 27,505원(+0.0%) · 3Y폭발 45,080원/HIGH [ETF_ASSET]\n- 삼성바이오로직스(207940): 재검증(상한 5.0%) | 종가 1,426,000원 · 1층 483,240원(-66.1%) · 3Y폭발 1,523,950원/MEDIUM [EXTREME_GAP]\n- 삼성전자(005930): 분할 검토(상한 17.5%) | 종가 183,900원 · 1층 287,470원(+56.3%) · 3Y폭발 505,720원/MEDIUM\n\n[수급·추세 전환 상위 5선]\n1. LS ELECTRIC(010120) · 역배열→정배열 전환 · 수급 98점\n2. 한화에어로스페이스(012450) · 역배열→정배열 전환 · 수급 97점\n3. 두산에너빌리티(034020) · 역배열→정배열 전환 · 수급 62점\n4. 셀트리온(068270) · 60일선 눌림목 · 수급 62점\n5. 기아(000270) · 역배열→정배열 전환 · 수급 62점\n\n[섹터별 저평가 TOP 요약]\n- 전체(159건): 삼성전자(+56.3%), POSCO홀딩스(+52.9%), SK하이닉스(+51.5%)\n- 반도체(2건): 삼성전자(+56.3%)\n- 2차전지(1건): POSCO홀딩스(+52.9%)\n- AI·전력(5건): 케이티(+20.5%)\n- 바이오(1건): 동아제약(+17.8%)\n- 방산·우주(3건): 현대로템(+5.3%)\n- 기타(147건): 신한지주(+50.8%)",
   "telegram_dispatch": {
     "mode": "dry_run",
     "sent": false,
     "credentials_present": false,
-    "char_length": 1107,
+    "char_length": 1105,
     "reason": "dry-run 기본 모드"
   }
 }

@@ -1,10 +1,10 @@
 {
   "schema_version": "track-radar-valuation-agent/1.2",
-  "generated_at": "2026-12-27 09:33 KST",
+  "generated_at": "2026-12-28 19:40 KST",
   "market_close_date": "2026-12-24",
   "price_as_of": "2026-12-24 장종료 (2026-12-27 09:15 KST)",
   "macro_signal": "REDUCE",
-  "macro_liquidity_score": 56.5,
+  "macro_liquidity_score": 50.0,
   "rolling_estimate_years": [
     "2026E",
     "2027E",
@@ -24,7 +24,7 @@
     ],
     "preferred_forward_year": "2027E",
     "ttl_days": 7,
-    "age_days": 2.39,
+    "age_days": 3.81,
     "expires_at": "2027-01-01 00:11 KST"
   },
   "classification_tree_summary": {
@@ -169,10 +169,10 @@
           "retracement_50_price": 119775,
           "high_52w_price": 198000,
           "low_52w_price": 41550,
-          "weekly_rsi_14": 44.0,
+          "weekly_rsi_14": 38.7,
           "broker_target_median": null,
-          "ma20_price": 83565,
-          "ma60_price": 102415,
+          "ma20_price": 83765,
+          "ma60_price": 101503,
           "tier2_3y_range": {
             "low": 115850,
             "base": 139580,
@@ -294,7 +294,7 @@
           "latest_report_nm": "임원ㆍ주요주주특정증권등소유상황보고서",
           "correction_flag": true,
           "deficit_flag": false,
-          "checked_at": "2026-12-27 09:17 KST"
+          "checked_at": "2026-12-28 19:40 KST"
         },
         "dart_status": "OK"
       },
@@ -325,10 +325,10 @@
           "retracement_50_price": 207100,
           "high_52w_price": 299500,
           "low_52w_price": 114700,
-          "weekly_rsi_14": 43.8,
+          "weekly_rsi_14": 43.6,
           "broker_target_median": null,
-          "ma20_price": 181540,
-          "ma60_price": 174985,
+          "ma20_price": 181100,
+          "ma60_price": 174753,
           "tier2_3y_range": {
             "low": 106120,
             "base": 141490,
@@ -346,9 +346,9 @@
       "is_etf": true,
       "screener_sector": "etf",
       "market_cap_eok": 0,
-      "current_price": 27750,
+      "current_price": 27505,
       "price_as_of": "2026-12-24 장종료 (2026-12-27 09:15 KST)",
-      "market_close_date": "2026-12-24",
+      "market_close_date": "2026-12-28",
       "valuation_source": "ETF_MARKET_NAV",
       "data_completeness": "FULL",
       "is_interpolated_estimate": false,
@@ -362,7 +362,7 @@
         "revision_trend": "FLAT"
       },
       "tier1_current": {
-        "fair_value": 27750,
+        "fair_value": 27505,
         "upside_pct": 0.0,
         "srim_price": null,
         "per_price": null,
@@ -374,33 +374,33 @@
         "macro_signal": "REDUCE",
         "model_path": "ETF_THEME_BASKET",
         "1Y": {
-          "conservative": 29360,
-          "base": 31110,
-          "explosive": 32980,
+          "conservative": 29100,
+          "base": 30830,
+          "explosive": 32680,
           "explosive_upside_pct": 18.8
         },
         "2Y": {
-          "conservative": 31060,
-          "base": 34870,
-          "explosive": 38570,
+          "conservative": 30790,
+          "base": 34560,
+          "explosive": 38230,
           "explosive_upside_pct": 39.0
         },
         "3Y": {
-          "conservative": 32860,
-          "base": 39090,
-          "explosive": 45480,
+          "conservative": 32570,
+          "base": 38750,
+          "explosive": 45080,
           "explosive_upside_pct": 63.9
         },
         "explosive_3y_detail": {
           "formula_version": "etf-basket-3y/2.0",
           "model_path": "ETF_THEME_BASKET",
-          "raw_explosive": 45480,
-          "calibrated_explosive": 45480,
+          "raw_explosive": 45080,
+          "calibrated_explosive": 45080,
           "calibrated_upside_pct": 63.9,
           "range": {
-            "low": 39110,
-            "base": 45480,
-            "high": 50890
+            "low": 38770,
+            "base": 45080,
+            "high": 50440
           },
           "confidence_score": 81,
           "confidence_grade": "HIGH",
@@ -457,14 +457,14 @@
           "retracement_50_price": 41912,
           "high_52w_price": 64630,
           "low_52w_price": 19195,
-          "weekly_rsi_14": 34.3,
+          "weekly_rsi_14": 34.5,
           "broker_target_median": null,
-          "ma20_price": 26776,
-          "ma60_price": 26483,
+          "ma20_price": 27060,
+          "ma60_price": 26338,
           "tier2_3y_range": {
-            "low": 39110,
-            "base": 45480,
-            "high": 50890
+            "low": 38770,
+            "base": 45080,
+            "high": 50440
           }
         }
       }
@@ -576,11 +576,11 @@
         "bps_anchor_proposal": "현재가 1,426,000원 대비 BPS 206,541원(PBR 6.9x) · ROE 18.5% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 309,810원 반영)",
         "dart_check": {
           "mode": "PROPOSAL_ONLY",
-          "latest_rcept_dt": "2026-12-23",
-          "latest_report_nm": "[기재정정]단일판매ㆍ공급계약체결",
+          "latest_rcept_dt": "2026-12-28",
+          "latest_report_nm": "[기재정정]단일판매ㆍ공급계약체결(자율공시)",
           "correction_flag": true,
           "deficit_flag": false,
-          "checked_at": "2026-12-27 09:17 KST"
+          "checked_at": "2026-12-28 19:40 KST"
         },
         "dart_status": "OK"
       },
@@ -611,10 +611,10 @@
           "retracement_50_price": 1568500,
           "high_52w_price": 1987000,
           "low_52w_price": 1150000,
-          "weekly_rsi_14": 51.4,
+          "weekly_rsi_14": 53.5,
           "broker_target_median": null,
-          "ma20_price": 1385700,
-          "ma60_price": 1378000,
+          "ma20_price": 1390450,
+          "ma60_price": 1378800,
           "tier2_3y_range": {
             "low": 1188680,
             "base": 1523950,
@@ -741,10 +741,10 @@
           "retracement_50_price": 238600,
           "high_52w_price": 374500,
           "low_52w_price": 102700,
-          "weekly_rsi_14": 31.8,
+          "weekly_rsi_14": 21.6,
           "broker_target_median": null,
-          "ma20_price": 183990,
-          "ma60_price": 206750,
+          "ma20_price": 184075,
+          "ma60_price": 205278,
           "tier2_3y_range": {
             "low": 419750,
             "base": 505720,

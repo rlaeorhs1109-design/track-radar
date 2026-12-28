@@ -25,9 +25,11 @@ if AGENTS_DIR not in sys.path:
 from portfolio_config import DEFAULT_PORTFOLIO_TICKERS  # type: ignore
 
 REPORTS_DIR = os.path.join(ROOT_DIR, "reports")
+DATA_DIR = os.path.join(ROOT_DIR, "data")
 
 VALUATION_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 FLOW_REPORT_PATH = os.path.join(REPORTS_DIR, "flow_agent_latest.json")
+DART_EVENTS_SNAPSHOT_PATH = os.path.join(DATA_DIR, "dart_events_snapshots.json")
 DEFAULT_OUTPUT_PATH = os.path.join(REPORTS_DIR, "risk_agent_latest.json")
 
 OVEREXTENDED_DISP20_PCT = 12.0
@@ -36,6 +38,7 @@ LOW_CONFIDENCE_WEIGHT_CAP_PCT = 10.0
 MIN_RISK_REWARD_RATIO = 1.5
 DEFAULT_STOP_LOSS_PCT = 0.07
 DILUTION_RISK_THRESHOLD_PCT = 10.0
+MATERIAL_SHARE_CANCEL_THRESHOLD_PCT = 0.5
 EARNINGS_SOON_MAX_DDAY = 7
 
 # PROP-MACRO-CONCENTRATION 규칙 초안 (PROPOSAL_ONLY — 자동 매도/주문 실행 금지)
@@ -348,6 +351,7 @@ def _evaluate_single_risk(
     flow_row: dict | None,
     macro_signal: str,
     sector_share_pct: float,
+    dart_event_row: dict | None = None,
 ) -> dict:
     macro_cfg = MACRO_RULES[macro_signal]
     policy = CONCENTRATION_POLICY_DRAFT["by_macro"].get(macro_signal, CONCENTRATION_POLICY_DRAFT["by_macro"]["REDUCE"])
@@ -417,13 +421,86 @@ def _evaluate_single_risk(
         or (disp20_val is not None and disp20_val > OVEREXTENDED_DISP20_PCT)
     )
 
-    # Phase 2 옵셔널 리스크/일정 필드 (결측 시 None 유지, 경고 미발동)
+    # Phase 2/4 옵셔널 리스크/일정/DART 공시 이벤트 필드 (결측 시 None 유지, 경고 미발동)
     risk_meta = val_row.get("risk_events") if isinstance(val_row.get("risk_events"), dict) else {}
+    dart_ev = dart_event_row if isinstance(dart_event_row, dict) else (
+        val_row.get("dart_events") if isinstance(val_row.get("dart_events"), dict) else {}
+    )
     cb_bw_dilution_pct = _to_float_or_none(
         val_row.get("cb_bw_dilution_pct")
         if val_row.get("cb_bw_dilution_pct") is not None
         else risk_meta.get("cb_bw_dilution_pct")
     )
+    # Phase 4: 종목에 cb_bw_dilution_pct가 없으면 DART 공시 스냅샷 값 자동 주입
+    if cb_bw_dilution_pct is None:
+        snap_dil = _to_float_or_none(dart_ev.get("cb_bw_dilution_pct"))
+        if snap_dil is not None and snap_dil > 0:
+            cb_bw_dilution_pct = round(snap_dil, 2)
+
+    share_cancel_pct = _to_float_or_none(dart_ev.get("share_cancel_pct"))
+    net_share_change_pct = _to_float_or_none(dart_ev.get("net_share_change_pct"))
+    dart_material_events = [
+        ev for ev in (dart_ev.get("material_events") or [])
+        if isinstance(ev, dict) and ev.get("material", True)
+    ]
+
+    # 유의미한 자사주 소각(>= 0.5%) 분류: 신규 취득 후 소각 vs 기취득 자기주식 소각
+    new_buyback_cancel_pct = _to_float_or_none(dart_ev.get("new_buyback_cancel_pct"))
+    existing_treasury_cancel_pct = _to_float_or_none(dart_ev.get("existing_treasury_cancel_pct"))
+    if new_buyback_cancel_pct is None and existing_treasury_cancel_pct is None and dart_material_events:
+        nb_sum = 0.0
+        ex_sum = 0.0
+        for ev in dart_material_events:
+            if ev.get("event_type") != "SHARE_CANCEL":
+                continue
+            pct_v = _to_float_or_none(ev.get("abs_impact_pct"))
+            if pct_v is None:
+                raw_imp = _to_float_or_none(ev.get("impact_pct"))
+                pct_v = abs(raw_imp) if raw_imp is not None else None
+            if pct_v is None or pct_v < MATERIAL_SHARE_CANCEL_THRESHOLD_PCT:
+                continue
+            if ev.get("is_existing_treasury") is False:
+                nb_sum += pct_v
+            elif ev.get("is_existing_treasury") is True:
+                ex_sum += pct_v
+        if nb_sum > 0:
+            new_buyback_cancel_pct = round(nb_sum, 2)
+        if ex_sum > 0:
+            existing_treasury_cancel_pct = round(ex_sum, 2)
+
+    has_material_share_cancel = bool(
+        share_cancel_pct is not None and share_cancel_pct >= MATERIAL_SHARE_CANCEL_THRESHOLD_PCT
+    )
+    adjusted_eps_factor: float | None = None
+    adjusted_fair_value_hint: int | None = None
+    dart_event_hint: dict | None = None
+
+    if has_material_share_cancel:
+        if "SHARE_CANCEL_EVENT" not in tags:
+            tags.append("SHARE_CANCEL_EVENT")
+        if new_buyback_cancel_pct is not None and 0.0 < new_buyback_cancel_pct < 90.0:
+            adjusted_eps_factor = round(1.0 / (1.0 - (new_buyback_cancel_pct / 100.0)), 4)
+            if not is_etf and t1_fair > 0:
+                adjusted_fair_value_hint = int(round((t1_fair * adjusted_eps_factor) / 10.0) * 10)
+            note = (
+                f"신규 취득 후 소각 {new_buyback_cancel_pct:.2f}% 반영 참고 "
+                f"(EPS 보정배수 {adjusted_eps_factor:.4f}x · PROPOSAL_ONLY)"
+            )
+        elif existing_treasury_cancel_pct is not None and existing_treasury_cancel_pct > 0:
+            note = "기취득 자사주 소각 (유통주식수 변화 제한 · 과대 보정 금지)"
+        else:
+            note = f"주식소각 {share_cancel_pct:.2f}% 공시 감지 (취득방식 확인 필요 · 보정 미적용)"
+        dart_event_hint = {
+            "mode": "PROPOSAL_ONLY",
+            "auto_execute": False,
+            "share_cancel_pct": round(share_cancel_pct, 2),
+            "new_buyback_cancel_pct": new_buyback_cancel_pct,
+            "existing_treasury_cancel_pct": existing_treasury_cancel_pct,
+            "adjusted_eps_factor": adjusted_eps_factor,
+            "adjusted_fair_value_hint": adjusted_fair_value_hint,
+            "note": note,
+        }
+
     debt_ratio = _to_float_or_none(
         val_row.get("debt_ratio") if val_row.get("debt_ratio") is not None else risk_meta.get("debt_ratio")
     )
@@ -593,6 +670,15 @@ def _evaluate_single_risk(
         reasons.append(f"EARNINGS_SOON: 실적 발표 D-{next_earnings_dday} 임박 — 단기 변동성 주의")
     if dilution_warn:
         reasons.append(f"DILUTION_RISK: CB/BW 희석 우려({cb_bw_dilution_pct:.1f}% ≥ {DILUTION_RISK_THRESHOLD_PCT:.0f}%) 경고")
+    if has_material_share_cancel and dart_event_hint is not None:
+        if adjusted_eps_factor is not None:
+            fv_txt = f" · 참고 적정가 {adjusted_fair_value_hint:,}원" if adjusted_fair_value_hint else ""
+            reasons.append(
+                f"SHARE_CANCEL_EVENT: 신규 취득 소각 {new_buyback_cancel_pct:.2f}% "
+                f"(EPS 보정배수 {adjusted_eps_factor:.4f}x{fv_txt} · PROPOSAL_ONLY)"
+            )
+        else:
+            reasons.append(f"SHARE_CANCEL_EVENT: {dart_event_hint['note']}")
     if risk_reward_ratio is not None and risk_reward_ratio < MIN_RISK_REWARD_RATIO:
         reasons.append(
             f"손익비 열위 경고 (R:R {risk_reward_ratio:.2f} < {MIN_RISK_REWARD_RATIO:.1f}, 제안 손절가 {suggested_stop_loss_price:,}원 · PROPOSAL_ONLY)"
@@ -664,6 +750,11 @@ def _evaluate_single_risk(
         "overextended_flag": overextended_flag,
         "valuation_confidence_score": valuation_confidence,
         "cb_bw_dilution_pct": cb_bw_dilution_pct,
+        "share_cancel_pct": share_cancel_pct,
+        "net_share_change_pct": net_share_change_pct,
+        "adjusted_eps_factor": adjusted_eps_factor,
+        "adjusted_fair_value_hint": adjusted_fair_value_hint,
+        "dart_event_hint": dart_event_hint,
         "debt_ratio": debt_ratio,
         "interest_coverage": interest_coverage,
         "next_earnings_dday": next_earnings_dday,
@@ -808,9 +899,16 @@ def assess_portfolio_risk(
     macro_signal: str | None = None,
     valuation_report_path: str = VALUATION_REPORT_PATH,
     flow_report_path: str = FLOW_REPORT_PATH,
+    dart_events_path: str = DART_EVENTS_SNAPSHOT_PATH,
 ) -> dict:
     val_rep = _load_json(valuation_report_path, {})
     flow_rep = _load_json(flow_report_path, {})
+    dart_rep = _load_json(dart_events_path, {})
+    dart_by_ticker = {
+        _pad_ticker(tk): ev
+        for tk, ev in (dart_rep.get("tickers") or {}).items()
+        if isinstance(ev, dict) and _pad_ticker(tk)
+    }
 
     flow_macro = (flow_rep.get("macro_liquidity") or {}).get("macro_signal")
     resolved_macro = _normalize_macro_signal(macro_signal or flow_macro or "REDUCE")
@@ -840,6 +938,7 @@ def assess_portfolio_risk(
             flow_row=flow_by_ticker.get(tk),
             macro_signal=resolved_macro,
             sector_share_pct=sector_share_map.get(sec_k, 0.0),
+            dart_event_row=dart_by_ticker.get(tk),
         )
         recommendations.append(rec)
 

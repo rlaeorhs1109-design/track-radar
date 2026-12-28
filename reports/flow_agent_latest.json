@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-flow-agent/1.0",
-  "generated_at": "2026-12-28 09:08 KST",
+  "generated_at": "2026-12-28 19:40 KST",
   "source_driver_updated_at": "2026-12-25 00:11 KST",
   "source_valuation_close_date": "2026-12-24",
   "macro_liquidity": {
@@ -206,7 +206,7 @@
     {
       "ticker": "487240",
       "name": "KODEX AI전력핵심설비",
-      "current_price": 27750,
+      "current_price": 27505,
       "driver_id": "power_grid_ai",
       "driver_name": "AI 데이터센터 전력망 · 변압기",
       "driver_role": "AI전력 핵심설비 테마 ETF",
@@ -233,8 +233,8 @@
         "ma20_price": 27060,
         "ma60_price": 26338,
         "high_52w": 64630,
-        "disparity_20d_pct": 2.5,
-        "disparity_60d_pct": 5.4,
+        "disparity_20d_pct": 1.6,
+        "disparity_60d_pct": 4.4,
         "ret_60d_pct": -24.46,
         "ret_5d_pct": null,
         "ma20_slope_5d_pct": 6.62,
@@ -253,7 +253,7 @@
         "overextended_flag": false,
         "trend_alignment_state": "ALIGNED_UP_EARLY",
         "trend_candidate_flag": true,
-        "trend_note": "정배열 초기(20일선 +2.5% · 60일선 +5.4%)"
+        "trend_note": "정배열 초기(20일선 +1.6% · 60일선 +4.4%)"
       }
     },
     {
@@ -500,7 +500,7 @@
       {
         "ticker": "487240",
         "name": "KODEX AI전력핵심설비",
-        "current_price": 27750,
+        "current_price": 27505,
         "driver_name": "AI 데이터센터 전력망 · 변압기",
         "flow_source": "STOCK_LEVEL",
         "flow_score": 58,
@@ -511,9 +511,9 @@
         "accumulation_score": 100,
         "slope_warning": false,
         "trend_alignment_state": "ALIGNED_UP_EARLY",
-        "disparity_20d_pct": 2.5,
-        "disparity_60d_pct": 5.4,
-        "trend_note": "정배열 초기(20일선 +2.5% · 60일선 +5.4%)"
+        "disparity_20d_pct": 1.6,
+        "disparity_60d_pct": 4.4,
+        "trend_note": "정배열 초기(20일선 +1.6% · 60일선 +4.4%)"
       },
       {
         "ticker": "298040",
@@ -681,7 +681,7 @@
     {
       "ticker": "487240",
       "name": "KODEX AI전력핵심설비",
-      "current_price": 27750,
+      "current_price": 27505,
       "driver_id": "power_grid_ai",
       "driver_name": "AI 데이터센터 전력망 · 변압기",
       "driver_role": "AI전력 핵심설비 테마 ETF",
@@ -708,8 +708,8 @@
         "ma20_price": 27060,
         "ma60_price": 26338,
         "high_52w": 64630,
-        "disparity_20d_pct": 2.5,
-        "disparity_60d_pct": 5.4,
+        "disparity_20d_pct": 1.6,
+        "disparity_60d_pct": 4.4,
         "ret_60d_pct": -24.46,
         "ret_5d_pct": null,
         "ma20_slope_5d_pct": 6.62,
@@ -728,7 +728,7 @@
         "overextended_flag": false,
         "trend_alignment_state": "ALIGNED_UP_EARLY",
         "trend_candidate_flag": true,
-        "trend_note": "정배열 초기(20일선 +2.5% · 60일선 +5.4%)"
+        "trend_note": "정배열 초기(20일선 +1.6% · 60일선 +4.4%)"
       }
     },
     {
