@@ -305,16 +305,112 @@ def _compute_weekly_rsi_14(weekly_closes: list[float]) -> float | None:
     return round(100.0 - (100.0 / (1.0 + rs)), 1)
 
 
+def _compute_phase3_ohlcv_indicators(
+    opens: list[float | None],
+    highs: list[float],
+    lows: list[float],
+    closes: list[float],
+    vols: list[float],
+) -> dict:
+    """
+    Phase 3 일봉 OHLCV 기반 4종 기술지표 산출 (데이터 부족/분모 0 시 억지 추정 금지 -> None).
+    - ma20_slope_5d_pct: (오늘 MA20 / 5거래일 전 MA20 - 1) * 100 (소수 2자리)
+    - up_down_vol_ratio_20d: 최근 20거래일 상승일(종가>=시가 또는 전일대비+) 거래량 합 / 하락일 거래량 합
+    - vcp_contraction_ratio: 최근 10거래일 평균 일중변동폭((고가-저가)/종가) / 직전 20~60거래일 평균 변동폭
+    - obv_trend_20d: 20거래일 OBV 기울기·전반/후반 비교 기반 "UP" | "FLAT" | "DOWN"
+    """
+    n = len(closes)
+
+    # 1) ma20_slope_5d_pct
+    ma20_slope_5d_pct = None
+    if n >= 25:
+        ma20_now = sum(closes[-20:]) / 20.0
+        ma20_prev5 = sum(closes[-25:-5]) / 20.0
+        if ma20_now > 0 and ma20_prev5 > 0:
+            ma20_slope_5d_pct = round(((ma20_now / ma20_prev5) - 1.0) * 100.0, 2)
+
+    # 2) up_down_vol_ratio_20d
+    up_down_vol_ratio_20d = None
+    if n >= 20:
+        up_vol = 0.0
+        down_vol = 0.0
+        start_idx = n - 20
+        for i in range(start_idx, n):
+            cl = closes[i]
+            op = opens[i]
+            v = max(0.0, vols[i])
+            prev_cl = closes[i - 1] if i > 0 else None
+            cond_open = op is not None and op > 0 and cl >= op
+            cond_prev = prev_cl is not None and prev_cl > 0 and cl > prev_cl
+            if cond_open or cond_prev:
+                up_vol += v
+            else:
+                down_vol += v
+        if down_vol > 0:
+            up_down_vol_ratio_20d = round(up_vol / down_vol, 2)
+
+    # 3) vcp_contraction_ratio
+    vcp_contraction_ratio = None
+    if n >= 30:
+        ranges = [
+            ((highs[i] - lows[i]) / closes[i])
+            for i in range(n)
+            if closes[i] > 0 and highs[i] >= lows[i]
+        ]
+        if len(ranges) >= 30:
+            recent_10 = ranges[-10:]
+            prior_start = max(0, len(ranges) - 60)
+            prior_slice = ranges[prior_start:-10]
+            if len(prior_slice) >= 20:
+                avg_recent = sum(recent_10) / len(recent_10)
+                avg_prior = sum(prior_slice) / len(prior_slice)
+                if avg_prior > 0:
+                    vcp_contraction_ratio = round(avg_recent / avg_prior, 2)
+
+    # 4) obv_trend_20d
+    obv_trend_20d = None
+    if n >= 21:
+        total_v20 = sum(max(0.0, v) for v in vols[-20:])
+        if total_v20 > 0:
+            obv = [0.0]
+            for i in range(n - 20, n):
+                v = max(0.0, vols[i])
+                if closes[i] > closes[i - 1]:
+                    obv.append(obv[-1] + v)
+                elif closes[i] < closes[i - 1]:
+                    obv.append(obv[-1] - v)
+                else:
+                    obv.append(obv[-1])
+            first_half_avg = sum(obv[:10]) / 10.0
+            second_half_avg = sum(obv[10:]) / len(obv[10:])
+            norm_net = (obv[-1] - obv[0]) / total_v20
+            if norm_net >= 0.05 and second_half_avg > first_half_avg:
+                obv_trend_20d = "UP"
+            elif norm_net <= -0.05 and second_half_avg < first_half_avg:
+                obv_trend_20d = "DOWN"
+            else:
+                obv_trend_20d = "FLAT"
+
+    return {
+        "ma20_slope_5d_pct": ma20_slope_5d_pct,
+        "up_down_vol_ratio_20d": up_down_vol_ratio_20d,
+        "vcp_contraction_ratio": vcp_contraction_ratio,
+        "obv_trend_20d": obv_trend_20d,
+    }
+
+
 def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 5) -> dict | None:
     """
-    네이버 모바일 일봉 API에서 최근 약 252거래일(최대 ~300거래일) 종가·고가·저가·거래량을 수집해
-    20일/60일 이동평균, 52주 최고/최저가, 되돌림 50% 가격선, 주봉 RSI(14), 60일 수익률, 20일 거래량 비율 산출.
+    네이버 모바일 일봉 API에서 최근 약 252거래일(최대 ~300거래일) 시가·고가·저가·종가·거래량을 수집해
+    20일/60일 이동평균, 52주 최고/최저가, 되돌림 50% 가격선, 주봉 RSI(14),
+    Phase 3 기술지표 4종(ma20_slope_5d_pct, up_down_vol_ratio_20d, vcp_contraction_ratio, obv_trend_20d),
+    60일 수익률, 20일 거래량 비율 산출.
     """
     tk = str(ticker or "").strip().zfill(6)
     if len(tk) != 6 or not tk.isdigit():
         return None
 
-    by_date: dict[str, tuple[float, float, float, float]] = {}
+    by_date: dict[str, tuple[float | None, float, float, float, float]] = {}
     for page in range(1, max_pages + 1):
         url = f"https://m.stock.naver.com/api/stock/{tk}/price?pageSize=60&page={page}"
         arr = _http_get_json(url, timeout=12, retries=3)
@@ -324,14 +420,16 @@ def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 5) -> dict | None:
             if not isinstance(row, dict):
                 continue
             dt = _extract_trade_date(row.get("localTradedAt") or "")
+            op = _to_float(row.get("openPrice"), float("nan"))
             cl = _to_float(row.get("closePrice"), float("nan"))
             hi = _to_float(row.get("highPrice"), float("nan"))
             lo = _to_float(row.get("lowPrice"), float("nan"))
             vol = _to_float(row.get("accumulatedTradingVolume"), 0.0)
             if dt and not math.isnan(cl) and cl > 0:
+                eff_op = op if (not math.isnan(op) and op > 0) else None
                 eff_hi = hi if (not math.isnan(hi) and hi > 0) else cl
                 eff_lo = lo if (not math.isnan(lo) and lo > 0) else cl
-                by_date[dt] = (cl, eff_hi, eff_lo, 0.0 if math.isnan(vol) else vol)
+                by_date[dt] = (eff_op, eff_hi, eff_lo, cl, 0.0 if math.isnan(vol) else vol)
         if len(arr) < 60:
             break
 
@@ -340,10 +438,11 @@ def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 5) -> dict | None:
 
     # 날짜 오름차순 정렬
     ordered_dates = sorted(by_date.keys())
-    closes = [by_date[d][0] for d in ordered_dates]
+    opens = [by_date[d][0] for d in ordered_dates]
     highs = [by_date[d][1] for d in ordered_dates]
     lows = [by_date[d][2] for d in ordered_dates]
-    vols = [by_date[d][3] for d in ordered_dates]
+    closes = [by_date[d][3] for d in ordered_dates]
+    vols = [by_date[d][4] for d in ordered_dates]
     latest_date = ordered_dates[-1]
     latest_close = closes[-1]
 
@@ -358,6 +457,7 @@ def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 5) -> dict | None:
     )
     weekly_closes = _resample_weekly_closes(ordered_dates[-win_n:], closes[-win_n:])
     weekly_rsi_14 = _compute_weekly_rsi_14(weekly_closes)
+    p3_tech = _compute_phase3_ohlcv_indicators(opens, highs, lows, closes, vols)
 
     if len(closes) < 20:
         return {
@@ -371,6 +471,7 @@ def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 5) -> dict | None:
             "weekly_rsi_14": weekly_rsi_14,
             "weekly_samples_count": len(weekly_closes),
             "weekly_closes": [int(round(w)) for w in weekly_closes[-52:]],
+            **p3_tech,
             "disparity_20d_pct": None,
             "disparity_60d_pct": None,
             "ret_60d_pct": None,
@@ -405,6 +506,7 @@ def fetch_daily_ma_snapshot(ticker: str, max_pages: int = 5) -> dict | None:
         "weekly_rsi_14": weekly_rsi_14,
         "weekly_samples_count": len(weekly_closes),
         "weekly_closes": [int(round(w)) for w in weekly_closes[-52:]],
+        **p3_tech,
         "disparity_20d_pct": disp20,
         "disparity_60d_pct": disp60,
         "ret_60d_pct": ret60,

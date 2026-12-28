@@ -63,6 +63,24 @@ def _sync_market_data_safely() -> None:
         print(f"⚠ market_data.json 동기화 실패 — 기존 스냅샷을 유지하고 계속 진행합니다: {exc}")
 
 
+def _sync_investor_flow_safely(dry_run: bool = False) -> None:
+    """종목별 외인·기관 실수급 스냅샷(data/investor_flow_snapshots.json)을 안전 동기화한다.
+    - dry_run 모드에서는 네트워크 조회를 생략한다.
+    - 실패하더라도 기존 스냅샷을 유지하고 전체 파이프라인은 정상 진행한다.
+    """
+    if dry_run:
+        return
+    try:
+        scripts_dir = os.path.dirname(os.path.abspath(__file__))
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        from sync_investor_flow import sync_investor_flow
+
+        sync_investor_flow()
+    except Exception as exc:
+        print(f"⚠ investor_flow_snapshots.json 동기화 실패 — 기존 스냅샷을 유지하고 계속 진행합니다: {exc}")
+
+
 def _parse_target_tickers(raw: str | None) -> list[str]:
     tickers = list(DEFAULT_PORTFOLIO_TICKERS)
     if not raw:
@@ -234,6 +252,7 @@ def run_pipeline(
     run_started_perf = time.perf_counter()
     run_started_kst = _now_kst_str()
     _sync_market_data_safely()
+    _sync_investor_flow_safely(dry_run=dry_run)
     tickers = _parse_target_tickers(target_ticker)
     custom_ticker_args = tickers if target_ticker else []
     briefing_args = ["--send-telegram"] if (send_telegram and not dry_run) else []

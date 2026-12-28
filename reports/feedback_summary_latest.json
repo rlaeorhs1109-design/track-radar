@@ -1,0 +1,51 @@
+{
+  "schema_version": "track-radar-feedback-summary/1.0",
+  "mode": "PROPOSAL_ONLY",
+  "generated_at": "2026-12-28 09:08 KST",
+  "as_of_date": "2026-12-28",
+  "ledger_path": "C:\\Users\\rundl\\OneDrive\\바탕 화면\\track-radar-git\\reports\\prediction_ledger.jsonl",
+  "total_ledger_records": 5,
+  "unique_dates": 1,
+  "unique_tickers": 5,
+  "min_elapsed_days": 5,
+  "min_completed_samples": 5,
+  "sample_status": "INSUFFICIENT_HISTORY",
+  "sample_status_note": "검증 가능 과거 완료 표본 0건 (< 최소 5건, 경과 기준 5일) — 적중률·수익률 null 유지",
+  "signal_counts": {
+    "REVERIFY": 2,
+    "STAGED_REVIEW": 2,
+    "WATCH": 1
+  },
+  "overall_performance": {
+    "verifiable_count": 0,
+    "win_rate_pct": null,
+    "avg_return_pct": null,
+    "max_drawdown_pct": null
+  },
+  "by_signal": {
+    "REVERIFY": {
+      "action_label": "재검증",
+      "total_records": 2,
+      "verifiable_count": 0,
+      "win_rate_pct": null,
+      "avg_return_pct": null,
+      "max_drawdown_pct": null
+    },
+    "STAGED_REVIEW": {
+      "action_label": "분할 검토",
+      "total_records": 2,
+      "verifiable_count": 0,
+      "win_rate_pct": null,
+      "avg_return_pct": null,
+      "max_drawdown_pct": null
+    },
+    "WATCH": {
+      "action_label": "관찰",
+      "total_records": 1,
+      "verifiable_count": 0,
+      "win_rate_pct": null,
+      "avg_return_pct": null,
+      "max_drawdown_pct": null
+    }
+  }
+}

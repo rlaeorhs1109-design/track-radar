@@ -473,6 +473,13 @@ def _evaluate_single_risk(
     if not is_etf and price > 0 and t1_fair > 0 and suggested_stop_loss_price is not None and price > suggested_stop_loss_price:
         risk_reward_ratio = round((t1_fair - price) / (price - suggested_stop_loss_price), 2)
 
+    if risk_reward_ratio is None:
+        risk_reward_label = "UNAVAILABLE"
+    elif risk_reward_ratio < 0:
+        risk_reward_label = "OVERVALUED_NA"
+    else:
+        risk_reward_label = "VALID"
+
     # 리스크 점수(0~100, 높을수록 고위험)
     risk_score = 18 if is_etf else 20
     if macro_signal == "BLOCK":
@@ -663,6 +670,7 @@ def _evaluate_single_risk(
         "suggested_stop_loss_price": suggested_stop_loss_price,
         "stop_loss_basis": stop_loss_basis,
         "risk_reward_ratio": risk_reward_ratio,
+        "risk_reward_label": risk_reward_label,
         "risk_score": risk_score,
         "risk_level": risk_level,
         "action_code": action_code,
