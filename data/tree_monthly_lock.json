@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-tree/1.0",
-  "updated_at": "2026-12-27 09:17 KST",
+  "updated_at": "2026-12-29 03:17 KST",
   "hysteresis_pct": 12,
   "tickers": {
     "353200": {

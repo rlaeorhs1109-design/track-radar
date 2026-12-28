@@ -2,8 +2,8 @@
   "schema_version": "track-radar-learned-weights/1.0",
   "mode": "PROPOSAL_ONLY",
   "auto_apply_weights": false,
-  "generated_at": "2026-12-28 22:01 KST",
-  "as_of_date": "2026-12-24",
+  "generated_at": "2026-12-29 03:17 KST",
+  "as_of_date": "2026-12-28",
   "macro_signal": "REDUCE",
   "sample_status": "INSUFFICIENT_HISTORY",
   "online_learning": {
@@ -78,7 +78,7 @@
         "news": 4.3
       },
       "consensus_target_price": null,
-      "sigma_daily_pct": 6.34,
+      "sigma_daily_pct": 6.35,
       "band_sigma_mult": 1.25,
       "quality_flags": [
         "NO_BROKER_TARGET_CONS_ZERO",
@@ -112,7 +112,7 @@
             "NO_BROKER_TARGET_CONS_ZERO",
             "HIGH_VOLATILITY_BAND_WIDEN"
           ],
-          "detail": "증권사 목표가 결측 → cons=0% 고정 / 초고변동성(일σ 6.34% ≥ 3.2%) → 밴드 ×1.25 확장, news ×0.50 할인"
+          "detail": "증권사 목표가 결측 → cons=0% 고정 / 초고변동성(일σ 6.35% ≥ 3.2%) → 밴드 ×1.25 확장, news ×0.50 할인"
         },
         {
           "stage": 3,
@@ -320,7 +320,7 @@
         "news": 10.1
       },
       "consensus_target_price": null,
-      "sigma_daily_pct": 2.04,
+      "sigma_daily_pct": 2.05,
       "band_sigma_mult": 1.0,
       "quality_flags": [
         "NO_BROKER_TARGET_CONS_ZERO",
