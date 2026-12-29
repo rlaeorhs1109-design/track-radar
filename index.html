@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="./styles.css?v=2.8.4" />
+  <link rel="stylesheet" href="./styles.css?v=2.8.5" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -119,6 +119,7 @@
           </nav>
 
           <div class="header-actions">
+            <button class="btn-chip" id="btnOpenBriefings" title="시황 일지 열기">일지</button>
             <button class="btn-chip" id="btnQuickExport" title="JSON 내보내기">내보내기</button>
             <button class="btn-chip" id="btnQuickImport" title="JSON 불러오기">불러오기</button>
             <button class="btn-chip accent" id="btnAddTarget">+ 종목 추가</button>
@@ -190,11 +191,12 @@
         <section class="tab-pane active" id="tab-market">
           <div class="agent-fallback-banner" id="marketFallbackBanner" style="display:none;"></div>
 
-          <!-- 수급 레이더 내부 3개 서브탭 바 -->
+          <!-- 수급 레이더 내부 4개 서브탭 바 (수급 브리핑 / 수급 차트 / 역사·AI / 시황 일지) -->
           <div class="mkt-subtab-bar" id="marketSubTabBar" role="tablist" aria-label="수급 레이더 서브탭">
             <button type="button" class="mkt-subtab-btn active" role="tab" aria-selected="true" data-market-subtab="briefing">수급 브리핑</button>
             <button type="button" class="mkt-subtab-btn" role="tab" aria-selected="false" data-market-subtab="chart">수급 차트</button>
-            <button type="button" class="mkt-subtab-btn" role="tab" aria-selected="false" data-market-subtab="history_ai">역사·AI 조회</button>
+            <button type="button" class="mkt-subtab-btn" role="tab" aria-selected="false" data-market-subtab="history_ai">역사·AI</button>
+            <button type="button" class="mkt-subtab-btn" role="tab" aria-selected="false" data-market-subtab="briefings">시황 일지</button>
           </div>
 
           <!-- SUBTAB 1: 수급 브리핑 -->
@@ -336,6 +338,11 @@
                 <div id="mktHistoryBody"></div>
               </div>
             </div>
+          </div>
+
+          <!-- SUBTAB 4: 시황 일지 (블로그형 월별 누적 피드) -->
+          <div class="mkt-subpane" id="mktSub-briefings" role="tabpanel" hidden>
+            <div id="briefingsViewContainer"></div>
           </div>
         </section>
 
@@ -1191,8 +1198,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=2.8.4"></script>
-  <script src="./forecast_view.js?v=2.8.4"></script>
-  <script src="./app.js?v=2.8.4"></script>
+  <script src="./valuation.js?v=2.8.5"></script>
+  <script src="./forecast_view.js?v=2.8.5"></script>
+  <script src="./briefings_view.js?v=2.8.5"></script>
+  <script src="./app.js?v=2.8.5"></script>
 </body>
 </html>

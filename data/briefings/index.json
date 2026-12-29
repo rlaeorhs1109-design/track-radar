@@ -1,0 +1,36 @@
+{
+  "schema_version": "track-radar-briefings-index/1.0",
+  "mode": "PROPOSAL_ONLY",
+  "updated_at_kst": "2026-12-29 18:18 KST",
+  "months": [
+    "2026-12"
+  ],
+  "latest_month": "2026-12",
+  "total_posts": 2,
+  "latest_posts": [
+    {
+      "id": "2026-12-29_closing",
+      "date": "2026-12-29",
+      "month": "2026-12",
+      "slot": "closing",
+      "slot_label": "장마감",
+      "title": "장마감 시황 일지 · 비바람 지난 뒤 안전마진 점검의 저녁",
+      "weather_line": "장중 비바람이 거셌던 저녁입니다. 흔들린 가격보다 기업의 체력과 안전마진이 그대로인지 차분히 점검할 시간입니다.",
+      "macro_signal": "REDUCE",
+      "file": "2026-12.json",
+      "generated_at_kst": "2026-12-29 18:18 KST"
+    },
+    {
+      "id": "2026-12-29_morning",
+      "date": "2026-12-29",
+      "month": "2026-12",
+      "slot": "morning",
+      "slot_label": "장전",
+      "title": "장전 시황 일지 · 해외 소나기 경계, 현금 우산 챙기는 아침",
+      "weather_line": "밤사이 해외 증시에 차가운 소나기가 지나간 아침입니다. 우산(현금 비중)을 챙기고 발밑이 단단한지 먼저 확인하세요.",
+      "macro_signal": "REDUCE",
+      "file": "2026-12.json",
+      "generated_at_kst": "2026-12-29 18:18 KST"
+    }
+  ]
+}

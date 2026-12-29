@@ -1,11 +1,12 @@
-const CACHE_NAME = 'track-radar-v2.8.4';
+const CACHE_NAME = 'track-radar-v2.8.5';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2.8.4',
-  './valuation.js?v=2.8.4',
-  './forecast_view.js?v=2.8.4',
-  './app.js?v=2.8.4',
+  './styles.css?v=2.8.5',
+  './valuation.js?v=2.8.5',
+  './forecast_view.js?v=2.8.5',
+  './briefings_view.js?v=2.8.5',
+  './app.js?v=2.8.5',
   './manifest.json',
   './icon.svg'
 ];
@@ -20,7 +21,8 @@ const DATA_ASSETS = [
   './data/learned_weights.json',
   './data/ma_snapshots.json',
   './data/dart_events_snapshots.json',
-  './data/news_events_snapshots.json'
+  './data/news_events_snapshots.json',
+  './data/briefings/index.json'
 ];
 
 const REPORT_ASSETS = [

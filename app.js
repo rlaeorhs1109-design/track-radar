@@ -2566,7 +2566,7 @@
   }
 
   function setMarketSubTab(subKey) {
-    const valid = ['briefing', 'chart', 'history_ai'];
+    const valid = ['briefing', 'chart', 'history_ai', 'briefings'];
     const target = valid.includes(subKey) ? subKey : 'briefing';
     state.hub.marketSubTab = target;
     $('marketSubTabBar')?.querySelectorAll('[data-market-subtab]').forEach((btn) => {
@@ -2581,6 +2581,9 @@
       pane.classList.toggle('active', isAct);
       pane.hidden = !isAct;
     });
+    if (target === 'briefings' && window.TrackRadarBriefingsView) {
+      window.TrackRadarBriefingsView.mount($('briefingsViewContainer'));
+    }
     renderMarketTab();
   }
 
@@ -2595,13 +2598,14 @@
     const drivers = Array.isArray(state.agent.flow?.driver_flow_signals) ? state.agent.flow.driver_flow_signals : [];
 
     // 서브탭 활성 상태 동기화
-    const activeSub = ['briefing', 'chart', 'history_ai'].includes(state.hub.marketSubTab) ? state.hub.marketSubTab : 'briefing';
+    const validSubs = ['briefing', 'chart', 'history_ai', 'briefings'];
+    const activeSub = validSubs.includes(state.hub.marketSubTab) ? state.hub.marketSubTab : 'briefing';
     $('marketSubTabBar')?.querySelectorAll('[data-market-subtab]').forEach((btn) => {
       const isAct = btn.dataset.marketSubtab === activeSub;
       btn.classList.toggle('active', isAct);
       btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
     });
-    ['briefing', 'chart', 'history_ai'].forEach((k) => {
+    validSubs.forEach((k) => {
       const pane = $(`mktSub-${k}`);
       if (!pane) return;
       pane.classList.toggle('active', k === activeSub);
@@ -5894,6 +5898,10 @@
       const btn = e.target.closest('[data-market-subtab]');
       if (!btn) return;
       setMarketSubTab(btn.dataset.marketSubtab);
+    });
+    $('btnOpenBriefings')?.addEventListener('click', () => {
+      switchTab('market');
+      setMarketSubTab('briefings');
     });
     $('btnRefreshPortfolioHub')?.addEventListener('click', () => fetchAgentReports(true));
     $('btnGoQuickCalcFromRadar')?.addEventListener('click', () => switchTab('calc'));

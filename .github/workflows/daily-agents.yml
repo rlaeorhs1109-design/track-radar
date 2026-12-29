@@ -66,6 +66,7 @@ jobs:
             fi
           fi
           python scripts/run_daily_agents.py $ARGS
+          python scripts/build_briefing_post.py --slot closing
 
       - name: Verify generated pipeline reports
         run: |
@@ -99,6 +100,7 @@ jobs:
           [ -f data/news_events_snapshots.json ] && git add data/news_events_snapshots.json || true
           [ -f data/learned_weights.json ] && git add data/learned_weights.json || true
           [ -f reports/feedback_summary_latest.json ] && git add reports/feedback_summary_latest.json || true
+          [ -d data/briefings ] && git add data/briefings/ || true
           if git diff --staged --quiet; then
             echo "변경된 에이전트 리포트·종가 데이터가 없어 커밋을 건너뜁니다."
             exit 0
