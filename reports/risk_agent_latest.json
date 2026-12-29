@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-risk-agent/1.0",
-  "generated_at": "2026-12-29 03:17 KST",
+  "generated_at": "2026-12-29 13:14 KST",
   "market_close_date": "2026-12-28",
   "macro_brake": {
     "signal": "REDUCE",
@@ -253,6 +253,37 @@
         "[PROP-MACRO-CONCENTRATION 제안] 반도체 편중(40% > REDUCE 상한 35%) — 동일 섹터 합산 비중 조정 검토",
         "소속 드라이버 수급 약세(flow 48점)",
         "손익비 열위 경고 (R:R -3.11 < 1.5, 제안 손절가 70,680원 · PROPOSAL_ONLY)"
+      ],
+      "bear_case_reasons": [
+        "1층 선행 적정가 대비 고평가 구간 (-21.8%, 적정 59,460원 vs 현재 76,000원)",
+        "동일 섹터 편중 초과: 반도체 40.0% > REDUCE 상한 35%",
+        "초고변동성 구간: 실측 일 변동성 σ 6.35% (≥ 3.2%)"
+      ],
+      "thesis_break_exit_rules": [
+        {
+          "condition_type": "VALUATION_THESIS",
+          "metric_name": "선행 1층 적정가 · 실적 리비전",
+          "trigger_rule": "실적 리비전 DOWN 전환 또는 1층 괴리율 ≤ -60%(EXTREME_GAP) · 하드필터 경고 시 재검증/매도 검토",
+          "current_status": "WARN",
+          "current_evidence": "1층 괴리 -21.8% · 리비전 UP",
+          "mode": "PROPOSAL_ONLY"
+        },
+        {
+          "condition_type": "DILUTION_DISCLOSURE",
+          "metric_name": "DART 희석 공시 누적 (CB/BW·유증)",
+          "trigger_rule": "최근 90일 CB/BW·유상증자 합산 희석률 ≥ 10.0% 공시 시 투자 논리 훼손 재검증",
+          "current_status": "OK",
+          "current_evidence": "최근 90일 유의미 희석 공시 없음 (OPENDART_LIVE)",
+          "mode": "PROPOSAL_ONLY"
+        },
+        {
+          "condition_type": "FLOW_TREND_BREAK",
+          "metric_name": "수급·추세 구조 붕괴",
+          "trigger_rule": "이동평균 역배열(REVERSE_ALIGNED) + 실수급 외인·기관 5일 동반 순매도 시 축소·청산 검토",
+          "current_status": "WARN",
+          "current_evidence": "추세 REVERSE_ALIGNED",
+          "mode": "PROPOSAL_ONLY"
+        }
       ]
     },
     {
@@ -305,6 +336,37 @@
         "1층 괴리율 극단치(-84.2%) + 2층 3Y 턴어라운드 괴리 동시 발생 — 실적 추정치 재검증 필요",
         "소속 드라이버 수급 약세(flow 49점)",
         "손익비 열위 경고 (R:R -12.02 < 1.5, 제안 손절가 155,960원 · PROPOSAL_ONLY)"
+      ],
+      "bear_case_reasons": [
+        "1층 선행 적정가 대비 고평가 구간 (-84.2%, 적정 26,560원 vs 현재 167,700원)",
+        "밸류에이션 이상치 재검증 구간(EXTREME_GAP, TURNAROUND_CHECK) — 실적·컨센서스 전제 확정 전 진입 경계",
+        "초고변동성 구간: 실측 일 변동성 σ 3.72% (≥ 3.2%)"
+      ],
+      "thesis_break_exit_rules": [
+        {
+          "condition_type": "VALUATION_THESIS",
+          "metric_name": "선행 1층 적정가 · 실적 리비전",
+          "trigger_rule": "실적 리비전 DOWN 전환 또는 1층 괴리율 ≤ -60%(EXTREME_GAP) · 하드필터 경고 시 재검증/매도 검토",
+          "current_status": "TRIGGERED",
+          "current_evidence": "EXTREME_GAP(-84.2%)",
+          "mode": "PROPOSAL_ONLY"
+        },
+        {
+          "condition_type": "DILUTION_DISCLOSURE",
+          "metric_name": "DART 희석 공시 누적 (CB/BW·유증)",
+          "trigger_rule": "최근 90일 CB/BW·유상증자 합산 희석률 ≥ 10.0% 공시 시 투자 논리 훼손 재검증",
+          "current_status": "OK",
+          "current_evidence": "최근 90일 유의미 희석 공시 없음 (OPENDART_LIVE)",
+          "mode": "PROPOSAL_ONLY"
+        },
+        {
+          "condition_type": "FLOW_TREND_BREAK",
+          "metric_name": "수급·추세 구조 붕괴",
+          "trigger_rule": "이동평균 역배열(REVERSE_ALIGNED) + 실수급 외인·기관 5일 동반 순매도 시 축소·청산 검토",
+          "current_status": "WARN",
+          "current_evidence": "추세 REVERSE_ALIGNED",
+          "mode": "PROPOSAL_ONLY"
+        }
       ]
     },
     {
@@ -355,6 +417,35 @@
       "reasons": [
         "ETF(섹터 분리 집계) · 추세/수급(ALIGNED_UP_EARLY, flow 51점) 확인 구간 — 관찰",
         "매집 신호 동반 (accumulation_score 100)"
+      ],
+      "bear_case_reasons": [
+        "초고변동성 구간: 실측 일 변동성 σ 4.80% (≥ 3.2%)"
+      ],
+      "thesis_break_exit_rules": [
+        {
+          "condition_type": "ETF_TREND_MACRO",
+          "metric_name": "매크로·추세 레짐",
+          "trigger_rule": "매크로 BLOCK 전환 + 이동평균 역배열(REVERSE_ALIGNED) 동시 발생 시 비중 축소·보류 검토",
+          "current_status": "OK",
+          "current_evidence": "매크로 REDUCE · 추세 ALIGNED_UP_EARLY",
+          "mode": "PROPOSAL_ONLY"
+        },
+        {
+          "condition_type": "FLOW_TREND_BREAK",
+          "metric_name": "실수급·기울기 구조",
+          "trigger_rule": "실수급(STOCK_LEVEL) 외인·기관 5일 동반 순매도 + 역배열/기울기 훼손 시 청산·축소 검토",
+          "current_status": "OK",
+          "current_evidence": "STOCK_LEVEL · 외인 -29,257주 / 기관 +163,618주",
+          "mode": "PROPOSAL_ONLY"
+        },
+        {
+          "condition_type": "VOLATILITY_NEWS_GUARD",
+          "metric_name": "변동성·테마 뉴스 방어",
+          "trigger_rule": "실측 일 변동성 σ ≥ 3.2% + 부정 뉴스 비중 ≥ 35% 동시 발생 시 비중 축소 검토",
+          "current_status": "WARN",
+          "current_evidence": "일σ 4.80% · 부정 뉴스 0/8건",
+          "mode": "PROPOSAL_ONLY"
+        }
       ]
     },
     {
@@ -405,6 +496,36 @@
       "reasons": [
         "이상치 태그(EXTREME_GAP) 확인 — 재무·컨센서스 전제 재검증 필요",
         "손익비 열위 경고 (R:R -11.59 < 1.5, 제안 손절가 1,377,540원 · PROPOSAL_ONLY)"
+      ],
+      "bear_case_reasons": [
+        "1층 선행 적정가 대비 고평가 구간 (-66.9%, 적정 483,240원 vs 현재 1,462,000원)",
+        "밸류에이션 이상치 재검증 구간(EXTREME_GAP) — 실적·컨센서스 전제 확정 전 진입 경계"
+      ],
+      "thesis_break_exit_rules": [
+        {
+          "condition_type": "VALUATION_THESIS",
+          "metric_name": "선행 1층 적정가 · 실적 리비전",
+          "trigger_rule": "실적 리비전 DOWN 전환 또는 1층 괴리율 ≤ -60%(EXTREME_GAP) · 하드필터 경고 시 재검증/매도 검토",
+          "current_status": "TRIGGERED",
+          "current_evidence": "EXTREME_GAP(-66.9%)",
+          "mode": "PROPOSAL_ONLY"
+        },
+        {
+          "condition_type": "DILUTION_DISCLOSURE",
+          "metric_name": "DART 희석 공시 누적 (CB/BW·유증)",
+          "trigger_rule": "최근 90일 CB/BW·유상증자 합산 희석률 ≥ 10.0% 공시 시 투자 논리 훼손 재검증",
+          "current_status": "OK",
+          "current_evidence": "최근 90일 유의미 희석 공시 없음 (OPENDART_LIVE)",
+          "mode": "PROPOSAL_ONLY"
+        },
+        {
+          "condition_type": "FINANCIAL_SAFETY",
+          "metric_name": "재무 안전판 (부채비율·이자보상배율)",
+          "trigger_rule": "부채비율 ≥ 200% 또는 이자보상배율 < 1.5x 하락 시 펀더멘털 훼손 매도 검토",
+          "current_status": "DATA_NEEDED",
+          "current_evidence": "부채비율·이자보상배율 원천 스냅샷 결측",
+          "mode": "PROPOSAL_ONLY"
+        }
       ]
     },
     {
@@ -455,6 +576,37 @@
         "[PROP-MACRO-CONCENTRATION 제안] 반도체 편중(40% > REDUCE 상한 35%) — 동일 섹터 합산 비중 조정 검토",
         "소속 드라이버 수급 약세(flow 46점)",
         "매집 신호 동반 (accumulation_score 70)"
+      ],
+      "bear_case_reasons": [
+        "동일 섹터 편중 초과: 반도체 40.0% > REDUCE 상한 35%",
+        "초고변동성 구간: 실측 일 변동성 σ 3.74% (≥ 3.2%)",
+        "이동평균 역배열 구간(20일선 이격 -2.6%) — 하락 추세 전환 미확인"
+      ],
+      "thesis_break_exit_rules": [
+        {
+          "condition_type": "VALUATION_THESIS",
+          "metric_name": "선행 1층 적정가 · 실적 리비전",
+          "trigger_rule": "실적 리비전 DOWN 전환 또는 1층 괴리율 ≤ -60%(EXTREME_GAP) · 하드필터 경고 시 재검증/매도 검토",
+          "current_status": "OK",
+          "current_evidence": "1층 괴리 +57.6% · 리비전 UP",
+          "mode": "PROPOSAL_ONLY"
+        },
+        {
+          "condition_type": "DILUTION_DISCLOSURE",
+          "metric_name": "DART 희석 공시 누적 (CB/BW·유증)",
+          "trigger_rule": "최근 90일 CB/BW·유상증자 합산 희석률 ≥ 10.0% 공시 시 투자 논리 훼손 재검증",
+          "current_status": "OK",
+          "current_evidence": "최근 90일 유의미 희석 공시 없음 (OPENDART_LIVE)",
+          "mode": "PROPOSAL_ONLY"
+        },
+        {
+          "condition_type": "FLOW_TREND_BREAK",
+          "metric_name": "수급·추세 구조 붕괴",
+          "trigger_rule": "이동평균 역배열(REVERSE_ALIGNED) + 실수급 외인·기관 5일 동반 순매도 시 축소·청산 검토",
+          "current_status": "WARN",
+          "current_evidence": "추세 REVERSE_ALIGNED",
+          "mode": "PROPOSAL_ONLY"
+        }
       ]
     }
   ]

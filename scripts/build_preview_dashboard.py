@@ -208,6 +208,8 @@ def build_preview_html(output_path: str = DEFAULT_HTML_OUT) -> dict:
                     "material_events": dr.get("material_events") or [],
                     "dart_event_hint": rr.get("dart_event_hint"),
                 },
+                "bear_case_reasons": rr.get("bear_case_reasons") or ["근거 데이터 축적 중"],
+                "thesis_break_exit_rules": rr.get("thesis_break_exit_rules") or [],
                 "news": {
                     "stale": bool(nr.get("stale", True)),
                     "source_channel": nr.get("source_channel") or "UNAVAILABLE",
@@ -707,6 +709,24 @@ def build_preview_html(output_path: str = DEFAULT_HTML_OUT) -> dict:
         <div id="fcLegendNote" class="txt-muted num" style="font-size:11.5px; margin-top:8px;"></div>
       </div>
 
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="card">
+          <div class="card-head">
+            <h2>지금 사면 안 되는 이유 (Bear Case · 확증편향 방지)</h2>
+            <span class="pill pill-neg">반대 논거</span>
+          </div>
+          <div id="fcBearCaseList" class="stage-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>논리 훼손 매도/재검증 조건 (Thesis Break)</h2>
+            <span class="pill pill-accent">PROPOSAL_ONLY</span>
+          </div>
+          <div id="fcThesisBreakList" class="stage-list"></div>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <div class="card-head">
@@ -1132,6 +1152,33 @@ def build_preview_html(output_path: str = DEFAULT_HTML_OUT) -> dict:
         if (noteEl) {{
           noteEl.textContent = '범례: 흰선=실측 주봉 종가 · 파랑선=앙상블 중립 예측 · 음영=±1σ 실측 변동성 밴드 · 주황점선=손절선'
             + (st.consensus_target_price !== null ? ' · 보라점선=컨센서스 목표가 참고선' : ' · 컨센서스 목표가 미제공(억지 추정 없음)');
+        }}
+
+        var bearEl = document.getElementById('fcBearCaseList');
+        if (bearEl) {{
+          var bears = Array.isArray(st.bear_case_reasons) && st.bear_case_reasons.length
+            ? st.bear_case_reasons
+            : ['근거 데이터 축적 중'];
+          bearEl.innerHTML = bears.map(function (msg, idx) {{
+            return '<div class="mini-card">'
+              + '<div class="mini-line"><span class="pill pill-neg num" style="margin-right:6px;">#' + (idx + 1) + '</span>' + esc(msg) + '</div>'
+              + '</div>';
+          }}).join('');
+        }}
+
+        var tbEl = document.getElementById('fcThesisBreakList');
+        if (tbEl) {{
+          var rules = Array.isArray(st.thesis_break_exit_rules) ? st.thesis_break_exit_rules : [];
+          tbEl.innerHTML = rules.length ? rules.map(function (r) {{
+            var stCode = String(r.current_status || 'DATA_NEEDED').toUpperCase();
+            var stCls = stCode === 'TRIGGERED' ? 'pill-neg' : (stCode === 'WARN' ? 'pill-warn' : (stCode === 'OK' ? 'pill-pos' : 'pill-neutral'));
+            return '<div class="mini-card">'
+              + '<div class="mini-head"><strong>' + esc(r.metric_name || r.condition_type || '-') + '</strong>'
+              + '<span class="pill ' + stCls + '">' + esc(stCode) + '</span></div>'
+              + '<div class="mini-line">' + esc(r.trigger_rule || '-') + '</div>'
+              + (r.current_evidence ? '<div class="mini-line txt-muted num" style="margin-top:2px;">현재: ' + esc(r.current_evidence) + '</div>' : '')
+              + '</div>';
+          }}).join('') : '<div class="mini-card txt-muted">근거 데이터 축적 중</div>';
         }}
 
         var bBadge = document.getElementById('fcBucketBadge');

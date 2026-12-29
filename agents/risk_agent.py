@@ -30,6 +30,8 @@ DATA_DIR = os.path.join(ROOT_DIR, "data")
 VALUATION_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 FLOW_REPORT_PATH = os.path.join(REPORTS_DIR, "flow_agent_latest.json")
 DART_EVENTS_SNAPSHOT_PATH = os.path.join(DATA_DIR, "dart_events_snapshots.json")
+NEWS_EVENTS_SNAPSHOT_PATH = os.path.join(DATA_DIR, "news_events_snapshots.json")
+LEARNED_WEIGHTS_SNAPSHOT_PATH = os.path.join(DATA_DIR, "learned_weights.json")
 DEFAULT_OUTPUT_PATH = os.path.join(REPORTS_DIR, "risk_agent_latest.json")
 
 OVEREXTENDED_DISP20_PCT = 12.0
@@ -38,6 +40,9 @@ LOW_CONFIDENCE_WEIGHT_CAP_PCT = 10.0
 MIN_RISK_REWARD_RATIO = 1.5
 DEFAULT_STOP_LOSS_PCT = 0.07
 DILUTION_RISK_THRESHOLD_PCT = 10.0
+BEAR_DILUTION_WARN_PCT = 5.0
+HIGH_VOL_DAILY_SIGMA_PCT = 3.2
+NEWS_NEG_RATIO_WARN = 0.35
 MATERIAL_SHARE_CANCEL_THRESHOLD_PCT = 0.5
 EARNINGS_SOON_MAX_DDAY = 7
 
@@ -346,12 +351,322 @@ def _analyze_concentration(portfolio_rows: list[dict], macro_signal: str = "REDU
     }
 
 
+def _build_bear_case_reasons(
+    *,
+    is_etf: bool,
+    price: int,
+    t1_fair: int,
+    t1_upside: float | None,
+    has_hf_warn: bool,
+    has_ext_gap: bool,
+    has_turnaround: bool,
+    action_code: str,
+    risk_tags: list[str],
+    sector_label: str,
+    sector_share_pct: float,
+    max_sec_cap: float,
+    macro_signal: str,
+    flow_source: str,
+    stock_foreign_5d_net: float | None,
+    stock_inst_5d_net: float | None,
+    stock_dual_sell: bool,
+    slope_warning: bool,
+    overextended_flag: bool,
+    disp20_val: float | None,
+    trend_state: str,
+    cb_bw_dilution_pct: float | None,
+    earnings_soon: bool,
+    next_earnings_dday: int | None,
+    sigma_daily_pct: float | None,
+    news_row: dict | None,
+) -> list[str]:
+    """
+    확증편향 방지용 '지금 이 종목을 사면 안 되는 이유' (최대 3가지, 실제 수치 기반).
+    일반론 상투구 금지 — 근거 수치 미감지 시 '근거 데이터 축적 중' 반환.
+    """
+    candidates: list[tuple[int, str]] = []
+
+    if has_hf_warn:
+        candidates.append((100, "하드필터 경고(HARD_FILTER_WARN) 감지 — 재무·감사 안전판 정상화 전 매수 금지"))
+
+    if cb_bw_dilution_pct is not None and cb_bw_dilution_pct >= BEAR_DILUTION_WARN_PCT:
+        tag_lbl = "DILUTION_RISK" if cb_bw_dilution_pct >= DILUTION_RISK_THRESHOLD_PCT else "희석 주의"
+        candidates.append((95, f"{tag_lbl}: CB/BW·유상증자 희석률 {cb_bw_dilution_pct:.1f}% (경고 기준 ≥ {BEAR_DILUTION_WARN_PCT:.0f}%)"))
+
+    if not is_etf and t1_upside is not None and t1_upside <= 0.0:
+        if t1_fair > 0 and price > 0:
+            candidates.append((90, f"1층 선행 적정가 대비 고평가 구간 ({t1_upside:+.1f}%, 적정 {t1_fair:,}원 vs 현재 {price:,}원)"))
+        else:
+            candidates.append((90, f"1층 선행 적정가 대비 고평가 구간 ({t1_upside:+.1f}%)"))
+
+    if not is_etf and (action_code == "REVERIFY" or has_ext_gap or has_turnaround):
+        flag_str = ", ".join(risk_tags) if risk_tags else action_code
+        candidates.append((84, f"밸류에이션 이상치 재검증 구간({flag_str}) — 실적·컨센서스 전제 확정 전 진입 경계"))
+
+    if not is_etf and sector_share_pct > max_sec_cap:
+        candidates.append((80, f"동일 섹터 편중 초과: {sector_label} {sector_share_pct:.1f}% > {macro_signal} 상한 {max_sec_cap:.0f}%"))
+
+    if stock_dual_sell and stock_foreign_5d_net is not None and stock_inst_5d_net is not None:
+        candidates.append((78, f"실수급(STOCK_LEVEL) 외인({int(round(stock_foreign_5d_net)):+,}주)·기관({int(round(stock_inst_5d_net)):+,}주) 5일 동반 순매도"))
+    elif flow_source == "STOCK_LEVEL" and stock_inst_5d_net is not None and stock_inst_5d_net < 0 and (stock_foreign_5d_net is None or stock_foreign_5d_net <= 0):
+        candidates.append((66, f"실수급(STOCK_LEVEL) 기관 5일 순매도({int(round(stock_inst_5d_net)):+,}주) 지속"))
+
+    if overextended_flag:
+        if disp20_val is not None:
+            candidates.append((76, f"단기 이격 과열(20일선 이격 {disp20_val:+.1f}% > +{OVEREXTENDED_DISP20_PCT:.0f}%) — 추격매수 리스크"))
+        else:
+            candidates.append((76, "단기 이격 과열(overextended_flag) 감지 — 눌림목 확인 전 추격매수 리스크"))
+
+    if slope_warning:
+        candidates.append((74, "가짜 반등 주의(slope_warning) — 20일 이동평균선 하락 기울기·거래량 지지 미흡"))
+
+    if earnings_soon and next_earnings_dday is not None:
+        candidates.append((72, f"실적 발표 임박(EARNINGS_SOON, D-{next_earnings_dday}) — 발표 직후 변동성 리스크"))
+
+    if sigma_daily_pct is not None and sigma_daily_pct >= HIGH_VOL_DAILY_SIGMA_PCT:
+        candidates.append((68, f"초고변동성 구간: 실측 일 변동성 σ {sigma_daily_pct:.2f}% (≥ {HIGH_VOL_DAILY_SIGMA_PCT:.1f}%)"))
+
+    if isinstance(news_row, dict) and not news_row.get("stale", True):
+        n_cnt = int(news_row.get("news_count") or 0)
+        neg_cnt = int(news_row.get("neg_count") or 0)
+        neg_ratio = (neg_cnt / n_cnt) if n_cnt > 0 else 0.0
+        if (n_cnt >= 3 and neg_ratio >= NEWS_NEG_RATIO_WARN) or bool(news_row.get("news_overheat_flag")):
+            candidates.append((64, f"뉴스 부정 비중 경계: 최근 {n_cnt}건 중 부정 {neg_cnt}건 ({neg_ratio * 100.0:.0f}%)"))
+
+    if trend_state == "REVERSE_ALIGNED":
+        if disp20_val is not None:
+            candidates.append((60, f"이동평균 역배열 구간(20일선 이격 {disp20_val:+.1f}%) — 하락 추세 전환 미확인"))
+        else:
+            candidates.append((60, "20일·60일 이동평균 역배열 구간 — 추세 전환 미확인"))
+
+    if macro_signal == "BLOCK":
+        candidates.append((58, "매크로 브레이크 BLOCK 작동 — 시장 유동성 위축으로 신규 진입 보류"))
+
+    candidates.sort(key=lambda item: -item[0])
+    reasons: list[str] = []
+    for _, msg in candidates:
+        if msg not in reasons:
+            reasons.append(msg)
+        if len(reasons) >= 3:
+            break
+
+    if not reasons:
+        return ["근거 데이터 축적 중"]
+    return reasons
+
+
+def _build_thesis_break_exit_rules(
+    *,
+    is_etf: bool,
+    val_row: dict,
+    t1_upside: float | None,
+    has_hf_warn: bool,
+    has_ext_gap: bool,
+    has_turnaround: bool,
+    macro_signal: str,
+    flow_source: str,
+    stock_foreign_5d_net: float | None,
+    stock_inst_5d_net: float | None,
+    stock_dual_sell: bool,
+    slope_warning: bool,
+    trend_state: str,
+    cb_bw_dilution_pct: float | None,
+    dart_event_row: dict | None,
+    debt_ratio: float | None,
+    interest_coverage: float | None,
+    sigma_daily_pct: float | None,
+    news_row: dict | None,
+) -> list[dict]:
+    """
+    주가 단순 하락이 아닌 실적·재무·공시·수급 구조 기준 논리 훼손 매도/재검증 체크리스트 (최대 3개, PROPOSAL_ONLY).
+    결측 지표는 추측 금지 -> current_status="DATA_NEEDED" 명시.
+    """
+    rules: list[dict] = []
+
+    if is_etf:
+        # 1) 매크로·추세 레짐 이탈
+        if trend_state == "MA_DATA_UNAVAILABLE":
+            etf_st, etf_ev = "DATA_NEEDED", "이동평균 스냅샷 미확보"
+        elif macro_signal == "BLOCK" and trend_state == "REVERSE_ALIGNED":
+            etf_st, etf_ev = "TRIGGERED", f"매크로 {macro_signal} + 역배열 동시 발생"
+        elif macro_signal == "BLOCK" or trend_state == "REVERSE_ALIGNED":
+            etf_st, etf_ev = "WARN", f"매크로 {macro_signal} · 추세 {trend_state}"
+        else:
+            etf_st, etf_ev = "OK", f"매크로 {macro_signal} · 추세 {trend_state}"
+        rules.append(
+            {
+                "condition_type": "ETF_TREND_MACRO",
+                "metric_name": "매크로·추세 레짐",
+                "trigger_rule": "매크로 BLOCK 전환 + 이동평균 역배열(REVERSE_ALIGNED) 동시 발생 시 비중 축소·보류 검토",
+                "current_status": etf_st,
+                "current_evidence": etf_ev,
+                "mode": "PROPOSAL_ONLY",
+            }
+        )
+
+        # 2) 실수급·추세 붕괴
+        if flow_source == "UNAVAILABLE":
+            fl_st, fl_ev = "DATA_NEEDED", "ETF 실수급 데이터 미확보"
+        elif stock_dual_sell and trend_state == "REVERSE_ALIGNED":
+            fl_st, fl_ev = "TRIGGERED", "역배열 + 외인·기관 5일 동반 순매도"
+        elif stock_dual_sell or slope_warning:
+            fl_st, fl_ev = "WARN", "실수급 동반 매도 또는 가짜 반등(slope_warning) 감지"
+        else:
+            fl_st = "OK"
+            fl_ev = f"{flow_source} · 외인 {int(round(stock_foreign_5d_net)):+,}주 / 기관 {int(round(stock_inst_5d_net)):+,}주" if (stock_foreign_5d_net is not None and stock_inst_5d_net is not None) else f"{flow_source} 정상"
+        rules.append(
+            {
+                "condition_type": "FLOW_TREND_BREAK",
+                "metric_name": "실수급·기울기 구조",
+                "trigger_rule": "실수급(STOCK_LEVEL) 외인·기관 5일 동반 순매도 + 역배열/기울기 훼손 시 청산·축소 검토",
+                "current_status": fl_st,
+                "current_evidence": fl_ev,
+                "mode": "PROPOSAL_ONLY",
+            }
+        )
+
+        # 3) 변동성·뉴스 과열 방어
+        n_stale = not isinstance(news_row, dict) or bool(news_row.get("stale", True))
+        n_cnt = int((news_row or {}).get("news_count") or 0)
+        neg_cnt = int((news_row or {}).get("neg_count") or 0)
+        neg_ratio = (neg_cnt / n_cnt) if n_cnt > 0 else 0.0
+        if sigma_daily_pct is None and n_stale:
+            vn_st, vn_ev = "DATA_NEEDED", "실측 변동성·뉴스 스냅샷 미확보"
+        elif (sigma_daily_pct is not None and sigma_daily_pct >= HIGH_VOL_DAILY_SIGMA_PCT) and (not n_stale and n_cnt >= 3 and neg_ratio >= NEWS_NEG_RATIO_WARN):
+            vn_st, vn_ev = "TRIGGERED", f"일σ {sigma_daily_pct:.2f}% + 부정 뉴스 {neg_ratio * 100:.0f}%"
+        elif (sigma_daily_pct is not None and sigma_daily_pct >= HIGH_VOL_DAILY_SIGMA_PCT) or (not n_stale and n_cnt >= 3 and neg_ratio >= NEWS_NEG_RATIO_WARN):
+            vn_st = "WARN"
+            vn_ev = f"일σ {sigma_daily_pct:.2f}% · 부정 뉴스 {neg_cnt}/{n_cnt}건" if sigma_daily_pct is not None else f"부정 뉴스 {neg_cnt}/{n_cnt}건"
+        else:
+            vn_st = "OK"
+            vn_ev = f"일σ {sigma_daily_pct:.2f}% · 부정 뉴스 {neg_cnt}/{n_cnt}건" if sigma_daily_pct is not None else f"부정 뉴스 {neg_cnt}/{n_cnt}건"
+        rules.append(
+            {
+                "condition_type": "VOLATILITY_NEWS_GUARD",
+                "metric_name": "변동성·테마 뉴스 방어",
+                "trigger_rule": "실측 일 변동성 σ ≥ 3.2% + 부정 뉴스 비중 ≥ 35% 동시 발생 시 비중 축소 검토",
+                "current_status": vn_st,
+                "current_evidence": vn_ev,
+                "mode": "PROPOSAL_ONLY",
+            }
+        )
+        return rules[:3]
+
+    # --- 개별 주식 (EQUITY): 실적/적정가 · 희석 공시 · 수급붕괴/재무안전판 (최대 3개) ---
+    fundamentals = val_row.get("fundamentals") if isinstance(val_row.get("fundamentals"), dict) else {}
+    rev_trend = str(fundamentals.get("revision_trend") or "").strip().upper()
+
+    # 1) 1층 적정주가·실적 리비전 훼손
+    if has_hf_warn or has_ext_gap or rev_trend == "DOWN":
+        v_st = "TRIGGERED"
+        v_parts = []
+        if has_hf_warn:
+            v_parts.append("HARD_FILTER_WARN")
+        if has_ext_gap and t1_upside is not None:
+            v_parts.append(f"EXTREME_GAP({t1_upside:+.1f}%)")
+        if rev_trend == "DOWN":
+            v_parts.append("리비전 DOWN")
+        v_ev = " · ".join(v_parts) or "기준 훼손 감지"
+    elif t1_upside is None:
+        v_st, v_ev = "DATA_NEEDED", "1층 선행 적정가 결측"
+    elif t1_upside <= 0.0 or has_turnaround:
+        v_st = "WARN"
+        v_ev = f"1층 괴리 {t1_upside:+.1f}% · 리비전 {rev_trend or 'FLAT'}"
+    else:
+        v_st = "OK"
+        v_ev = f"1층 괴리 {t1_upside:+.1f}% · 리비전 {rev_trend or 'FLAT'}"
+
+    rules.append(
+        {
+            "condition_type": "VALUATION_THESIS",
+            "metric_name": "선행 1층 적정가 · 실적 리비전",
+            "trigger_rule": "실적 리비전 DOWN 전환 또는 1층 괴리율 ≤ -60%(EXTREME_GAP) · 하드필터 경고 시 재검증/매도 검토",
+            "current_status": v_st,
+            "current_evidence": v_ev,
+            "mode": "PROPOSAL_ONLY",
+        }
+    )
+
+    # 2) 희석 공시 누적 (CB/BW·유상증자 >= 10%)
+    dart_src = str((dart_event_row or {}).get("source") or "UNAVAILABLE").upper()
+    dart_stale = bool((dart_event_row or {}).get("stale_fallback", True))
+    if cb_bw_dilution_pct is not None and cb_bw_dilution_pct >= DILUTION_RISK_THRESHOLD_PCT:
+        d_st, d_ev = "TRIGGERED", f"누적 희석률 {cb_bw_dilution_pct:.1f}% ≥ {DILUTION_RISK_THRESHOLD_PCT:.0f}%"
+    elif cb_bw_dilution_pct is not None and cb_bw_dilution_pct >= BEAR_DILUTION_WARN_PCT:
+        d_st, d_ev = "WARN", f"누적 희석률 {cb_bw_dilution_pct:.1f}% (경계 ≥ 5%)"
+    elif dart_src != "OPENDART_LIVE" and dart_stale and cb_bw_dilution_pct is None:
+        d_st, d_ev = "DATA_NEEDED", f"DART 공시 미조회({dart_src})"
+    else:
+        d_st, d_ev = "OK", f"최근 90일 유의미 희석 공시 없음 ({dart_src})"
+
+    rules.append(
+        {
+            "condition_type": "DILUTION_DISCLOSURE",
+            "metric_name": "DART 희석 공시 누적 (CB/BW·유증)",
+            "trigger_rule": "최근 90일 CB/BW·유상증자 합산 희석률 ≥ 10.0% 공시 시 투자 논리 훼손 재검증",
+            "current_status": d_st,
+            "current_evidence": d_ev,
+            "mode": "PROPOSAL_ONLY",
+        }
+    )
+
+    # 3) 재무 안전판 vs 수급·추세 붕괴 (재무 결측/이상 시 또는 수급 붕괴 시 우선 노출)
+    if debt_ratio is not None or interest_coverage is not None:
+        fin_trig = (debt_ratio is not None and debt_ratio >= 200.0) or (interest_coverage is not None and interest_coverage < 1.5)
+        fin_warn = (debt_ratio is not None and debt_ratio >= 150.0) or (interest_coverage is not None and interest_coverage < 3.0)
+        f_st = "TRIGGERED" if fin_trig else ("WARN" if fin_warn else "OK")
+        f_ev = f"부채비율 {debt_ratio:.1f}%" if debt_ratio is not None else ""
+        if interest_coverage is not None:
+            f_ev = (f"{f_ev} · " if f_ev else "") + f"이자보상배율 {interest_coverage:.2f}x"
+        rules.append(
+            {
+                "condition_type": "FINANCIAL_SAFETY",
+                "metric_name": "재무 안전판 (부채비율·이자보상배율)",
+                "trigger_rule": "부채비율 ≥ 200% 또는 이자보상배율 < 1.5x 하락 시 펀더멘털 훼손 매도 검토",
+                "current_status": f_st,
+                "current_evidence": f_ev,
+                "mode": "PROPOSAL_ONLY",
+            }
+        )
+    elif trend_state == "REVERSE_ALIGNED" or stock_dual_sell or slope_warning:
+        if trend_state == "REVERSE_ALIGNED" and stock_dual_sell:
+            ft_st, ft_ev = "TRIGGERED", "역배열 + 외인·기관 5일 동반 순매도"
+        else:
+            ft_st = "WARN"
+            ft_ev = f"추세 {trend_state}" + (" · 동반 순매도" if stock_dual_sell else (" · 기울기 경고" if slope_warning else ""))
+        rules.append(
+            {
+                "condition_type": "FLOW_TREND_BREAK",
+                "metric_name": "수급·추세 구조 붕괴",
+                "trigger_rule": "이동평균 역배열(REVERSE_ALIGNED) + 실수급 외인·기관 5일 동반 순매도 시 축소·청산 검토",
+                "current_status": ft_st,
+                "current_evidence": ft_ev,
+                "mode": "PROPOSAL_ONLY",
+            }
+        )
+    else:
+        rules.append(
+            {
+                "condition_type": "FINANCIAL_SAFETY",
+                "metric_name": "재무 안전판 (부채비율·이자보상배율)",
+                "trigger_rule": "부채비율 ≥ 200% 또는 이자보상배율 < 1.5x 하락 시 펀더멘털 훼손 매도 검토",
+                "current_status": "DATA_NEEDED",
+                "current_evidence": "부채비율·이자보상배율 원천 스냅샷 결측",
+                "mode": "PROPOSAL_ONLY",
+            }
+        )
+
+    return rules[:3]
+
+
 def _evaluate_single_risk(
     val_row: dict,
     flow_row: dict | None,
     macro_signal: str,
     sector_share_pct: float,
     dart_event_row: dict | None = None,
+    news_row: dict | None = None,
+    learned_weight_row: dict | None = None,
 ) -> dict:
     macro_cfg = MACRO_RULES[macro_signal]
     policy = CONCENTRATION_POLICY_DRAFT["by_macro"].get(macro_signal, CONCENTRATION_POLICY_DRAFT["by_macro"]["REDUCE"])
@@ -727,6 +1042,63 @@ def _evaluate_single_risk(
         new_entry_cap_pct = weight_cap
         existing_hold_max_pct = round(max(weight_cap, defensive_hold_cap), 1)
 
+    slope_warning = bool((flow_row or {}).get("slope_warning") or flow_tech.get("slope_warning"))
+    sigma_daily_pct = _to_float_or_none((learned_weight_row or {}).get("sigma_daily_pct"))
+    resolved_sector_label = (
+        SECTOR_LABELS["etf"]
+        if is_etf
+        else SECTOR_LABELS.get(val_row.get("screener_sector") or "other", "기타")
+    )
+    bear_case_reasons = _build_bear_case_reasons(
+        is_etf=is_etf,
+        price=price,
+        t1_fair=t1_fair,
+        t1_upside=t1_upside,
+        has_hf_warn=has_hf_warn,
+        has_ext_gap=has_ext_gap,
+        has_turnaround=has_turnaround,
+        action_code=action_code,
+        risk_tags=risk_tags,
+        sector_label=resolved_sector_label,
+        sector_share_pct=sector_share_pct,
+        max_sec_cap=max_sec_cap,
+        macro_signal=macro_signal,
+        flow_source=flow_source,
+        stock_foreign_5d_net=stock_foreign_5d_net,
+        stock_inst_5d_net=stock_inst_5d_net,
+        stock_dual_sell=stock_dual_sell,
+        slope_warning=slope_warning,
+        overextended_flag=overextended_flag,
+        disp20_val=disp20_val,
+        trend_state=trend_state,
+        cb_bw_dilution_pct=cb_bw_dilution_pct,
+        earnings_soon=earnings_soon,
+        next_earnings_dday=next_earnings_dday,
+        sigma_daily_pct=sigma_daily_pct,
+        news_row=news_row,
+    )
+    thesis_break_exit_rules = _build_thesis_break_exit_rules(
+        is_etf=is_etf,
+        val_row=val_row,
+        t1_upside=t1_upside,
+        has_hf_warn=has_hf_warn,
+        has_ext_gap=has_ext_gap,
+        has_turnaround=has_turnaround,
+        macro_signal=macro_signal,
+        flow_source=flow_source,
+        stock_foreign_5d_net=stock_foreign_5d_net,
+        stock_inst_5d_net=stock_inst_5d_net,
+        stock_dual_sell=stock_dual_sell,
+        slope_warning=slope_warning,
+        trend_state=trend_state,
+        cb_bw_dilution_pct=cb_bw_dilution_pct,
+        dart_event_row=dart_ev,
+        debt_ratio=debt_ratio,
+        interest_coverage=interest_coverage,
+        sigma_daily_pct=sigma_daily_pct,
+        news_row=news_row,
+    )
+
     return {
         "ticker": val_row["ticker"],
         "name": val_row["name"],
@@ -734,7 +1106,7 @@ def _evaluate_single_risk(
         "asset_type": "ETF" if is_etf else "EQUITY",
         "is_etf": is_etf,
         "screener_sector": "etf" if is_etf else (val_row.get("screener_sector") or "other"),
-        "sector_label": SECTOR_LABELS["etf"] if is_etf else SECTOR_LABELS.get(val_row.get("screener_sector") or "other", "기타"),
+        "sector_label": resolved_sector_label,
         "current_price": price,
         "tier1_fair_value": t1_fair,
         "tier1_upside_pct": t1_upside,
@@ -771,6 +1143,8 @@ def _evaluate_single_risk(
         "existing_hold_max_pct": existing_hold_max_pct,
         "single_stock_limit_pct": max_stk_cap,
         "reasons": reasons,
+        "bear_case_reasons": bear_case_reasons,
+        "thesis_break_exit_rules": thesis_break_exit_rules,
     }
 
 
@@ -900,13 +1274,27 @@ def assess_portfolio_risk(
     valuation_report_path: str = VALUATION_REPORT_PATH,
     flow_report_path: str = FLOW_REPORT_PATH,
     dart_events_path: str = DART_EVENTS_SNAPSHOT_PATH,
+    news_events_path: str = NEWS_EVENTS_SNAPSHOT_PATH,
+    learned_weights_path: str = LEARNED_WEIGHTS_SNAPSHOT_PATH,
 ) -> dict:
     val_rep = _load_json(valuation_report_path, {})
     flow_rep = _load_json(flow_report_path, {})
     dart_rep = _load_json(dart_events_path, {})
+    news_rep = _load_json(news_events_path, {})
+    lw_rep = _load_json(learned_weights_path, {})
     dart_by_ticker = {
         _pad_ticker(tk): ev
         for tk, ev in (dart_rep.get("tickers") or {}).items()
+        if isinstance(ev, dict) and _pad_ticker(tk)
+    }
+    news_by_ticker = {
+        _pad_ticker(tk): ev
+        for tk, ev in (news_rep.get("tickers") or {}).items()
+        if isinstance(ev, dict) and _pad_ticker(tk)
+    }
+    lw_by_ticker = {
+        _pad_ticker(tk): ev
+        for tk, ev in (lw_rep.get("tickers") or {}).items()
         if isinstance(ev, dict) and _pad_ticker(tk)
     }
 
@@ -939,6 +1327,8 @@ def assess_portfolio_risk(
             macro_signal=resolved_macro,
             sector_share_pct=sector_share_map.get(sec_k, 0.0),
             dart_event_row=dart_by_ticker.get(tk),
+            news_row=news_by_ticker.get(tk),
+            learned_weight_row=lw_by_ticker.get(tk),
         )
         recommendations.append(rec)
 
