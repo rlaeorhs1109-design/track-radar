@@ -325,6 +325,7 @@
       marketSource: 'loading', // 'local' | 'remote' | 'fallback' | 'loading'
       marketFallbackReason: '',
       marketSubTab: 'briefing', // 'briefing' | 'chart' | 'history_ai'
+      detailSubTab: 'summary', // 'summary' | 'forecast'
       overnight: null,
       feedback: null,
       flowByTicker: new Map(),
@@ -2998,6 +2999,7 @@
     const t2y1 = safeFinite(d.tier2?.['1Y']?.explosive ?? d.tier2?.horizons?.['1Y']?.explosive);
     const t2y2 = safeFinite(d.tier2?.['2Y']?.explosive ?? d.tier2?.horizons?.['2Y']?.explosive);
     const t2y3 = safeFinite(d.tier2?.['3Y']?.explosive ?? d.tier2?.horizons?.['3Y']?.explosive ?? d.risk?.tier2_3y_explosive);
+    const activeDetailTab = state.hub.detailSubTab === 'forecast' ? 'forecast' : 'summary';
 
     return `
       <div class="mts-detail-head">
@@ -3019,61 +3021,85 @@
         </div>
       </div>
 
-      <div class="mts-detail-grid">
-        <div class="mts-det-tile">
-          <div class="mts-det-lbl">1층 선행 적정주가</div>
-          <div class="mts-det-val ${upCls}">${d.is_etf ? 'ETF 별도 기준' : fmtKRWOpt(d.fair, '산출 불가')}</div>
-          <div class="mts-det-sub mts-num">S-RIM ${fmtKRWOpt(d.srim)} · PER ${fmtKRWOpt(d.perModel)}</div>
-        </div>
-        <div class="mts-det-tile">
-          <div class="mts-det-lbl">PBR-ROE · 추세상태</div>
-          <div class="mts-det-val">${fmtKRWOpt(d.pbrModel)}</div>
-          <div class="mts-det-sub">${escapeHtml(formatTrendStateKo(d.tech.trend_alignment_state || d.flow?.trend_alignment_state))}</div>
-        </div>
-        <div class="mts-det-tile">
-          <div class="mts-det-lbl">20일 / 60일 이격률</div>
-          <div class="mts-det-val mts-num">${d20} / ${d60}</div>
-          <div class="mts-det-sub">20일선 기울기 <strong class="${slopeCls}">${slope !== null ? `${slope > 0 ? '+' : ''}${slope.toFixed(2)}%` : '-'}</strong></div>
-        </div>
-        <div class="mts-det-tile">
-          <div class="mts-det-lbl">OBV · VCP · 거래량비</div>
-          <div class="mts-det-val mts-num"><span class="${obvCls}">${escapeHtml(obv)}</span> · ${vcp !== null ? vcp.toFixed(2) : '-'}</div>
-          <div class="mts-det-sub">상승/하락 거래량비 ${udVol !== null ? `${udVol.toFixed(2)}x` : '-'}</div>
-        </div>
-        <div class="mts-det-tile">
-          <div class="mts-det-lbl">외국인 5일 순매수</div>
-          <div class="mts-det-val ${fCls}">${formatSharesSigned(fNet)}</div>
-          <div class="mts-det-sub">${fConsec !== null && fConsec > 0 ? `연속 순매수 ${Math.round(fConsec)}일` : '실수급 집계 기준'}</div>
-        </div>
-        <div class="mts-det-tile">
-          <div class="mts-det-lbl">기관 5일 순매수</div>
-          <div class="mts-det-val ${iCls}">${formatSharesSigned(iNet)}</div>
-          <div class="mts-det-sub">${iConsec !== null && iConsec > 0 ? `연속 순매수 ${Math.round(iConsec)}일` : '실수급 집계 기준'}</div>
-        </div>
+      <div class="mts-detail-subtabs" role="tablist" aria-label="종목 상세 서브탭">
+        <button type="button" class="mts-detail-subtab-btn ${activeDetailTab === 'summary' ? 'active' : ''}" role="tab" aria-selected="${activeDetailTab === 'summary' ? 'true' : 'false'}" data-detail-subtab="summary" data-detail-ticker="${escapeHtml(d.ticker)}" data-detail-name="${escapeHtml(d.name)}">종목 요약</button>
+        <button type="button" class="mts-detail-subtab-btn ${activeDetailTab === 'forecast' ? 'active' : ''}" role="tab" aria-selected="${activeDetailTab === 'forecast' ? 'true' : 'false'}" data-detail-subtab="forecast" data-detail-ticker="${escapeHtml(d.ticker)}" data-detail-name="${escapeHtml(d.name)}">예측 차트</button>
       </div>
 
-      ${(t2y1 || t2y2 || t2y3) ? `
-        <div class="mts-tier2-mini">
+      <div class="mts-detail-summary-pane" data-detail-pane="summary" ${activeDetailTab !== 'summary' ? 'hidden' : ''}>
+        <div class="mts-detail-grid">
           <div class="mts-det-tile">
-            <div class="mts-det-lbl">1Y 폭발 전망</div>
-            <div class="mts-det-val kr-up">${fmtKRWOpt(t2y1)}</div>
+            <div class="mts-det-lbl">1층 선행 적정주가</div>
+            <div class="mts-det-val ${upCls}">${d.is_etf ? 'ETF 별도 기준' : fmtKRWOpt(d.fair, '산출 불가')}</div>
+            <div class="mts-det-sub mts-num">S-RIM ${fmtKRWOpt(d.srim)} · PER ${fmtKRWOpt(d.perModel)}</div>
           </div>
           <div class="mts-det-tile">
-            <div class="mts-det-lbl">2Y 폭발 전망</div>
-            <div class="mts-det-val kr-up">${fmtKRWOpt(t2y2)}</div>
+            <div class="mts-det-lbl">PBR-ROE · 추세상태</div>
+            <div class="mts-det-val">${fmtKRWOpt(d.pbrModel)}</div>
+            <div class="mts-det-sub">${escapeHtml(formatTrendStateKo(d.tech.trend_alignment_state || d.flow?.trend_alignment_state))}</div>
           </div>
           <div class="mts-det-tile">
-            <div class="mts-det-lbl">3Y 폭발 전망</div>
-            <div class="mts-det-val kr-up">${fmtKRWOpt(t2y3)}</div>
+            <div class="mts-det-lbl">20일 / 60일 이격률</div>
+            <div class="mts-det-val mts-num">${d20} / ${d60}</div>
+            <div class="mts-det-sub">20일선 기울기 <strong class="${slopeCls}">${slope !== null ? `${slope > 0 ? '+' : ''}${slope.toFixed(2)}%` : '-'}</strong></div>
+          </div>
+          <div class="mts-det-tile">
+            <div class="mts-det-lbl">OBV · VCP · 거래량비</div>
+            <div class="mts-det-val mts-num"><span class="${obvCls}">${escapeHtml(obv)}</span> · ${vcp !== null ? vcp.toFixed(2) : '-'}</div>
+            <div class="mts-det-sub">상승/하락 거래량비 ${udVol !== null ? `${udVol.toFixed(2)}x` : '-'}</div>
+          </div>
+          <div class="mts-det-tile">
+            <div class="mts-det-lbl">외국인 5일 순매수</div>
+            <div class="mts-det-val ${fCls}">${formatSharesSigned(fNet)}</div>
+            <div class="mts-det-sub">${fConsec !== null && fConsec > 0 ? `연속 순매수 ${Math.round(fConsec)}일` : '실수급 집계 기준'}</div>
+          </div>
+          <div class="mts-det-tile">
+            <div class="mts-det-lbl">기관 5일 순매수</div>
+            <div class="mts-det-val ${iCls}">${formatSharesSigned(iNet)}</div>
+            <div class="mts-det-sub">${iConsec !== null && iConsec > 0 ? `연속 순매수 ${Math.round(iConsec)}일` : '실수급 집계 기준'}</div>
           </div>
         </div>
-      ` : ''}
+
+        ${(t2y1 || t2y2 || t2y3) ? `
+          <div class="mts-tier2-mini">
+            <div class="mts-det-tile">
+              <div class="mts-det-lbl">1Y 폭발 전망</div>
+              <div class="mts-det-val kr-up">${fmtKRWOpt(t2y1)}</div>
+            </div>
+            <div class="mts-det-tile">
+              <div class="mts-det-lbl">2Y 폭발 전망</div>
+              <div class="mts-det-val kr-up">${fmtKRWOpt(t2y2)}</div>
+            </div>
+            <div class="mts-det-tile">
+              <div class="mts-det-lbl">3Y 폭발 전망</div>
+              <div class="mts-det-val kr-up">${fmtKRWOpt(t2y3)}</div>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="mts-detail-forecast-pane" data-detail-pane="forecast" data-fc-mount-ticker="${escapeHtml(d.ticker)}" data-fc-mount-name="${escapeHtml(d.name)}" ${activeDetailTab !== 'forecast' ? 'hidden' : ''}></div>
 
       <div class="mts-detail-actions">
         <button type="button" class="btn-sm primary" data-detail-calc-ticker="${escapeHtml(d.ticker)}" data-detail-calc-name="${escapeHtml(d.name)}">🧮 계산기 정밀편집</button>
         <button type="button" class="btn-sm" data-detail-enroll-ticker="${escapeHtml(d.ticker)}" data-detail-enroll-name="${escapeHtml(d.name)}">+ 추적보드 편입</button>
       </div>
     `;
+  }
+
+  function mountDetailForecastIfActive(containerEl) {
+    if (!containerEl || state.hub.detailSubTab !== 'forecast') return;
+    const mountEl = containerEl.querySelector('[data-fc-mount-ticker]');
+    if (!mountEl || !window.TrackRadarForecastView) return;
+    const tk = mountEl.getAttribute('data-fc-mount-ticker');
+    const nm = mountEl.getAttribute('data-fc-mount-name') || '';
+    if (!tk) return;
+    const detailData = resolveStockDetailData(tk, nm);
+    window.TrackRadarForecastView.mount(mountEl, detailData, {
+      risk: state.agent.risk,
+      flow: state.agent.flow,
+      feedback: state.hub.feedback
+    });
   }
 
   function openStockDetail(ticker, name, preferInlineTarget = null) {
@@ -3085,11 +3111,13 @@
     // PC 분할 패널 또는 검색 상세 패널 갱신
     if (preferInlineTarget && $(preferInlineTarget)) {
       $(preferInlineTarget).innerHTML = buildStockDetailHtml(tk, name, false);
+      mountDetailForecastIfActive($(preferInlineTarget));
       if (window.innerWidth >= 1200) return;
     }
 
     if (window.innerWidth >= 1200 && state.activeTab === 'radar' && $('radarDetailPanel')) {
       $('radarDetailPanel').innerHTML = buildStockDetailHtml(tk, name, false);
+      mountDetailForecastIfActive($('radarDetailPanel'));
       $('radarStockList')?.querySelectorAll('.mts-stock-row').forEach((r) => {
         r.classList.toggle('selected', r.dataset.radarTicker === tk);
       });
@@ -3101,6 +3129,7 @@
     const body = $('stockDetailSheetBody');
     if (sheet && body) {
       body.innerHTML = buildStockDetailHtml(tk, name, true);
+      mountDetailForecastIfActive(body);
       sheet.classList.add('open');
       sheet.setAttribute('aria-hidden', 'false');
     }
@@ -3305,6 +3334,7 @@
     if (detailPanel) {
       const sel = filtered.find((x) => x.ticker === activeTk) || filtered[0];
       detailPanel.innerHTML = buildStockDetailHtml(sel.ticker, sel.name, false);
+      mountDetailForecastIfActive(detailPanel);
     }
   }
 
@@ -4108,6 +4138,7 @@
       if (detailPane) {
         const chosen = rows.find((x) => x.ticker === selTk) || rows[0];
         detailPane.innerHTML = buildStockDetailHtml(chosen.ticker, chosen.name, false);
+        mountDetailForecastIfActive(detailPane);
       }
     }
   }
@@ -4131,6 +4162,9 @@
 
     if (overnight) {
       state.hub.overnight = overnight;
+    }
+    if (window.TrackRadarForecastView) {
+      window.TrackRadarForecastView.preload();
     }
 
     const loadedCount = [briefing, valuation, flow, risk, learning, pipeline, feedback].filter(Boolean).length;
@@ -5931,10 +5965,31 @@
       renderSearchTab();
     });
 
-    // 상세 패널 & 바텀 시트 내부 액션 (계산기 이동 / 추적보드 편입 / 닫기)
+    // 상세 패널 & 바텀 시트 내부 액션 (서브탭 전환 / 계산기 이동 / 추적보드 편입 / 닫기)
     const handleDetailAction = (e) => {
       if (e.target.closest('[data-close-detail-sheet]')) {
         closeStockDetailSheet();
+        return;
+      }
+      const subTabBtn = e.target.closest('[data-detail-subtab]');
+      if (subTabBtn) {
+        const targetSub = subTabBtn.dataset.detailSubtab === 'forecast' ? 'forecast' : 'summary';
+        state.hub.detailSubTab = targetSub;
+        const container = e.currentTarget;
+        if (container) {
+          container.querySelectorAll('[data-detail-subtab]').forEach((b) => {
+            const isAct = b.dataset.detailSubtab === targetSub;
+            b.classList.toggle('active', isAct);
+            b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+          });
+          const sumPane = container.querySelector('[data-detail-pane="summary"]');
+          const fcPane = container.querySelector('[data-detail-pane="forecast"]');
+          if (sumPane) sumPane.hidden = targetSub !== 'summary';
+          if (fcPane) fcPane.hidden = targetSub !== 'forecast';
+          if (targetSub === 'forecast') {
+            mountDetailForecastIfActive(container);
+          }
+        }
         return;
       }
       const calcBtn = e.target.closest('[data-detail-calc-ticker]');

@@ -1,10 +1,11 @@
-const CACHE_NAME = 'track-radar-v2.8.3';
+const CACHE_NAME = 'track-radar-v2.8.4';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2.8.3',
-  './valuation.js?v=2.8.3',
-  './app.js?v=2.8.3',
+  './styles.css?v=2.8.4',
+  './valuation.js?v=2.8.4',
+  './forecast_view.js?v=2.8.4',
+  './app.js?v=2.8.4',
   './manifest.json',
   './icon.svg'
 ];
@@ -15,7 +16,11 @@ const DATA_ASSETS = [
   './data/consensus_cache.json',
   './data/krx_universe_index.json',
   './data/driver_map.json',
-  './data/driver_signals.json'
+  './data/driver_signals.json',
+  './data/learned_weights.json',
+  './data/ma_snapshots.json',
+  './data/dart_events_snapshots.json',
+  './data/news_events_snapshots.json'
 ];
 
 const REPORT_ASSETS = [
