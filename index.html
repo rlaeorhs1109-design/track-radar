@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="./styles.css?v=2.8.2" />
+  <link rel="stylesheet" href="./styles.css?v=2.8.3" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -35,7 +35,7 @@
         <div class="sidebar-group-label">통합 허브</div>
         <button type="button" class="sidebar-nav-btn active" data-tab="market">
           <span class="nav-ico" aria-hidden="true">🌊</span>
-          <span class="nav-lbl">시장 수급</span>
+          <span class="nav-lbl">수급 레이더</span>
         </button>
         <button type="button" class="sidebar-nav-btn" data-tab="radar">
           <span class="nav-ico" aria-hidden="true">📡</span>
@@ -107,7 +107,7 @@
           </div>
 
           <nav class="mts-pc-nav" id="mtsPcNav" aria-label="데스크톱 상단 네비게이션">
-            <button type="button" class="mts-pc-tab active" data-tab="market" data-hub-group="market">시장수급</button>
+            <button type="button" class="mts-pc-tab active" data-tab="market" data-hub-group="market">수급 레이더</button>
             <button type="button" class="mts-pc-tab" data-tab="radar" data-hub-group="radar">종목레이더</button>
             <button type="button" class="mts-pc-tab" data-tab="portfolio" data-hub-group="portfolio">보유·리스크</button>
             <button type="button" class="mts-pc-tab" data-tab="search" data-hub-group="search">검색/상세</button>
@@ -131,7 +131,7 @@
       <nav class="mobile-drawer" id="mobileDrawer" aria-label="모바일 상단 드로어 메뉴" aria-hidden="true">
         <div class="drawer-section-title">MTS 핵심 4탭</div>
         <div class="drawer-grid">
-          <button type="button" class="drawer-nav-btn active" data-tab="market">🌊 시장수급</button>
+          <button type="button" class="drawer-nav-btn active" data-tab="market">🌊 수급 레이더</button>
           <button type="button" class="drawer-nav-btn" data-tab="radar">📡 종목레이더</button>
           <button type="button" class="drawer-nav-btn" data-tab="portfolio">🛡️ 보유·리스크</button>
           <button type="button" class="drawer-nav-btn" data-tab="search">🔎 검색/상세</button>
@@ -186,85 +186,155 @@
           </div>
         </section>
 
-        <!-- MTS TAB 1 (DEFAULT): 시장수급 (유동성 게이지 + 3단 브레이크 + 외인·기관 수급 막대) -->
+        <!-- MTS TAB 1 (DEFAULT): 수급 레이더 (3개 서브탭: 수급 브리핑 / 수급 차트 / 역사·AI 조회) -->
         <section class="tab-pane active" id="tab-market">
           <div class="agent-fallback-banner" id="marketFallbackBanner" style="display:none;"></div>
 
-          <div class="mts-market-grid">
-            <!-- Panel A: 대형 유동성 게이지 + 매크로 브레이크 3단 시그널 바 -->
-            <div class="mts-panel" id="marketGaugePanel">
-              <div class="mts-panel-head">
-                <span class="mts-panel-title">시장 유동성 · 매크로 브레이크</span>
-                <div class="meta-chip-row">
-                  <span class="pill pill-neutral num" id="mktTradeDateBadge">기준일 -</span>
-                  <button type="button" class="btn-sm" id="btnRefreshMarketHub" title="새로고침">↻</button>
+          <!-- 수급 레이더 내부 3개 서브탭 바 -->
+          <div class="mkt-subtab-bar" id="marketSubTabBar" role="tablist" aria-label="수급 레이더 서브탭">
+            <button type="button" class="mkt-subtab-btn active" role="tab" aria-selected="true" data-market-subtab="briefing">수급 브리핑</button>
+            <button type="button" class="mkt-subtab-btn" role="tab" aria-selected="false" data-market-subtab="chart">수급 차트</button>
+            <button type="button" class="mkt-subtab-btn" role="tab" aria-selected="false" data-market-subtab="history_ai">역사·AI 조회</button>
+          </div>
+
+          <!-- SUBTAB 1: 수급 브리핑 -->
+          <div class="mkt-subpane active" id="mktSub-briefing" role="tabpanel">
+            <div class="mts-market-grid">
+              <!-- Panel A: 대형 유동성 게이지 + 매크로 브레이크 3단 시그널 바 + 한줄 결론 -->
+              <div class="mts-panel" id="marketGaugePanel">
+                <div class="mts-panel-head">
+                  <span class="mts-panel-title">시장 유동성 · 매크로 브레이크</span>
+                  <div class="meta-chip-row">
+                    <span class="pill pill-neutral num" id="mktTradeDateBadge">기준일 -</span>
+                    <button type="button" class="btn-sm" id="btnRefreshMarketHub" title="새로고침">↻</button>
+                  </div>
                 </div>
+
+                <div class="mts-gauge-wrap">
+                  <svg class="mts-gauge-svg" viewBox="0 0 220 125" aria-label="유동성 점수 게이지">
+                    <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#232E40" stroke-width="14" stroke-linecap="round" />
+                    <path id="mktGaugeArc" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#F59E0B" stroke-width="14" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="141.37" />
+                  </svg>
+                  <div class="mts-gauge-score-row">
+                    <span class="mts-gauge-val" id="mktLiquidityScore">-</span>
+                    <span class="mts-gauge-max">/ 100</span>
+                  </div>
+                  <div class="mts-gauge-meta">
+                    <span class="pill pill-neutral" id="mktPhaseBadge">국면 확인 중</span>
+                    <span class="pill pill-neutral" id="mktBrakeBadge">대기</span>
+                  </div>
+                </div>
+
+                <div class="mts-brake-3seg" id="mktBrake3Seg" aria-label="매크로 브레이크 3단 시그널">
+                  <div class="mts-brake-seg seg-ALLOW" data-brake-seg="ALLOW">
+                    <strong>ALLOW</strong>
+                    <span>진입허용</span>
+                  </div>
+                  <div class="mts-brake-seg seg-REDUCE" data-brake-seg="REDUCE">
+                    <strong>REDUCE</strong>
+                    <span>비중축소</span>
+                  </div>
+                  <div class="mts-brake-seg seg-BLOCK" data-brake-seg="BLOCK">
+                    <strong>BLOCK</strong>
+                    <span>신규보류</span>
+                  </div>
+                </div>
+
+                <div class="mts-hyst-strip">
+                  <strong id="mktHystStatus">히스테리시스 확인 중</strong>
+                  <span class="num muted-txt" id="mktHystRules">진입 72/52 · 이탈 67/47</span>
+                </div>
+
+                <div class="mkt-verdict-box" id="mktBriefingVerdictBox"></div>
               </div>
 
-              <div class="mts-gauge-wrap">
-                <svg class="mts-gauge-svg" viewBox="0 0 220 125" aria-label="유동성 점수 게이지">
-                  <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#232E40" stroke-width="14" stroke-linecap="round" />
-                  <path id="mktGaugeArc" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#F59E0B" stroke-width="14" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="141.37" />
-                </svg>
-                <div class="mts-gauge-score-row">
-                  <span class="mts-gauge-val" id="mktLiquidityScore">-</span>
-                  <span class="mts-gauge-max">/ 100</span>
+              <!-- Panel B: 외인·기관 수급 막대(빨강/파랑) + 시장 핵심 KPI -->
+              <div class="mts-panel" id="marketFlowKpiPanel">
+                <div class="mts-panel-head">
+                  <span class="mts-panel-title">외인 · 기관 수급 현황 (억 원)</span>
+                  <span class="pill pill-neutral" id="mktAiSignalBadge">AI 20D</span>
                 </div>
-                <div class="mts-gauge-meta">
-                  <span class="pill pill-neutral" id="mktPhaseBadge">국면 확인 중</span>
-                  <span class="pill pill-neutral" id="mktBrakeBadge">대기</span>
+                <div class="mts-flow-bars" id="mktFlowBars"></div>
+
+                <div class="mts-panel-head" style="margin-top:12px;">
+                  <span class="mts-panel-title">시장 핵심 KPI</span>
+                  <span class="muted-txt num" id="mktVerdictTitle" style="font-size:11px;">-</span>
                 </div>
+                <div class="mts-kpi-strip" id="marketKpiGrid"></div>
+
+                <div class="mkt-guide-wrap" id="mktActionGuideBox"></div>
               </div>
 
-              <div class="mts-brake-3seg" id="mktBrake3Seg" aria-label="매크로 브레이크 3단 시그널">
-                <div class="mts-brake-seg seg-ALLOW" data-brake-seg="ALLOW">
-                  <strong>ALLOW</strong>
-                  <span>진입허용</span>
+              <!-- Panel C: 장전 오버나이트 결론 + 수급 체크리스트 + 드라이버 수급 -->
+              <div class="mts-panel" id="marketDriverPanel">
+                <div class="mts-panel-head">
+                  <span class="mts-panel-title">장전 오버나이트 결론</span>
+                  <span class="pill pill-neutral num" id="mktOvernightBadge">조회 중</span>
                 </div>
-                <div class="mts-brake-seg seg-REDUCE" data-brake-seg="REDUCE">
-                  <strong>REDUCE</strong>
-                  <span>비중축소</span>
+                <div id="mktOvernightCard"></div>
+
+                <div class="mts-panel-head" style="margin-top:12px;">
+                  <span class="mts-panel-title">유동성 체크리스트</span>
+                  <span class="pill pill-neutral" id="mktDriverCountBadge">드라이버</span>
                 </div>
-                <div class="mts-brake-seg seg-BLOCK" data-brake-seg="BLOCK">
-                  <strong>BLOCK</strong>
-                  <span>신규보류</span>
+                <div class="mts-compact-list" id="mktChecklist"></div>
+
+                <div class="mts-panel-head" style="margin-top:12px;">
+                  <span class="mts-panel-title">드라이버 수급 강도</span>
+                  <span class="muted-txt" style="font-size:10.5px;">외인·기관 방향</span>
                 </div>
+                <div class="mts-compact-list" id="mktDriverGrid"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUBTAB 2: 수급 차트 (경량 SVG 시계열) -->
+          <div class="mkt-subpane" id="mktSub-chart" role="tabpanel" hidden>
+            <div class="mkt-chart-grid">
+              <div class="mts-panel" id="mktFlowChartPanel">
+                <div class="mts-panel-head">
+                  <span class="mts-panel-title">외인 · 기관 · 선물 일별 순매수 막대 (억 원)</span>
+                  <span class="pill pill-neutral num" id="mktFlowChartRangeBadge">최근 20거래일</span>
+                </div>
+                <div id="mktFlowSvgContainer" class="mkt-svg-wrap"></div>
               </div>
 
-              <div class="mts-hyst-strip">
-                <strong id="mktHystStatus">히스테리시스 확인 중</strong>
-                <span class="num muted-txt" id="mktHystRules">진입 72/52 · 이탈 67/47</span>
+              <div class="mts-panel" id="mktLiqChartPanel">
+                <div class="mts-panel-head">
+                  <span class="mts-panel-title">고객예탁금 · 신용융자 · 거래대금 추이 (조 원)</span>
+                  <span class="pill pill-neutral num" id="mktLiqChartLatestBadge">-</span>
+                </div>
+                <div id="mktLiqSvgContainer" class="mkt-svg-wrap"></div>
               </div>
             </div>
 
-            <!-- Panel B: 외인·기관 수급 막대(빨강/파랑) + 시장 핵심 KPI -->
-            <div class="mts-panel" id="marketFlowKpiPanel">
+            <div class="mts-panel" style="margin-top:10px;" id="mktDailyTablePanel">
               <div class="mts-panel-head">
-                <span class="mts-panel-title">외인 · 기관 수급 현황 (억 원)</span>
-                <span class="pill pill-neutral" id="mktAiSignalBadge">AI 20D</span>
+                <span class="mts-panel-title">최근 일별 수급 스냅샷 (억 원 · 조 원)</span>
+                <span class="muted-txt num" id="mktDailyTableMeta" style="font-size:11px;">-</span>
               </div>
-              <div class="mts-flow-bars" id="mktFlowBars"></div>
-
-              <div class="mts-panel-head" style="margin-top:12px;">
-                <span class="mts-panel-title">시장 핵심 지표</span>
-                <span class="muted-txt num" id="mktVerdictTitle" style="font-size:11px;">-</span>
-              </div>
-              <div class="mts-kpi-strip" id="marketKpiGrid"></div>
+              <div class="mkt-table-scroll" id="mktDailyTableWrap"></div>
             </div>
+          </div>
 
-            <!-- Panel C: 수급 체크리스트 + 드라이버 수급 요약 -->
-            <div class="mts-panel" id="marketDriverPanel">
-              <div class="mts-panel-head">
-                <span class="mts-panel-title">유동성 체크리스트</span>
-                <span class="pill pill-neutral" id="mktDriverCountBadge">드라이버</span>
+          <!-- SUBTAB 3: 역사·AI 조회 -->
+          <div class="mkt-subpane" id="mktSub-history_ai" role="tabpanel" hidden>
+            <div class="mkt-history-ai-grid">
+              <div class="mts-panel" id="mktAiMlPanel">
+                <div class="mts-panel-head">
+                  <span class="mts-panel-title">AI · ML 20일 상승확률 &amp; 코멘트</span>
+                  <span class="pill pill-neutral num" id="mktAiModelBadge">로딩 중</span>
+                </div>
+                <div id="mktAiMlBody"></div>
               </div>
-              <div class="mts-compact-list" id="mktChecklist"></div>
 
-              <div class="mts-panel-head" style="margin-top:12px;">
-                <span class="mts-panel-title">드라이버 수급 강도</span>
-                <span class="muted-txt" style="font-size:10.5px;">외인·기관 방향</span>
+              <div class="mts-panel" id="mktHistoryPanel">
+                <div class="mts-panel-head">
+                  <span class="mts-panel-title">역사적 유사 국면 · 사이클 매칭</span>
+                  <span class="pill pill-neutral" id="mktHistoryCycleBadge">로딩 중</span>
+                </div>
+                <div id="mktHistoryBody"></div>
               </div>
-              <div class="mts-compact-list" id="mktDriverGrid"></div>
             </div>
           </div>
         </section>
@@ -761,7 +831,7 @@
   <nav class="bottom-nav" aria-label="모바일 하단 4탭 바">
     <button type="button" class="nav-btn active" data-tab="market" data-hub-group="market">
       <span class="ico">🌊</span>
-      <span>시장수급</span>
+      <span>수급 레이더</span>
     </button>
     <button type="button" class="nav-btn" data-tab="radar" data-hub-group="radar">
       <span class="ico">📡</span>
@@ -1121,7 +1191,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./valuation.js?v=2.8.2"></script>
-  <script src="./app.js?v=2.8.2"></script>
+  <script src="./valuation.js?v=2.8.3"></script>
+  <script src="./app.js?v=2.8.3"></script>
 </body>
 </html>

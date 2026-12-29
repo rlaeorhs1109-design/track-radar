@@ -324,6 +324,8 @@
       marketData: null,
       marketSource: 'loading', // 'local' | 'remote' | 'fallback' | 'loading'
       marketFallbackReason: '',
+      marketSubTab: 'briefing', // 'briefing' | 'chart' | 'history_ai'
+      overnight: null,
       feedback: null,
       flowByTicker: new Map(),
       radarFilter: 'stock_level', // 'stock_level' | 'all' | 'accumulation' | 'early_up' | 'no_over'
@@ -2039,6 +2041,548 @@
     return parts.join('');
   }
 
+  function renderMarketOvernightCard() {
+    const badgeEl = $('mktOvernightBadge');
+    const cardEl = $('mktOvernightCard');
+    if (!cardEl) return;
+
+    const ov = state.hub.overnight;
+    if (!ov || typeof ov !== 'object') {
+      if (badgeEl) {
+        badgeEl.textContent = '데이터 준비 중';
+        badgeEl.className = 'pill pill-neutral';
+      }
+      cardEl.innerHTML = '<div class="mkt-empty-fallback">장전 오버나이트 데이터 준비 중</div>';
+      return;
+    }
+
+    const gs = ov.global_sentiment || {};
+    const inputs = ov.overnight_inputs || {};
+    const overlay = ov.overlay_hint || {};
+    const sectors = ov.sector_hints || {};
+    const regime = String(gs.regime || 'NEUTRAL').toUpperCase();
+    const score = safeFinite(gs.sentiment_score);
+    const regimeCls = regime === 'RISK_ON' ? 'pill-kr-up' : regime === 'RISK_OFF' ? 'pill-kr-down' : 'pill-kr-warn';
+
+    if (badgeEl) {
+      badgeEl.textContent = `${regime}${score !== null ? ` · ${score.toFixed(1)}pt` : ''}`;
+      badgeEl.className = `pill ${regimeCls} num`;
+    }
+
+    const fmtOvPct = (v) => {
+      const n = safeFinite(v);
+      if (n === null) return { txt: '-', cls: 'muted-txt' };
+      return { txt: `${n > 0 ? '+' : ''}${n.toFixed(2)}%`, cls: n > 0 ? 'kr-up' : n < 0 ? 'kr-down' : 'muted-txt' };
+    };
+
+    const sox = fmtOvPct(inputs.SOX);
+    const ewy = fmtOvPct(inputs.EWY);
+    const sp500 = fmtOvPct(inputs.SP500);
+    const nasdaq = fmtOvPct(inputs.NASDAQ);
+    const fxClose = safeFinite(inputs.USDKRW_close);
+    const fxPct = safeFinite(inputs.USDKRW_pct);
+    const us10y = safeFinite(inputs.US10Y_close);
+    const us10yBp = safeFinite(inputs.US10Y_bp);
+
+    const sectorKeys = ['semiconductor', 'battery', 'bio_growth', 'fin_value'];
+    const sectorChips = sectorKeys.map((k) => {
+      const s = sectors[k];
+      if (!s || typeof s !== 'object') return '';
+      const dir = String(s.direction || '').toUpperCase();
+      const cls = dir === 'TAILWIND' ? 'pill-kr-up' : dir === 'HEADWIND' ? 'pill-kr-down' : 'pill-neutral';
+      const dirKo = dir === 'TAILWIND' ? '순풍' : dir === 'HEADWIND' ? '역풍' : '중립';
+      return `<span class="pill ${cls}">${escapeHtml(s.sector_label || k)} ${dirKo}</span>`;
+    }).filter(Boolean).join('');
+
+    const dtLabel = ov.target_kr_trade_date || ov.us_trade_date || '-';
+    const proxyTxt = gs.kr_proxy_used === 'EWY_PROXY' ? 'EWY 프록시' : (gs.kr_proxy_used || '-');
+
+    cardEl.innerHTML = `
+      <div class="mkt-overnight-box">
+        <div class="mkt-ov-top">
+          <span class="pill pill-neutral num">대상일 ${escapeHtml(dtLabel)} · ${escapeHtml(proxyTxt)}</span>
+          <span class="pill pill-kr-warn">PROPOSAL_ONLY</span>
+        </div>
+        <div class="mkt-ov-metrics">
+          <div class="mkt-ov-cell"><div class="mkt-ov-lbl">필라반도체</div><div class="mkt-ov-val ${sox.cls}">${escapeHtml(sox.txt)}</div></div>
+          <div class="mkt-ov-cell"><div class="mkt-ov-lbl">MSCI Korea</div><div class="mkt-ov-val ${ewy.cls}">${escapeHtml(ewy.txt)}</div></div>
+          <div class="mkt-ov-cell"><div class="mkt-ov-lbl">나스닥</div><div class="mkt-ov-val ${nasdaq.cls}">${escapeHtml(nasdaq.txt)}</div></div>
+          <div class="mkt-ov-cell"><div class="mkt-ov-lbl">S&amp;P 500</div><div class="mkt-ov-val ${sp500.cls}">${escapeHtml(sp500.txt)}</div></div>
+          <div class="mkt-ov-cell"><div class="mkt-ov-lbl">USD/KRW</div><div class="mkt-ov-val">${fxClose !== null ? `${Math.round(fxClose).toLocaleString('ko-KR')}` : '-'}${fxPct !== null ? ` (${fxPct > 0 ? '+' : ''}${fxPct.toFixed(2)}%)` : ''}</div></div>
+          <div class="mkt-ov-cell"><div class="mkt-ov-lbl">미10년물</div><div class="mkt-ov-val">${us10y !== null ? `${us10y.toFixed(2)}%` : '-'}${us10yBp !== null ? ` (${us10yBp > 0 ? '+' : ''}${us10yBp.toFixed(1)}bp)` : ''}</div></div>
+        </div>
+        ${sectorChips ? `<div class="mkt-ov-sectors">${sectorChips}</div>` : ''}
+        <div class="mkt-ov-note"><strong>${escapeHtml(overlay.overlay_label || '장전 참고')}</strong>${overlay.rationale ? ` — ${escapeHtml(overlay.rationale)}` : ''}</div>
+      </div>
+    `;
+  }
+
+  function renderMarketFlowSvg(dailyTable) {
+    const wrap = $('mktFlowSvgContainer');
+    const badge = $('mktFlowChartRangeBadge');
+    if (!wrap) return;
+
+    const rows = Array.isArray(dailyTable) ? dailyTable.slice().reverse() : [];
+    if (!rows.length) {
+      if (badge) badge.textContent = '데이터 준비 중';
+      wrap.innerHTML = '<div class="mkt-empty-fallback">외인·기관·선물 시계열 데이터 준비 중</div>';
+      return;
+    }
+
+    const firstDate = String(rows[0]?.date || '-');
+    const lastDate = String(rows[rows.length - 1]?.date || '-');
+    if (badge) badge.textContent = `${firstDate} ~ ${lastDate} (${rows.length}일)`;
+
+    const W = 680;
+    const padL = 56;
+    const padR = 14;
+    const plotW = W - padL - padR;
+    const trackH = 82;
+    const trackGap = 28;
+    const topPad = 24;
+    const totalH = topPad + (trackH + trackGap) * 3 + 12;
+    const n = rows.length;
+    const step = plotW / Math.max(1, n);
+    const barW = Math.max(6, Math.min(20, step * 0.64));
+
+    const tracks = [
+      { key: 'kp_f', label: '외인 코스피 현물', latest: safeFinite(rows[n - 1]?.kp_f) },
+      { key: 'kp_inst', label: '기관 코스피 현물', latest: safeFinite(rows[n - 1]?.kp_inst) },
+      { key: 'fut_f', label: '외인 코스피200 선물', latest: safeFinite(rows[n - 1]?.fut_f) }
+    ];
+
+    const svgTracks = tracks.map((tr, tIdx) => {
+      const yTop = topPad + tIdx * (trackH + trackGap);
+      const yZero = yTop + trackH / 2;
+      const vals = rows.map((r) => safeFinite(r?.[tr.key]));
+      const validAbs = vals.filter((v) => v !== null).map((v) => Math.abs(v));
+      const maxAbs = Math.max(1000, ...validAbs);
+      const sum5 = vals.slice(-5).reduce((acc, v) => acc + (v ?? 0), 0);
+      const latestTxt = formatEokSigned(tr.latest);
+      const sum5Txt = formatEokSigned(sum5);
+      const latestColor = tr.latest !== null ? (tr.latest > 0 ? '#FF4B5C' : tr.latest < 0 ? '#3B82F6' : '#94A3B8') : '#94A3B8';
+
+      const bars = vals.map((v, i) => {
+        if (v === null) return '';
+        const h = Math.max(1.5, (Math.abs(v) / maxAbs) * (trackH / 2 - 4));
+        const x = padL + i * step + (step - barW) / 2;
+        const y = v >= 0 ? yZero - h : yZero;
+        const fill = v >= 0 ? '#FF4B5C' : '#3B82F6';
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="${fill}" opacity="0.92"><title>${escapeHtml(String(rows[i]?.date || ''))} ${escapeHtml(tr.label)}: ${escapeHtml(formatEokSigned(v))}</title></rect>`;
+      }).join('');
+
+      const maxLabel = `+${Math.round(maxAbs / 1000)}천`;
+      const minLabel = `-${Math.round(maxAbs / 1000)}천`;
+
+      return `
+        <g>
+          <text x="${padL}" y="${(yTop - 6).toFixed(1)}" fill="#E2E8F0" font-size="11" font-weight="700">${escapeHtml(tr.label)}</text>
+          <text x="${W - padR}" y="${(yTop - 6).toFixed(1)}" text-anchor="end" fill="${latestColor}" font-size="10.5" font-weight="700" font-variant-numeric="tabular-nums">당일 ${escapeHtml(latestTxt)} · 5일 ${escapeHtml(sum5Txt)}</text>
+          <rect x="${padL}" y="${yTop}" width="${plotW}" height="${trackH}" fill="#0F1520" stroke="#1E293B" stroke-width="1" rx="4" />
+          <line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${W - padR}" y2="${yZero.toFixed(1)}" stroke="#334155" stroke-width="1" stroke-dasharray="3 3" />
+          <text x="${padL - 5}" y="${(yTop + 10).toFixed(1)}" text-anchor="end" fill="#64748B" font-size="9.5">${escapeHtml(maxLabel)}</text>
+          <text x="${padL - 5}" y="${(yZero + 3).toFixed(1)}" text-anchor="end" fill="#64748B" font-size="9.5">0</text>
+          <text x="${padL - 5}" y="${(yTop + trackH - 3).toFixed(1)}" text-anchor="end" fill="#64748B" font-size="9.5">${escapeHtml(minLabel)}</text>
+          ${bars}
+        </g>
+      `;
+    }).join('');
+
+    const tickIndices = Array.from(new Set([0, Math.floor((n - 1) / 3), Math.floor(((n - 1) * 2) / 3), n - 1]));
+    const xTicks = tickIndices.map((idx) => {
+      const cx = padL + idx * step + step / 2;
+      return `<text x="${cx.toFixed(1)}" y="${totalH - 3}" text-anchor="middle" fill="#94A3B8" font-size="10">${escapeHtml(String(rows[idx]?.date || ''))}</text>`;
+    }).join('');
+
+    wrap.innerHTML = `
+      <div class="mkt-chart-legend">
+        <span class="mkt-legend-item"><span class="mkt-legend-dot" style="background:#FF4B5C;"></span>순매수 (+)</span>
+        <span class="mkt-legend-item"><span class="mkt-legend-dot" style="background:#3B82F6;"></span>순매도 (-)</span>
+        <span class="muted-txt">단위: 억 원 (좌측 축: 천억)</span>
+      </div>
+      <svg class="mkt-chart-svg" viewBox="0 0 ${W} ${totalH}" role="img" aria-label="외인 기관 선물 일별 순매수 막대 차트">
+        ${svgTracks}
+        ${xTicks}
+      </svg>
+    `;
+  }
+
+  function renderMarketLiquiditySvg(chart) {
+    const wrap = $('mktLiqSvgContainer');
+    const badge = $('mktLiqChartLatestBadge');
+    if (!wrap) return;
+
+    const dates = Array.isArray(chart?.dates) ? chart.dates : [];
+    const deposits = Array.isArray(chart?.deposit_tril) ? chart.deposit_tril.map(safeFinite) : [];
+    const credits = Array.isArray(chart?.credit_tril) ? chart.credit_tril.map(safeFinite) : [];
+    const vals = Array.isArray(chart?.val_tril) ? chart.val_tril.map(safeFinite) : [];
+
+    if (!dates.length || (!deposits.some((v) => v !== null) && !credits.some((v) => v !== null))) {
+      if (badge) badge.textContent = '데이터 준비 중';
+      wrap.innerHTML = '<div class="mkt-empty-fallback">예탁금·신용융자 시계열 데이터 준비 중</div>';
+      return;
+    }
+
+    const n = dates.length;
+    const latestDep = deposits[n - 1] ?? null;
+    const latestCred = credits[n - 1] ?? null;
+    const latestVal = vals[n - 1] ?? null;
+    if (badge) {
+      badge.textContent = `예탁 ${latestDep !== null ? `${latestDep.toFixed(2)}조` : '-'} · 신용 ${latestCred !== null ? `${latestCred.toFixed(2)}조` : '-'}`;
+    }
+
+    const W = 680;
+    const padL = 54;
+    const padR = 14;
+    const plotW = W - padL - padR;
+    const trackH = 112;
+    const gap = 36;
+    const topY = 24;
+    const totalH = topY + trackH * 2 + gap + 22;
+
+    const xAt = (i) => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+
+    const buildLineTrack = (series, y0, title, stroke, fillArea, extraBars = null) => {
+      const valid = series.filter((v) => v !== null);
+      if (!valid.length) return '';
+      const rawMin = Math.min(...valid);
+      const rawMax = Math.max(...valid);
+      const pad = Math.max(0.4, (rawMax - rawMin) * 0.18);
+      const lo = rawMin - pad;
+      const hi = rawMax + pad;
+      const yAt = (v) => y0 + trackH - ((v - lo) / Math.max(0.0001, hi - lo)) * (trackH - 12) - 6;
+
+      const pts = [];
+      series.forEach((v, i) => {
+        if (v !== null) pts.push({ x: xAt(i), y: yAt(v), v, d: dates[i] });
+      });
+      const polyPts = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const areaD = pts.length >= 2
+        ? `M ${pts[0].x.toFixed(1)} ${(y0 + trackH).toFixed(1)} L ${pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L ')} L ${pts[pts.length - 1].x.toFixed(1)} ${(y0 + trackH).toFixed(1)} Z`
+        : '';
+
+      let barSvg = '';
+      if (Array.isArray(extraBars) && extraBars.some((v) => v !== null)) {
+        const bMax = Math.max(1, ...extraBars.filter((v) => v !== null));
+        const bw = Math.max(5, Math.min(16, (plotW / Math.max(1, n)) * 0.52));
+        barSvg = extraBars.map((bv, i) => {
+          if (bv === null) return '';
+          const bh = (bv / bMax) * (trackH * 0.42);
+          return `<rect x="${(xAt(i) - bw / 2).toFixed(1)}" y="${(y0 + trackH - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="1.5" fill="#3B82F6" opacity="0.22"><title>${escapeHtml(String(dates[i] || ''))} 거래대금: ${bv.toFixed(2)}조</title></rect>`;
+        }).join('');
+      }
+
+      const lastP = pts[pts.length - 1];
+      const dots = pts.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.2" fill="${stroke}"><title>${escapeHtml(String(p.d || ''))} ${escapeHtml(title)}: ${p.v.toFixed(2)}조</title></circle>`).join('');
+
+      return `
+        <g>
+          <text x="${padL}" y="${(y0 - 6).toFixed(1)}" fill="#E2E8F0" font-size="11" font-weight="700">${escapeHtml(title)}</text>
+          <text x="${W - padR}" y="${(y0 - 6).toFixed(1)}" text-anchor="end" fill="${stroke}" font-size="10.5" font-weight="700" font-variant-numeric="tabular-nums">최신 ${lastP ? `${lastP.v.toFixed(2)}조` : '-'} (범위 ${rawMin.toFixed(1)}~${rawMax.toFixed(1)}조)</text>
+          <rect x="${padL}" y="${y0}" width="${plotW}" height="${trackH}" fill="#0F1520" stroke="#1E293B" stroke-width="1" rx="4" />
+          <line x1="${padL}" y1="${(y0 + trackH / 2).toFixed(1)}" x2="${W - padR}" y2="${(y0 + trackH / 2).toFixed(1)}" stroke="#1E293B" stroke-width="1" stroke-dasharray="3 3" />
+          <text x="${padL - 5}" y="${(y0 + 11).toFixed(1)}" text-anchor="end" fill="#64748B" font-size="9.5">${hi.toFixed(1)}조</text>
+          <text x="${padL - 5}" y="${(y0 + trackH - 3).toFixed(1)}" text-anchor="end" fill="#64748B" font-size="9.5">${lo.toFixed(1)}조</text>
+          ${barSvg}
+          ${areaD ? `<path d="${areaD}" fill="${fillArea}" />` : ''}
+          ${polyPts ? `<polyline points="${polyPts}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />` : ''}
+          ${dots}
+        </g>
+      `;
+    };
+
+    const track1 = buildLineTrack(deposits, topY, '고객예탁금 추이 (대기 실탄)', '#10B981', 'rgba(16,185,129,0.12)');
+    const track2 = buildLineTrack(credits, topY + trackH + gap, '신용융자 추이 (+ 거래대금 배경막대)', '#F59E0B', 'rgba(245,158,11,0.10)', vals);
+
+    const tickIndices = Array.from(new Set([0, Math.floor((n - 1) / 3), Math.floor(((n - 1) * 2) / 3), n - 1]));
+    const xTicks = tickIndices.map((idx) => `<text x="${xAt(idx).toFixed(1)}" y="${totalH - 4}" text-anchor="middle" fill="#94A3B8" font-size="10">${escapeHtml(String(dates[idx] || ''))}</text>`).join('');
+
+    wrap.innerHTML = `
+      <div class="mkt-chart-legend">
+        <span class="mkt-legend-item"><span class="mkt-legend-dot" style="background:#10B981;"></span>고객예탁금 (${latestDep !== null ? `${latestDep.toFixed(2)}조` : '-'})</span>
+        <span class="mkt-legend-item"><span class="mkt-legend-dot" style="background:#F59E0B;"></span>신용융자 (${latestCred !== null ? `${latestCred.toFixed(2)}조` : '-'})</span>
+        <span class="mkt-legend-item"><span class="mkt-legend-dot" style="background:rgba(59,130,246,0.55);"></span>거래대금 (${latestVal !== null ? `${latestVal.toFixed(2)}조` : '-'})</span>
+      </div>
+      <svg class="mkt-chart-svg" viewBox="0 0 ${W} ${totalH}" role="img" aria-label="고객예탁금 신용융자 거래대금 추이 차트">
+        ${track1}
+        ${track2}
+        ${xTicks}
+      </svg>
+    `;
+  }
+
+  function renderMarketDailyTable(dailyTable) {
+    const wrap = $('mktDailyTableWrap');
+    const meta = $('mktDailyTableMeta');
+    if (!wrap) return;
+
+    const rows = Array.isArray(dailyTable) ? dailyTable.slice(0, 10) : [];
+    if (!rows.length) {
+      if (meta) meta.textContent = '데이터 준비 중';
+      wrap.innerHTML = '<div class="mkt-empty-fallback">일별 수급 스냅샷 데이터 준비 중</div>';
+      return;
+    }
+
+    if (meta) meta.textContent = `최근 ${rows.length}거래일`;
+    const cellHtml = (v) => {
+      const n = safeFinite(v);
+      const cls = n !== null ? (n > 0 ? 'kr-up' : n < 0 ? 'kr-down' : 'muted-txt') : 'muted-txt';
+      return `<td class="${cls}">${escapeHtml(formatEokSigned(n))}</td>`;
+    };
+
+    wrap.innerHTML = `
+      <table class="mkt-daily-table">
+        <thead>
+          <tr>
+            <th>거래일</th>
+            <th>외인 코스피</th>
+            <th>기관 코스피</th>
+            <th>외인 선물</th>
+            <th>외인 코스닥</th>
+            <th>거래대금</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r) => {
+            const vt = safeFinite(r?.val_tril);
+            return `
+              <tr>
+                <td>${escapeHtml(String(r?.date || '-'))}</td>
+                ${cellHtml(r?.kp_f)}
+                ${cellHtml(r?.kp_inst)}
+                ${cellHtml(r?.fut_f)}
+                ${cellHtml(r?.kd_f)}
+                <td>${vt !== null ? `${vt.toFixed(2)}조` : '-'}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderMarketHistoryAiSubtab(mkt) {
+    const aiBody = $('mktAiMlBody');
+    const aiBadge = $('mktAiModelBadge');
+    const histBody = $('mktHistoryBody');
+    const histBadge = $('mktHistoryCycleBadge');
+
+    const aiMl = mkt?.ai_ml && typeof mkt.ai_ml === 'object' ? mkt.ai_ml : null;
+    const coach = mkt?.gemini_coach && typeof mkt.gemini_coach === 'object' ? mkt.gemini_coach : null;
+    const briefing = mkt?.briefing && typeof mkt.briefing === 'object' ? mkt.briefing : {};
+    const history = mkt?.history && typeof mkt.history === 'object' ? mkt.history : null;
+    const marketVal = mkt?.valuation?.market && typeof mkt.valuation.market === 'object' ? mkt.valuation.market : null;
+
+    if (aiBody) {
+      if (!aiMl || safeFinite(aiMl.bull_prob_20d) === null) {
+        if (aiBadge) aiBadge.textContent = '데이터 준비 중';
+        aiBody.innerHTML = '<div class="mkt-empty-fallback">AI · ML 확률 및 코멘트 데이터 준비 중</div>';
+      } else {
+        const prob = safeFinite(aiMl.bull_prob_20d);
+        const hiTh = safeFinite(aiMl.high_conf_threshold_pct) ?? 62;
+        const loTh = 100 - hiTh;
+        const probCls = prob >= hiTh ? 'kr-up' : prob <= loTh ? 'kr-down' : 'kr-warn';
+        const meterColor = prob >= hiTh ? '#FF4B5C' : prob <= loTh ? '#3B82F6' : '#F59E0B';
+        const sigCode = String(aiMl.signal_code || 'NEUTRAL').toUpperCase();
+        const sigPillCls = sigCode === 'BULL' ? 'pill-kr-up' : sigCode === 'BEAR' ? 'pill-kr-down' : 'pill-kr-warn';
+
+        if (aiBadge) {
+          aiBadge.textContent = aiMl.last_retrained ? `재학습 ${aiMl.last_retrained}` : (aiMl.model_name || 'AI ML');
+        }
+
+        const valAcc = safeFinite(aiMl.val_accuracy);
+        const hcAcc = safeFinite(aiMl.high_conf_accuracy);
+        const samples = safeFinite(aiMl.train_samples);
+        const covPct = safeFinite(aiMl.high_conf_coverage_pct);
+        const feats = Array.isArray(aiMl.feature_importance) ? aiMl.feature_importance : [];
+        const maxW = Math.max(1, ...feats.map((f) => safeFinite(f?.weight) ?? 0));
+        const auditLog = Array.isArray(aiMl.audit_log) ? aiMl.audit_log.slice(0, 6) : [];
+        const auditStats = aiMl.audit_stats && typeof aiMl.audit_stats === 'object' ? aiMl.audit_stats : {};
+
+        const coachHtml = coach
+          ? `
+            <div class="mkt-coach-card">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                <strong>코치 엔진: ${escapeHtml(String(coach.engine_label || coach.model || '-'))}</strong>
+                <span class="pill ${coach.enabled ? 'pill-emerald' : 'pill-neutral'}">${escapeHtml(String(coach.status || (coach.enabled ? 'ENABLED' : 'FALLBACK')))}</span>
+              </div>
+              <div>${escapeHtml(String(aiMl.audit_learning_comment || briefing.audit_learning_note || coach.fallback_reason || '코멘트 데이터 준비 중'))}</div>
+            </div>
+          `
+          : '<div class="mkt-coach-card">AI 코치 메타 데이터 준비 중</div>';
+
+        aiBody.innerHTML = `
+          <div class="mkt-ai-hero">
+            <div>
+              <div class="muted-txt" style="font-size:11px;">${escapeHtml(String(aiMl.model_name || 'ML 20일 상승확률'))}</div>
+              <div class="mkt-ai-prob ${probCls}">${prob.toFixed(1)}%</div>
+            </div>
+            <div style="text-align:right;">
+              <span class="pill ${sigPillCls}">${escapeHtml(String(aiMl.signal_label || sigCode))}</span>
+              <div class="muted-txt num" style="font-size:10.5px; margin-top:4px;">고신뢰 기준 ≥${hiTh}% / ≤${loTh}%</div>
+            </div>
+          </div>
+          <div class="mkt-ai-meter">
+            <div class="mkt-ai-meter-fill" style="width:${Math.min(100, Math.max(0, prob)).toFixed(1)}%; background:${meterColor};"></div>
+          </div>
+          <div class="mkt-ai-stats" style="margin-top:8px;">
+            <div class="mkt-ai-stat-cell"><div class="mkt-ai-stat-lbl">고신뢰 적중률</div><div class="mkt-ai-stat-val">${hcAcc !== null ? `${hcAcc.toFixed(1)}%` : '-'}</div></div>
+            <div class="mkt-ai-stat-cell"><div class="mkt-ai-stat-lbl">검증 정확도</div><div class="mkt-ai-stat-val">${valAcc !== null ? `${valAcc.toFixed(1)}%` : '-'}</div></div>
+            <div class="mkt-ai-stat-cell"><div class="mkt-ai-stat-lbl">학습 표본</div><div class="mkt-ai-stat-val">${samples !== null ? `${Math.round(samples)}일` : '-'}</div></div>
+            <div class="mkt-ai-stat-cell"><div class="mkt-ai-stat-lbl">고신뢰 커버리지</div><div class="mkt-ai-stat-val">${covPct !== null ? `${covPct.toFixed(1)}%` : '-'}</div></div>
+          </div>
+          ${aiMl.ai_comment ? `<div class="mkt-ai-comment">${escapeHtml(String(aiMl.ai_comment))}</div>` : ''}
+          ${coachHtml}
+          ${feats.length ? `
+            <div class="mkt-guide-title" style="margin-bottom:6px;">핵심 피처 중요도 (%)</div>
+            <div class="mkt-feat-list">
+              ${feats.map((f) => {
+                const w = safeFinite(f?.weight);
+                const pct = w !== null ? Math.min(100, (w / maxW) * 100) : 0;
+                const catCls = String(f?.category || '') === 'valuation' ? 'cat-val' : '';
+                return `
+                  <div class="mkt-feat-row">
+                    <span class="mkt-feat-lbl">${escapeHtml(String(f?.label || f?.key || '-'))}</span>
+                    <div class="mkt-feat-track"><div class="mkt-feat-fill ${catCls}" style="width:${pct.toFixed(1)}%;"></div></div>
+                    <span class="mts-num" style="text-align:right; color:#E2E8F0;">${w !== null ? `${w.toFixed(1)}%` : '-'}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+          ${auditLog.length ? `
+            <div class="mkt-guide-title" style="margin-bottom:5px;">최근 오답노트 검증 로그 (누적 ${safeFinite(auditStats.total_logged) ?? auditLog.length}건 · 대기 ${safeFinite(auditStats.pending) ?? auditLog.length}건)</div>
+            <div class="mkt-table-scroll">
+              <table class="mkt-daily-table" style="min-width:340px;">
+                <thead><tr><th>기준일</th><th>상승확률</th><th>판정</th><th>실제 20D</th><th>결과</th></tr></thead>
+                <tbody>
+                  ${auditLog.map((row) => {
+                    const p = safeFinite(row?.pred_prob);
+                    const ar = safeFinite(row?.actual_ret);
+                    return `
+                      <tr>
+                        <td>${escapeHtml(String(row?.date || '-'))}</td>
+                        <td>${p !== null ? `${p.toFixed(1)}%` : '-'}</td>
+                        <td>${escapeHtml(String(row?.pred_dir || '-'))}</td>
+                        <td>${ar !== null ? fmtPct(ar, 1) : '대기중'}</td>
+                        <td>${escapeHtml(String(row?.result || '-'))}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+        `;
+      }
+    }
+
+    if (histBody) {
+      if (!history) {
+        if (histBadge) histBadge.textContent = '데이터 준비 중';
+        histBody.innerHTML = '<div class="mkt-empty-fallback">역사적 유사 국면 데이터 준비 중</div>';
+      } else {
+        const stage = safeFinite(history.cycle_stage);
+        if (histBadge) histBadge.textContent = stage !== null ? `사이클 ${Math.round(stage)}단계` : '사이클 매칭';
+
+        const axesObj = history.current_axes && typeof history.current_axes === 'object' ? history.current_axes : {};
+        const axesEntries = Object.entries(axesObj);
+        const axesHtml = axesEntries.length
+          ? `
+            <div class="mkt-guide-title" style="margin-bottom:6px;">현재 5축 수급 포지션 (-2.0 ~ +2.0)</div>
+            <div class="mkt-axes-list">
+              ${axesEntries.map(([k, rawV]) => {
+                const v = safeFinite(rawV);
+                const w = v !== null ? Math.min(50, (Math.abs(v) / 2.2) * 50) : 0;
+                const fillCls = v !== null && v >= 0 ? 'buy' : 'sell';
+                const valCls = v !== null ? (v > 0 ? 'kr-up' : v < 0 ? 'kr-down' : 'muted-txt') : 'muted-txt';
+                return `
+                  <div class="mts-flow-row">
+                    <span class="mts-flow-lbl">${escapeHtml(k)}</span>
+                    <div class="mts-bar-track">
+                      <span class="mts-bar-center"></span>
+                      ${w > 0 ? `<span class="mts-bar-fill ${fillCls}" style="width:${w.toFixed(1)}%;"></span>` : ''}
+                    </div>
+                    <span class="mts-bar-val ${valCls}">${v !== null ? `${v > 0 ? '+' : ''}${v.toFixed(2)}` : '-'}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `
+          : '';
+
+        const matches = Array.isArray(history.top_matches) ? history.top_matches : [];
+        const matchesHtml = matches.length
+          ? `
+            <div class="mkt-guide-title" style="margin-bottom:6px;">역사적 유사 국면 TOP ${matches.length}</div>
+            <div class="mkt-match-list">
+              ${matches.map((m) => {
+                const sim = safeFinite(m?.similarity);
+                return `
+                  <article class="mkt-match-card">
+                    <div class="mkt-match-head">
+                      <div class="mkt-match-title">${escapeHtml(String(m?.title || '-'))}</div>
+                      <span class="pill pill-kr-up num">${sim !== null ? `유사도 ${sim.toFixed(1)}%` : '-'}</span>
+                    </div>
+                    <div class="mkt-match-period">${escapeHtml(String(m?.period || '-'))}${m?.region ? ` · ${escapeHtml(String(m.region))}` : ''}</div>
+                    <div class="mkt-match-body">${escapeHtml(String(m?.summary || m?.match_point || ''))}</div>
+                    <div class="mkt-match-rets">
+                      <div class="mkt-ret-chip"><span>3개월 후</span><strong>${escapeHtml(String(m?.after_3m ?? '-'))}</strong></div>
+                      <div class="mkt-ret-chip"><span>6개월 후</span><strong>${escapeHtml(String(m?.after_6m ?? '-'))}</strong></div>
+                      <div class="mkt-ret-chip"><span>12개월 후</span><strong>${escapeHtml(String(m?.after_12m ?? '-'))}</strong></div>
+                    </div>
+                    ${m?.lesson ? `<div class="mkt-match-lesson">교훈: ${escapeHtml(String(m.lesson))}</div>` : ''}
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          `
+          : '<div class="mkt-empty-fallback">유사 국면 매칭 데이터 준비 중</div>';
+
+        const valMarketHtml = marketVal
+          ? `
+            <div class="mkt-coach-card" style="margin-top:10px; margin-bottom:0;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
+                <strong>시장 밸류에이션: ${escapeHtml(String(marketVal.grade || '-'))}</strong>
+                <span class="pill pill-neutral num">${safeFinite(marketVal.valuation_score) !== null ? `${Math.round(safeFinite(marketVal.valuation_score))}점` : '-'}</span>
+              </div>
+              <div>${escapeHtml(String(marketVal.comment || ''))}</div>
+            </div>
+          `
+          : '';
+
+        histBody.innerHTML = `
+          <div class="mkt-cycle-banner">
+            <div class="mkt-cycle-name">${escapeHtml(String(history.cycle_name || '국면 정보 준비 중'))}</div>
+            <div class="mkt-cycle-desc">${escapeHtml(String(history.cycle_desc || ''))}</div>
+          </div>
+          ${axesHtml}
+          ${matchesHtml}
+          ${valMarketHtml}
+        `;
+      }
+    }
+  }
+
+  function setMarketSubTab(subKey) {
+    const valid = ['briefing', 'chart', 'history_ai'];
+    const target = valid.includes(subKey) ? subKey : 'briefing';
+    state.hub.marketSubTab = target;
+    $('marketSubTabBar')?.querySelectorAll('[data-market-subtab]').forEach((btn) => {
+      const isAct = btn.dataset.marketSubtab === target;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+    valid.forEach((k) => {
+      const pane = $(`mktSub-${k}`);
+      if (!pane) return;
+      const isAct = k === target;
+      pane.classList.toggle('active', isAct);
+      pane.hidden = !isAct;
+    });
+    renderMarketTab();
+  }
+
   function renderMarketTab() {
     const mkt = state.hub.marketData || {};
     const briefing = mkt.briefing || {};
@@ -2048,6 +2592,20 @@
     const dailyTable = Array.isArray(mkt.daily_table) ? mkt.daily_table : [];
     const flowMacro = state.agent.flow?.macro_liquidity || {};
     const drivers = Array.isArray(state.agent.flow?.driver_flow_signals) ? state.agent.flow.driver_flow_signals : [];
+
+    // 서브탭 활성 상태 동기화
+    const activeSub = ['briefing', 'chart', 'history_ai'].includes(state.hub.marketSubTab) ? state.hub.marketSubTab : 'briefing';
+    $('marketSubTabBar')?.querySelectorAll('[data-market-subtab]').forEach((btn) => {
+      const isAct = btn.dataset.marketSubtab === activeSub;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+    ['briefing', 'chart', 'history_ai'].forEach((k) => {
+      const pane = $(`mktSub-${k}`);
+      if (!pane) return;
+      pane.classList.toggle('active', k === activeSub);
+      pane.hidden = k !== activeSub;
+    });
 
     const banner = $('marketFallbackBanner');
     if (banner) {
@@ -2128,6 +2686,29 @@
     }
     if ($('mktVerdictTitle')) {
       $('mktVerdictTitle').textContent = briefing.verdict_title || `${macroSig} ${brakeKo}`;
+    }
+
+    // 2-b) 한줄 결론 & 당일/주간 수급 브리핑 요약
+    const verdictBox = $('mktBriefingVerdictBox');
+    if (verdictBox) {
+      const vTitle = briefing.verdict_title || `${macroSig} · ${brakeKo}`;
+      const vMsg = briefing.verdict_msg || '';
+      const todayMsg = briefing.today_msg || '';
+      const weekMsg = briefing.week_msg || '';
+      if (!vMsg && !todayMsg && !weekMsg) {
+        verdictBox.innerHTML = '<div class="muted-txt">수급 브리핑 요약 데이터 준비 중</div>';
+      } else {
+        verdictBox.innerHTML = `
+          <div class="mkt-verdict-headline">${escapeHtml(vTitle)}</div>
+          ${vMsg ? `<div>${escapeHtml(vMsg)}</div>` : ''}
+          ${(todayMsg || weekMsg) ? `
+            <div class="mkt-verdict-sub">
+              ${todayMsg ? `<div><strong>당일 수급:</strong> ${escapeHtml(todayMsg)}</div>` : ''}
+              ${weekMsg ? `<div><strong>5일 추세:</strong> ${escapeHtml(weekMsg)}</div>` : ''}
+            </div>
+          ` : ''}
+        `;
+      }
     }
 
     // 3) 외인·기관 수급 막대 (market_data.json daily_table 실데이터 기반)
@@ -2222,21 +2803,21 @@
           cls: 'kr-emerald'
         },
         {
-          name: '신용 / 비율',
+          name: '신용융자',
           val: cred !== null ? `${cred.toFixed(2)}조` : '-',
-          chg: credRatio !== null ? `${credRatio.toFixed(1)}%` : '-',
-          cls: credRatio !== null && credRatio >= 35 ? 'kr-warn' : 'muted-txt'
-        },
-        {
-          name: '코스피 PBR',
-          val: kospiPbr !== null ? `${kospiPbr.toFixed(2)}x` : '-',
-          chg: marketVal.kospi_per ? `PER ${marketVal.kospi_per}x` : '-',
+          chg: '레버리지',
           cls: 'muted-txt'
         },
         {
-          name: '일드갭',
+          name: '신용비율',
+          val: credRatio !== null ? `${credRatio.toFixed(1)}%` : '-',
+          chg: credRatio !== null && credRatio >= 35 ? '과열 경계' : '건전 구간',
+          cls: credRatio !== null && credRatio >= 35 ? 'kr-warn' : 'kr-emerald'
+        },
+        {
+          name: '일드갭 / PBR',
           val: yieldGap !== null ? `${yieldGap > 0 ? '+' : ''}${yieldGap.toFixed(2)}%p` : '-',
-          chg: marketVal.us10y ? `US10Y ${marketVal.us10y}%` : '-',
+          chg: kospiPbr !== null ? `PBR ${kospiPbr.toFixed(2)}x` : '-',
           cls: yieldGap !== null && yieldGap > 0 ? 'kr-up' : 'muted-txt'
         }
       ];
@@ -2249,6 +2830,25 @@
         </div>
       `).join('');
     }
+
+    const guideBox = $('mktActionGuideBox');
+    if (guideBox) {
+      const guides = Array.isArray(briefing.action_guide) ? briefing.action_guide.filter(Boolean) : [];
+      if (guides.length) {
+        guideBox.style.display = 'block';
+        guideBox.innerHTML = `
+          <div class="mkt-guide-title">오늘의 대응 가이드</div>
+          <ul class="mkt-guide-list">
+            ${guides.map((g) => `<li>${escapeHtml(String(g))}</li>`).join('')}
+          </ul>
+        `;
+      } else {
+        guideBox.style.display = 'none';
+      }
+    }
+
+    // 4-b) 장전 오버나이트 결론 카드
+    renderMarketOvernightCard();
 
     // 5) 체크리스트 & 드라이버 수급 강도 (고밀도 1행 요약)
     const chkEl = $('mktChecklist');
@@ -2295,6 +2895,12 @@
         }).join('')
         : '<div class="mts-compact-item muted-txt">드라이버 수급 스냅샷 대기 중</div>';
     }
+
+    // 6) 서브탭 2 (수급 차트 SVG) & 서브탭 3 (역사·AI 조회) 렌더링
+    renderMarketFlowSvg(dailyTable);
+    renderMarketLiquiditySvg(mkt.chart || {});
+    renderMarketDailyTable(dailyTable);
+    renderMarketHistoryAiSubtab(mkt);
   }
 
   function resolveStockDetailData(ticker, fallbackName = '') {
@@ -3510,17 +4116,22 @@
     if (state.agent.loading) return;
     state.agent.loading = true;
     const ts = Date.now();
-    const [briefing, valuation, flow, risk, learning, pipeline, feedback] = await Promise.all([
+    const [briefing, valuation, flow, risk, learning, pipeline, feedback, overnight] = await Promise.all([
       fetchJsonWithTimeout(`./reports/daily_briefing_latest.json?t=${ts}`),
       fetchJsonWithTimeout(`./reports/valuation_agent_latest.json?t=${ts}`),
       fetchJsonWithTimeout(`./reports/flow_agent_latest.json?t=${ts}`),
       fetchJsonWithTimeout(`./reports/risk_agent_latest.json?t=${ts}`),
       fetchJsonWithTimeout(`./reports/learning_agent_latest.json?t=${ts}`),
       fetchJsonWithTimeout(`./reports/pipeline_last_run.json?t=${ts}`),
-      fetchJsonWithTimeout(`./reports/feedback_summary_latest.json?t=${ts}`)
+      fetchJsonWithTimeout(`./reports/feedback_summary_latest.json?t=${ts}`),
+      fetchJsonWithTimeout(`./reports/overnight_latest.json?t=${ts}`)
     ]);
     state.agent.loading = false;
     state.agent.loaded = true;
+
+    if (overnight) {
+      state.hub.overnight = overnight;
+    }
 
     const loadedCount = [briefing, valuation, flow, risk, learning, pipeline, feedback].filter(Boolean).length;
     if (loadedCount > 0) {
@@ -3853,7 +4464,7 @@
     const group = getHubGroupForTab(tab);
     if (group === 'market') {
       bar.innerHTML = `
-        <button type="button" class="subtab-pill active" role="tab" aria-selected="true" data-subtab-switch="market">시장수급 · 매크로 브레이크</button>
+        <button type="button" class="subtab-pill active" role="tab" aria-selected="true" data-subtab-switch="market">수급 레이더 · 매크로 브레이크</button>
       `;
     } else if (group === 'radar') {
       const radarTabs = [
@@ -5244,6 +5855,11 @@
     $('btnRefreshMarketHub')?.addEventListener('click', () => {
       fetchMacroData(true);
       fetchAgentReports(false);
+    });
+    $('marketSubTabBar')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-market-subtab]');
+      if (!btn) return;
+      setMarketSubTab(btn.dataset.marketSubtab);
     });
     $('btnRefreshPortfolioHub')?.addEventListener('click', () => fetchAgentReports(true));
     $('btnGoQuickCalcFromRadar')?.addEventListener('click', () => switchTab('calc'));

@@ -5251,3 +5251,493 @@ nav.bottom-nav .nav-btn.active {
   font-size: 12.5px;
   font-weight: 700;
 }
+
+/* --- v2.8.3 수급 레이더 3-Subtab Integration (Hero S# Dark MTS) --- */
+.mkt-subtab-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background: #0E131D;
+  border: 1px solid #232E40;
+  border-radius: 9px;
+  padding: 4px;
+  margin-bottom: 10px;
+}
+
+.mkt-subtab-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 6px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mkt-subtab-btn:hover {
+  color: var(--text);
+  background: rgba(35, 46, 64, 0.45);
+}
+
+.mkt-subtab-btn.active {
+  background: #1C2638;
+  border-color: var(--kr-up);
+  color: #F8FAFC;
+}
+
+.mkt-subpane {
+  display: none;
+  min-width: 0;
+}
+
+.mkt-subpane.active {
+  display: block;
+}
+
+.mkt-verdict-box {
+  margin-top: 10px;
+  padding: 9px 10px;
+  background: #0F1520;
+  border: 1px solid #232E40;
+  border-radius: 8px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.mkt-verdict-headline {
+  font-size: 12px;
+  font-weight: 700;
+  color: #F8FAFC;
+  margin-bottom: 4px;
+}
+
+.mkt-verdict-sub {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed #232E40;
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mkt-verdict-sub strong {
+  color: var(--text-soft);
+}
+
+.mkt-guide-wrap {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: #0F1520;
+  border: 1px solid #232E40;
+  border-radius: 8px;
+}
+
+.mkt-guide-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+.mkt-guide-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mkt-overnight-box {
+  background: #0F1520;
+  border: 1px solid #232E40;
+  border-radius: 8px;
+  padding: 9px 10px;
+}
+
+.mkt-ov-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.mkt-ov-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.mkt-ov-cell {
+  background: #151C28;
+  border: 1px solid #232E40;
+  border-radius: 6px;
+  padding: 5px 6px;
+  min-width: 0;
+}
+
+.mkt-ov-lbl {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.mkt-ov-val {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mkt-ov-sectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.mkt-ov-note {
+  font-size: 11px;
+  color: var(--text-soft);
+  line-height: 1.45;
+}
+
+.mkt-chart-grid,
+.mkt-history-ai-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.mkt-svg-wrap {
+  width: 100%;
+  overflow: hidden;
+}
+
+.mkt-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mkt-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-soft);
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mkt-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mkt-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.mkt-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mkt-daily-table {
+  width: 100%;
+  min-width: 440px;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mkt-daily-table th,
+.mkt-daily-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #1E2839;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mkt-daily-table th:first-child,
+.mkt-daily-table td:first-child {
+  text-align: left;
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+.mkt-daily-table th {
+  font-size: 10.5px;
+  color: var(--muted);
+  font-weight: 600;
+  background: #0F1520;
+}
+
+.mkt-ai-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px;
+  background: #0F1520;
+  border: 1px solid #232E40;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.mkt-ai-prob {
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.mkt-ai-meter {
+  position: relative;
+  height: 8px;
+  background: #1D2636;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 8px 0 4px;
+}
+
+.mkt-ai-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.mkt-ai-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.mkt-ai-stat-cell {
+  background: #0F1520;
+  border: 1px solid #232E40;
+  border-radius: 7px;
+  padding: 7px 8px;
+}
+
+.mkt-ai-stat-lbl {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.mkt-ai-stat-val {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.mkt-ai-comment {
+  background: #0F1520;
+  border-left: 3px solid var(--kr-warn);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-soft);
+  margin-bottom: 10px;
+}
+
+.mkt-feat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.mkt-feat-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.mkt-feat-lbl {
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mkt-feat-track {
+  height: 6px;
+  background: #1D2636;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mkt-feat-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #3B82F6;
+}
+
+.mkt-feat-fill.cat-val {
+  background: #10B981;
+}
+
+.mkt-coach-card {
+  background: #0F1520;
+  border: 1px solid #232E40;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  font-size: 11px;
+  color: var(--text-soft);
+  line-height: 1.5;
+}
+
+.mkt-cycle-banner {
+  background: #0F1520;
+  border: 1px solid #232E40;
+  border-left: 3px solid var(--kr-up);
+  border-radius: 8px;
+  padding: 9px 10px;
+  margin-bottom: 10px;
+}
+
+.mkt-cycle-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #F8FAFC;
+  margin-bottom: 4px;
+}
+
+.mkt-cycle-desc {
+  font-size: 11.5px;
+  color: var(--text-soft);
+  line-height: 1.5;
+}
+
+.mkt-axes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.mkt-match-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mkt-match-card {
+  background: #0F1520;
+  border: 1px solid #232E40;
+  border-radius: 8px;
+  padding: 9px 10px;
+}
+
+.mkt-match-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.mkt-match-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #F8FAFC;
+}
+
+.mkt-match-period {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+.mkt-match-body {
+  font-size: 11.5px;
+  color: var(--text-soft);
+  line-height: 1.48;
+  margin-bottom: 6px;
+}
+
+.mkt-match-rets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.mkt-ret-chip {
+  background: #151C28;
+  border: 1px solid #232E40;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mkt-ret-chip span {
+  display: block;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.mkt-ret-chip strong {
+  color: #F8FAFC;
+  font-size: 11px;
+  word-break: keep-all;
+}
+
+.mkt-match-lesson {
+  font-size: 11px;
+  color: #93C5FD;
+  background: rgba(59, 130, 246, 0.08);
+  border-radius: 6px;
+  padding: 6px 8px;
+  line-height: 1.45;
+}
+
+.mkt-empty-fallback {
+  padding: 18px 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  background: #0F1520;
+  border: 1px dashed #232E40;
+  border-radius: 8px;
+}
+
+@media (min-width: 1200px) {
+  .mkt-chart-grid,
+  .mkt-history-ai-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mkt-ai-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
