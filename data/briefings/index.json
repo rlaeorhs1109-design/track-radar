@@ -1,13 +1,25 @@
 {
   "schema_version": "track-radar-briefings-index/1.0",
   "mode": "PROPOSAL_ONLY",
-  "updated_at_kst": "2026-12-29 18:18 KST",
+  "updated_at_kst": "2026-12-30 01:03 KST",
   "months": [
     "2026-12"
   ],
   "latest_month": "2026-12",
-  "total_posts": 2,
+  "total_posts": 3,
   "latest_posts": [
+    {
+      "id": "2026-12-30_closing",
+      "date": "2026-12-30",
+      "month": "2026-12",
+      "slot": "closing",
+      "slot_label": "장마감",
+      "title": "장마감 시황 일지 · 햇살 비춘 장세, 비중 원칙 복기의 저녁",
+      "weather_line": "오랜만에 맑은 햇살이 비춘 저녁입니다. 기분 좋은 날일수록 들뜨지 말고 원칙과 비중 상한을 다시 확인하세요.",
+      "macro_signal": "BLOCK",
+      "file": "2026-12.json",
+      "generated_at_kst": "2026-12-30 01:03 KST"
+    },
     {
       "id": "2026-12-29_closing",
       "date": "2026-12-29",

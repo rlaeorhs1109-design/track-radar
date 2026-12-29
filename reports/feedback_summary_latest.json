@@ -1,51 +1,60 @@
 {
   "schema_version": "track-radar-feedback-summary/1.0",
   "mode": "PROPOSAL_ONLY",
-  "generated_at": "2026-12-29 03:17 KST",
-  "as_of_date": "2026-12-28",
+  "generated_at": "2026-12-30 01:03 KST",
+  "as_of_date": "2026-12-29",
   "ledger_path": "/home/runner/work/track-radar/track-radar/reports/prediction_ledger.jsonl",
-  "total_ledger_records": 10,
-  "unique_dates": 2,
+  "total_ledger_records": 15,
+  "unique_dates": 3,
   "unique_tickers": 5,
   "min_elapsed_days": 5,
   "min_completed_samples": 5,
-  "sample_status": "INSUFFICIENT_HISTORY",
-  "sample_status_note": "검증 가능 과거 완료 표본 0건 (< 최소 5건, 경과 기준 5일) — 적중률·수익률 null 유지",
+  "sample_status": "SUFFICIENT_HISTORY",
+  "sample_status_note": "검증 가능 과거 완료 표본 5건 집계 완료",
   "signal_counts": {
-    "REVERIFY": 4,
+    "REVERIFY": 6,
     "STAGED_REVIEW": 3,
-    "WATCH": 3
+    "WATCH": 3,
+    "HOLD_OFF": 3
   },
   "overall_performance": {
-    "verifiable_count": 0,
-    "win_rate_pct": null,
-    "avg_return_pct": null,
-    "max_drawdown_pct": null
+    "verifiable_count": 5,
+    "win_rate_pct": 80.0,
+    "avg_return_pct": 2.49,
+    "max_drawdown_pct": -1.9
   },
   "by_signal": {
-    "REVERIFY": {
-      "action_label": "재검증",
-      "total_records": 4,
+    "HOLD_OFF": {
+      "action_label": "보류",
+      "total_records": 3,
       "verifiable_count": 0,
       "win_rate_pct": null,
       "avg_return_pct": null,
       "max_drawdown_pct": null
+    },
+    "REVERIFY": {
+      "action_label": "재검증",
+      "total_records": 6,
+      "verifiable_count": 2,
+      "win_rate_pct": 100.0,
+      "avg_return_pct": 4.12,
+      "max_drawdown_pct": 0.0
     },
     "STAGED_REVIEW": {
       "action_label": "분할 검토",
       "total_records": 3,
-      "verifiable_count": 0,
-      "win_rate_pct": null,
-      "avg_return_pct": null,
-      "max_drawdown_pct": null
+      "verifiable_count": 2,
+      "win_rate_pct": 50.0,
+      "avg_return_pct": 1.4,
+      "max_drawdown_pct": -1.9
     },
     "WATCH": {
       "action_label": "관찰",
       "total_records": 3,
-      "verifiable_count": 0,
-      "win_rate_pct": null,
-      "avg_return_pct": null,
-      "max_drawdown_pct": null
+      "verifiable_count": 1,
+      "win_rate_pct": 100.0,
+      "avg_return_pct": 1.39,
+      "max_drawdown_pct": 0.0
     }
   }
 }
