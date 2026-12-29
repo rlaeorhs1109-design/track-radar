@@ -1,0 +1,114 @@
+name: Morning Track Radar Overnight Global Macro
+
+on:
+  schedule:
+    # 평일(월~금) 한국시간(KST) 오전 7시 45분 자동 실행 (UTC 22:45, 일~목 밤 = 한국 월~금 아침)
+    - cron: '45 22 * * 0-4'
+  workflow_dispatch:
+    inputs:
+      skip_sync:
+        description: '네트워크 수집 생략 (기존 오버나이트 스냅샷으로 판정·원장만 재검증)'
+        required: false
+        default: false
+        type: boolean
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: morning-track-radar-overnight
+  cancel-in-progress: false
+
+jobs:
+  morning-overnight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install existing dependencies
+        run: |
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+
+      - name: Sync overnight global macro snapshot
+        if: ${{ inputs.skip_sync != true }}
+        run: |
+          python scripts/sync_overnight_global.py
+
+      - name: Run overnight macro judgment & learning ledger
+        run: |
+          python agents/overnight_agent.py
+
+      - name: Verify generated overnight outputs
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          snap = json.loads(Path("data/overnight_global_snapshots.json").read_text(encoding="utf-8"))
+          rep = json.loads(Path("reports/overnight_latest.json").read_text(encoding="utf-8"))
+          ledger_path = Path("reports/overnight_ledger.jsonl")
+
+          assert snap.get("mode") == "PROPOSAL_ONLY", "snapshot PROPOSAL_ONLY missing"
+          assert rep.get("mode") == "PROPOSAL_ONLY", "report PROPOSAL_ONLY missing"
+          assert rep.get("auto_execute") is False, "auto_execute must be False"
+          assert (rep.get("overlay_hint") or {}).get("overrides_base_macro") is False, "must not override base macro"
+          assert ledger_path.exists() and ledger_path.stat().st_size > 0, "overnight_ledger.jsonl missing/empty"
+
+          gs = rep.get("global_sentiment") or {}
+          ls = rep.get("learning_summary") or {}
+          print(
+              f"✅ Overnight verified: target_kr={rep.get('target_kr_trade_date')} "
+              f"score={gs.get('sentiment_score')} regime={gs.get('regime')} "
+              f"proxy={gs.get('kr_proxy_used')} learning={ls.get('learning_status')} ({ls.get('sample_progress')})"
+          )
+          PY
+
+      - name: Commit and push 3 overnight outputs only
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "Track Radar Overnight Bot"
+          [ -f data/overnight_global_snapshots.json ] && git add data/overnight_global_snapshots.json || true
+          [ -f reports/overnight_latest.json ] && git add reports/overnight_latest.json || true
+          [ -f reports/overnight_ledger.jsonl ] && git add reports/overnight_ledger.jsonl || true
+          if git diff --staged --quiet; then
+            echo "변경된 오버나이트 산출물이 없어 커밋을 건너뜁니다."
+            exit 0
+          fi
+          git commit -m "🌅 Morning overnight global macro update: $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST') [skip ci]"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git pull --rebase --autostash -X theirs origin main; then
+              git rebase --abort || true
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "✅ Push succeeded (attempt $attempt)"
+              exit 0
+            fi
+            echo "⚠ Push rejected (attempt $attempt/3), retrying after fetch+rebase..."
+            sleep 2
+          done
+          echo "❌ Push failed after 3 attempts"
+          exit 1
+
+      - name: Write failure diagnostic summary
+        if: failure()
+        run: |
+          {
+            echo "### Morning Overnight Failure Summary"
+            echo "- **Workflow:** ${{ github.workflow }}"
+            echo "- **Status:** ${{ job.status }}"
+            echo "- **Commit:** \`${{ github.sha }}\`"
+            echo "- **Run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } >> "$GITHUB_STEP_SUMMARY"

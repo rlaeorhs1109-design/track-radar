@@ -1,0 +1,351 @@
+{
+  "schema_version": "track-radar-overnight-agent/1.0",
+  "generated_at_kst": "2026-12-29 13:11 KST",
+  "target_kr_trade_date": "2026-12-29",
+  "us_trade_date": "2026-12-28",
+  "guardrails": {
+    "mode": "PROPOSAL_ONLY",
+    "auto_execute": false,
+    "auto_apply_weights": false,
+    "overrides_base_macro": false
+  },
+  "mode": "PROPOSAL_ONLY",
+  "auto_execute": false,
+  "source_snapshot": {
+    "path": "data/overnight_global_snapshots.json",
+    "collected_at_kst": "2026-12-29 13:06 KST",
+    "stale": false,
+    "all_failed_fallback": false,
+    "futures_source": "UNAVAILABLE_USE_EWY_PROXY",
+    "stats": {
+      "total_symbols": 10,
+      "live_ok": 10,
+      "fallback_preserved": 0,
+      "unavailable": 0,
+      "live_ok_keys": [
+        "SP500",
+        "NASDAQ",
+        "SOX",
+        "VIX",
+        "US10Y",
+        "EWY",
+        "USDKRW",
+        "TSLA",
+        "LIT",
+        "XBI"
+      ],
+      "fallback_preserved_keys": [],
+      "unavailable_keys": []
+    }
+  },
+  "global_sentiment": {
+    "sentiment_score": 36.62,
+    "regime": "RISK_OFF",
+    "regime_label": "위험회피 (RISK_OFF)",
+    "data_quality": "LIVE_OK",
+    "valid_signal_count": 7,
+    "futures_source": "UNAVAILABLE_USE_EWY_PROXY",
+    "kr_proxy_used": "EWY_PROXY",
+    "kr_proxy_change_pct": -1.366,
+    "trace": [
+      {
+        "factor": "SP500",
+        "symbol": "^GSPC",
+        "value": -0.161,
+        "unit": "%",
+        "score_delta": -1.29,
+        "note": "S&P500 -0.16% -> -1.29pt"
+      },
+      {
+        "factor": "NASDAQ",
+        "symbol": "^IXIC",
+        "value": -0.383,
+        "unit": "%",
+        "score_delta": -2.3,
+        "note": "나스닥 -0.38% -> -2.30pt"
+      },
+      {
+        "factor": "SOX",
+        "symbol": "^SOX",
+        "value": 0.84,
+        "unit": "%",
+        "score_delta": 3.78,
+        "note": "필라델피아 반도체 +0.84% -> +3.78pt"
+      },
+      {
+        "factor": "KR_NIGHT_PROXY",
+        "symbol": "EWY",
+        "value": -1.366,
+        "unit": "%",
+        "score_delta": -10.25,
+        "note": "야간선물 미확보(UNAVAILABLE_USE_EWY_PROXY) -> EWY 프록시 -1.37% -> -10.25pt"
+      },
+      {
+        "factor": "USDKRW",
+        "symbol": "KRW=X",
+        "value": -0.013,
+        "unit": "%",
+        "score_delta": 0.13,
+        "note": "원/달러 환율 -0.01% (1,333.08원) -> +0.13pt"
+      },
+      {
+        "factor": "VIX",
+        "symbol": "^VIX",
+        "value": 4.116,
+        "level": 15.43,
+        "unit": "%",
+        "score_delta": -3.09,
+        "note": "VIX 15.43 (+4.12%) -> -3.09pt"
+      },
+      {
+        "factor": "US10Y",
+        "symbol": "^TNX",
+        "value": 0.8,
+        "level": 5.036,
+        "unit": "bp",
+        "score_delta": -0.36,
+        "note": "미10년물 5.036% (+0.8bp) -> -0.36pt"
+      }
+    ]
+  },
+  "overnight_inputs": {
+    "SP500": -0.161,
+    "NASDAQ": -0.383,
+    "SOX": 0.84,
+    "VIX_close": 15.43,
+    "VIX_pct": 4.116,
+    "US10Y_close": 5.036,
+    "US10Y_bp": 0.8,
+    "EWY": -1.366,
+    "USDKRW_close": 1333.08,
+    "USDKRW_pct": -0.013,
+    "TSLA": -1.954,
+    "LIT": -0.415,
+    "XBI": -1.171,
+    "KOSPI200_NIGHT_FUTURES": null
+  },
+  "sector_hints": {
+    "semiconductor": {
+      "sector_key": "semiconductor",
+      "sector_label": "반도체",
+      "drivers": [
+        "^SOX",
+        "^IXIC",
+        "USD/KRW"
+      ],
+      "rep_tickers": [
+        "005930",
+        "000660"
+      ],
+      "score": 0.35,
+      "direction": "NEUTRAL",
+      "direction_label": "중립 (혼조)",
+      "trace": [
+        {
+          "input": "SOX",
+          "signed_signal": 0.84,
+          "weight": 0.55,
+          "detail": "^SOX +0.84%"
+        },
+        {
+          "input": "NASDAQ",
+          "signed_signal": -0.383,
+          "weight": 0.3,
+          "detail": "^IXIC -0.38%"
+        },
+        {
+          "input": "USDKRW_INV",
+          "signed_signal": 0.019,
+          "weight": 0.15,
+          "detail": "USD/KRW -0.01% (역방향 반영)"
+        }
+      ],
+      "mode": "PROPOSAL_ONLY"
+    },
+    "battery": {
+      "sector_key": "battery",
+      "sector_label": "2차전지",
+      "drivers": [
+        "TSLA/LIT",
+        "^IXIC",
+        "USD/KRW"
+      ],
+      "rep_tickers": [
+        "373220",
+        "003670"
+      ],
+      "score": -0.743,
+      "direction": "HEADWIND",
+      "direction_label": "역풍 (경계)",
+      "trace": [
+        {
+          "input": "TSLA_LIT",
+          "signed_signal": -1.184,
+          "weight": 0.55,
+          "detail": "TSLA -1.95% · LIT -0.41% 평균 -1.18%"
+        },
+        {
+          "input": "NASDAQ",
+          "signed_signal": -0.383,
+          "weight": 0.25,
+          "detail": "^IXIC -0.38%"
+        },
+        {
+          "input": "USDKRW_INV",
+          "signed_signal": 0.019,
+          "weight": 0.2,
+          "detail": "USD/KRW -0.01% (역방향 반영)"
+        }
+      ],
+      "mode": "PROPOSAL_ONLY"
+    },
+    "bio_growth": {
+      "sector_key": "bio_growth",
+      "sector_label": "바이오/성장",
+      "drivers": [
+        "XBI",
+        "^TNX",
+        "^VIX"
+      ],
+      "rep_tickers": [
+        "207940",
+        "068270"
+      ],
+      "score": -0.798,
+      "direction": "HEADWIND",
+      "direction_label": "역풍 (경계)",
+      "trace": [
+        {
+          "input": "XBI",
+          "signed_signal": -1.171,
+          "weight": 0.5,
+          "detail": "XBI -1.17%"
+        },
+        {
+          "input": "US10Y_INV",
+          "signed_signal": -0.16,
+          "weight": 0.3,
+          "detail": "미10년물 +0.8bp (금리 하락 우호)"
+        },
+        {
+          "input": "VIX_INV",
+          "signed_signal": -0.823,
+          "weight": 0.2,
+          "detail": "VIX +4.12% (변동성 하락 우호)"
+        }
+      ],
+      "mode": "PROPOSAL_ONLY"
+    },
+    "fin_value": {
+      "sector_key": "fin_value",
+      "sector_label": "금융/가치",
+      "drivers": [
+        "^TNX",
+        "USD/KRW",
+        "EWY"
+      ],
+      "rep_tickers": [
+        "105560",
+        "055550"
+      ],
+      "score": -0.416,
+      "direction": "NEUTRAL",
+      "direction_label": "중립 (혼조)",
+      "trace": [
+        {
+          "input": "US10Y_POS",
+          "signed_signal": 0.16,
+          "weight": 0.35,
+          "detail": "미10년물 +0.8bp (금리 상승 NIM 우호)"
+        },
+        {
+          "input": "USDKRW_INV",
+          "signed_signal": 0.019,
+          "weight": 0.3,
+          "detail": "USD/KRW -0.01% (원화 안정 우호)"
+        },
+        {
+          "input": "EWY",
+          "signed_signal": -1.366,
+          "weight": 0.35,
+          "detail": "EWY -1.37%"
+        }
+      ],
+      "mode": "PROPOSAL_ONLY"
+    }
+  },
+  "overlay_hint": {
+    "mode": "PROPOSAL_ONLY",
+    "auto_execute": false,
+    "overrides_base_macro": false,
+    "base_macro_signal": "REDUCE",
+    "base_macro_score": 50.0,
+    "base_macro_trade_date": "2026-12-24",
+    "base_macro_source": "flow_agent_latest",
+    "overnight_regime": "RISK_OFF",
+    "overnight_sentiment_score": 36.62,
+    "overlay_action": "TIGHTEN_OPENING_CAUTION",
+    "overlay_label": "장초반 보수적 축소 경계 (REDUCE 강화 제안)",
+    "tailwind_sectors": [],
+    "headwind_sectors": [
+      "2차전지",
+      "바이오/성장"
+    ],
+    "rationale": "국내 매크로 REDUCE 구간에서 야간 RISK_OFF(36.6pt) 겹침 — 시초가 추격 금지 및 방어적 관망 제안."
+  },
+  "ledger_summary": {
+    "total_records": 1,
+    "action": "appended",
+    "newly_matched_count": 0,
+    "unique_record_keys": 1,
+    "duplicate_count": 0
+  },
+  "learning_summary": {
+    "mode": "PROPOSAL_ONLY",
+    "auto_apply_weights": false,
+    "learning_status": "INSUFFICIENT_HISTORY",
+    "min_samples_required": 20,
+    "total_ledger_records": 1,
+    "verifiable_samples": 0,
+    "sample_progress": "0/20",
+    "hit_rate_pct": null,
+    "regime_directional_hit_rate_pct": null,
+    "sentiment_kospi_correlation": null,
+    "sentiment_kospi_beta": null,
+    "sector_metrics": {
+      "semiconductor": {
+        "sector_label": "반도체",
+        "sample_count": 0,
+        "status": "INSUFFICIENT_HISTORY",
+        "hit_rate_pct": null,
+        "correlation": null,
+        "beta": null
+      },
+      "battery": {
+        "sector_label": "2차전지",
+        "sample_count": 0,
+        "status": "INSUFFICIENT_HISTORY",
+        "hit_rate_pct": null,
+        "correlation": null,
+        "beta": null
+      },
+      "bio_growth": {
+        "sector_label": "바이오/성장",
+        "sample_count": 0,
+        "status": "INSUFFICIENT_HISTORY",
+        "hit_rate_pct": null,
+        "correlation": null,
+        "beta": null
+      },
+      "fin_value": {
+        "sector_label": "금융/가치",
+        "sample_count": 0,
+        "status": "INSUFFICIENT_HISTORY",
+        "hit_rate_pct": null,
+        "correlation": null,
+        "beta": null
+      }
+    },
+    "note": "검증 가능 표본 0/20거래일 (20거래일 미만 — 허위 적중률·민감도 산출 금지, 표본 축적 중)"
+  }
+}

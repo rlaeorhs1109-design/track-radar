@@ -1,0 +1,903 @@
+{
+  "schema_version": "track-radar-overnight-global/1.0",
+  "mode": "PROPOSAL_ONLY",
+  "auto_execute": false,
+  "collected_at_kst": "2026-12-29 13:06 KST",
+  "collected_date_kst": "2026-12-29",
+  "latest_us_trade_date": "2026-12-28",
+  "stale": false,
+  "all_failed_fallback": false,
+  "futures_source": "UNAVAILABLE_USE_EWY_PROXY",
+  "kospi200_night_futures": {
+    "key": "KOSPI200_NIGHT_FUTURES",
+    "symbol": null,
+    "name": "KOSPI200 야간선물",
+    "category": "kr_night_futures",
+    "close": null,
+    "prev_close": null,
+    "change_abs": null,
+    "change_pct": null,
+    "trade_date": null,
+    "collected_at_kst": "2026-12-29 13:06 KST",
+    "stale": true,
+    "futures_source": "UNAVAILABLE_USE_EWY_PROXY",
+    "proxy_symbol": "EWY",
+    "proxy_change_pct": -1.366,
+    "proxy_trade_date": "2026-12-28",
+    "note": "무료 안정 KOSPI200 야간선물 소스 미확보로 null 유지 — EWY(MSCI Korea ETF) 프록시 전환"
+  },
+  "stats": {
+    "total_symbols": 10,
+    "live_ok": 10,
+    "fallback_preserved": 0,
+    "unavailable": 0,
+    "live_ok_keys": [
+      "SP500",
+      "NASDAQ",
+      "SOX",
+      "VIX",
+      "US10Y",
+      "EWY",
+      "USDKRW",
+      "TSLA",
+      "LIT",
+      "XBI"
+    ],
+    "fallback_preserved_keys": [],
+    "unavailable_keys": []
+  },
+  "symbols": {
+    "SP500": {
+      "key": "SP500",
+      "symbol": "^GSPC",
+      "name": "S&P 500",
+      "category": "us_index",
+      "unit": "pt",
+      "close": 7418.9702,
+      "prev_close": 7430.9302,
+      "change_abs": -11.96,
+      "change_pct": -0.161,
+      "trade_date": "2026-12-28",
+      "currency": "USD",
+      "collected_at_kst": "2026-12-29 13:06 KST",
+      "stale": false,
+      "source": "yahoo_chart_v8",
+      "fallback_reason": null
+    },
+    "NASDAQ": {
+      "key": "NASDAQ",
+      "symbol": "^IXIC",
+      "name": "나스닥 종합",
+      "category": "us_index",
+      "unit": "pt",
+      "close": 25090.6309,
+      "prev_close": 25187.1504,
+      "change_abs": -96.5195,
+      "change_pct": -0.383,
+      "trade_date": "2026-12-28",
+      "currency": "USD",
+      "collected_at_kst": "2026-12-29 13:06 KST",
+      "stale": false,
+      "source": "yahoo_chart_v8",
+      "fallback_reason": null
+    },
+    "SOX": {
+      "key": "SOX",
+      "symbol": "^SOX",
+      "name": "필라델피아 반도체",
+      "category": "us_index",
+      "unit": "pt",
+      "close": 9825.0742,
+      "prev_close": 9743.25,
+      "change_abs": 81.8242,
+      "change_pct": 0.84,
+      "trade_date": "2026-12-28",
+      "currency": "USD",
+      "collected_at_kst": "2026-12-29 13:06 KST",
+      "stale": false,
+      "source": "yahoo_chart_v8",
+      "fallback_reason": null
+    },
+    "VIX": {
+      "key": "VIX",
+      "symbol": "^VIX",
+      "name": "CBOE 변동성지수(VIX)",
+      "category": "us_index",
+      "unit": "pt",
+      "close": 15.43,
+      "prev_close": 14.82,
+      "change_abs": 0.61,
+      "change_pct": 4.116,
+      "trade_date": "2026-12-28",
+      "currency": "USD",
+      "collected_at_kst": "2026-12-29 13:06 KST",
+      "stale": false,
+      "source": "yahoo_chart_v8",
+      "fallback_reason": null
+    },
+    "US10Y": {
+      "key": "US10Y",
+      "symbol": "^TNX",
+      "name": "미국 10년물 국채금리",
+      "category": "us_index",
+      "unit": "pct",
+      "close": 5.036,
+      "prev_close": 5.028,
+      "change_abs": 0.008,
+      "change_pct": 0.159,
+      "trade_date": "2026-12-28",
+      "currency": "USD",
+      "collected_at_kst": "2026-12-29 13:06 KST",
+      "stale": false,
+      "source": "yahoo_chart_v8",
+      "fallback_reason": null,
+      "change_bp": 0.8
+    },
+    "EWY": {
+      "key": "EWY",
+      "symbol": "EWY",
+      "name": "MSCI Korea ETF (EWY)",
+      "category": "kr_proxy",
+      "unit": "usd",
+      "close": 124.96,
+      "prev_close": 126.69,
+      "change_abs": -1.73,
+      "change_pct": -1.366,
+      "trade_date": "2026-12-28",
+      "currency": "USD",
+      "collected_at_kst": "2026-12-29 13:06 KST",
+      "stale": false,
+      "source": "yahoo_chart_v8",
+      "fallback_reason": null
+    },
+    "USDKRW": {
+      "key": "USDKRW",
+      "symbol": "KRW=X",
+      "name": "원/달러 환율 (USD/KRW)",
+      "category": "kr_proxy",
+      "unit": "krw",
+      "close": 1333.08,
+      "prev_close": 1333.25,
+      "change_abs": -0.17,
+      "change_pct": -0.013,
+      "trade_date": "2026-12-29",
+      "currency": "KRW",
+      "collected_at_kst": "2026-12-29 13:06 KST",
+      "stale": false,
+      "source": "yahoo_chart_v8",
+      "fallback_reason": null
+    },
+    "TSLA": {
+      "key": "TSLA",
+      "symbol": "TSLA",
+      "name": "테슬라 (2차전지 참고)",
+      "category": "sector_ref",
+      "unit": "usd",
+      "close": 385.83,
+      "prev_close": 393.52,
+      "change_abs": -7.69,
+      "change_pct": -1.954,
+      "trade_date": "2026-12-28",
+      "currency": "USD",
+      "collected_at_kst": "2026-12-29 13:06 KST",
+      "stale": false,
+      "source": "yahoo_chart_v8",
+      "fallback_reason": null
+    },
+    "LIT": {
+      "key": "LIT",
+      "symbol": "LIT",
+      "name": "리튬·배터리 ETF (LIT)",
+      "category": "sector_ref",
+      "unit": "usd",
+      "close": 55.19,
+      "prev_close": 55.42,
+      "change_abs": -0.23,
+      "change_pct": -0.415,
+      "trade_date": "2026-12-28",
+      "currency": "USD",
+      "collected_at_kst": "2026-12-29 13:06 KST",
+      "stale": false,
+      "source": "yahoo_chart_v8",
+      "fallback_reason": null
+    },
+    "XBI": {
+      "key": "XBI",
+      "symbol": "XBI",
+      "name": "미국 바이오텍 ETF (XBI)",
+      "category": "sector_ref",
+      "unit": "usd",
+      "close": 155.3,
+      "prev_close": 157.14,
+      "change_abs": -1.84,
+      "change_pct": -1.171,
+      "trade_date": "2026-12-28",
+      "currency": "USD",
+      "collected_at_kst": "2026-12-29 13:06 KST",
+      "stale": false,
+      "source": "yahoo_chart_v8",
+      "fallback_reason": null
+    }
+  },
+  "kr_index_history": {
+    "KOSPI": [
+      {
+        "trade_date": "2026-12-15",
+        "close": 5010.04,
+        "prev_close": 5131.2402,
+        "change_pct": -2.362
+      },
+      {
+        "trade_date": "2026-12-16",
+        "close": 5039.6899,
+        "prev_close": 5010.04,
+        "change_pct": 0.592
+      },
+      {
+        "trade_date": "2026-12-17",
+        "close": 5153.6602,
+        "prev_close": 5039.6899,
+        "change_pct": 2.261
+      },
+      {
+        "trade_date": "2026-12-18",
+        "close": 5150.48,
+        "prev_close": 5153.6602,
+        "change_pct": -0.062
+      },
+      {
+        "trade_date": "2026-12-21",
+        "close": 5290.3398,
+        "prev_close": 5150.48,
+        "change_pct": 2.715
+      },
+      {
+        "trade_date": "2026-12-22",
+        "close": 5173.4102,
+        "prev_close": 5290.3398,
+        "change_pct": -2.21
+      },
+      {
+        "trade_date": "2026-12-23",
+        "close": 5223.4399,
+        "prev_close": 5173.4102,
+        "change_pct": 0.967
+      },
+      {
+        "trade_date": "2026-12-24",
+        "close": 5246.4302,
+        "prev_close": 5223.4399,
+        "change_pct": 0.44
+      },
+      {
+        "trade_date": "2026-12-28",
+        "close": 5139.0898,
+        "prev_close": 5246.4302,
+        "change_pct": -2.046
+      },
+      {
+        "trade_date": "2026-12-29",
+        "close": 5225.4199,
+        "prev_close": 5139.0898,
+        "change_pct": 1.68
+      }
+    ],
+    "KOSDAQ": [
+      {
+        "trade_date": "2026-12-15",
+        "close": 740.52,
+        "prev_close": 734.17,
+        "change_pct": 0.865
+      },
+      {
+        "trade_date": "2026-12-16",
+        "close": 732.52,
+        "prev_close": 740.52,
+        "change_pct": -1.08
+      },
+      {
+        "trade_date": "2026-12-17",
+        "close": 743.46,
+        "prev_close": 732.52,
+        "change_pct": 1.493
+      },
+      {
+        "trade_date": "2026-12-18",
+        "close": 746.92,
+        "prev_close": 743.46,
+        "change_pct": 0.465
+      },
+      {
+        "trade_date": "2026-12-21",
+        "close": 759.19,
+        "prev_close": 746.92,
+        "change_pct": 1.643
+      },
+      {
+        "trade_date": "2026-12-22",
+        "close": 744.27,
+        "prev_close": 759.19,
+        "change_pct": -1.965
+      },
+      {
+        "trade_date": "2026-12-23",
+        "close": 740.53,
+        "prev_close": 744.27,
+        "change_pct": -0.503
+      },
+      {
+        "trade_date": "2026-12-24",
+        "close": 737.23,
+        "prev_close": 740.53,
+        "change_pct": -0.446
+      },
+      {
+        "trade_date": "2026-12-28",
+        "close": 737.7,
+        "prev_close": 737.23,
+        "change_pct": 0.064
+      },
+      {
+        "trade_date": "2026-12-29",
+        "close": 754.84,
+        "prev_close": 737.7,
+        "change_pct": 2.323
+      }
+    ]
+  },
+  "kr_sector_rep_history": {
+    "005930": {
+      "ticker": "005930",
+      "symbol": "005930.KS",
+      "name": "삼성전자",
+      "sector": "semiconductor",
+      "series": [
+        {
+          "trade_date": "2026-12-15",
+          "close": 171700.0,
+          "prev_close": 175500.0,
+          "change_pct": -2.165
+        },
+        {
+          "trade_date": "2026-12-16",
+          "close": 174000.0,
+          "prev_close": 171700.0,
+          "change_pct": 1.34
+        },
+        {
+          "trade_date": "2026-12-17",
+          "close": 179000.0,
+          "prev_close": 174000.0,
+          "change_pct": 2.874
+        },
+        {
+          "trade_date": "2026-12-18",
+          "close": 178100.0,
+          "prev_close": 179000.0,
+          "change_pct": -0.503
+        },
+        {
+          "trade_date": "2026-12-21",
+          "close": 185600.0,
+          "prev_close": 178100.0,
+          "change_pct": 4.211
+        },
+        {
+          "trade_date": "2026-12-22",
+          "close": 178900.0,
+          "prev_close": 185600.0,
+          "change_pct": -3.61
+        },
+        {
+          "trade_date": "2026-12-23",
+          "close": 180800.0,
+          "prev_close": 178900.0,
+          "change_pct": 1.062
+        },
+        {
+          "trade_date": "2026-12-24",
+          "close": 183700.0,
+          "prev_close": 180800.0,
+          "change_pct": 1.604
+        },
+        {
+          "trade_date": "2026-12-28",
+          "close": 178700.0,
+          "prev_close": 183700.0,
+          "change_pct": -2.722
+        },
+        {
+          "trade_date": "2026-12-29",
+          "close": 180700.0,
+          "prev_close": 178700.0,
+          "change_pct": 1.119
+        }
+      ],
+      "stale": false
+    },
+    "000660": {
+      "ticker": "000660",
+      "symbol": "000660.KS",
+      "name": "SK하이닉스",
+      "sector": "semiconductor",
+      "series": [
+        {
+          "trade_date": "2026-12-15",
+          "close": 1155000.0,
+          "prev_close": 1191000.0,
+          "change_pct": -3.023
+        },
+        {
+          "trade_date": "2026-12-16",
+          "close": 1176000.0,
+          "prev_close": 1155000.0,
+          "change_pct": 1.818
+        },
+        {
+          "trade_date": "2026-12-17",
+          "close": 1224000.0,
+          "prev_close": 1176000.0,
+          "change_pct": 4.082
+        },
+        {
+          "trade_date": "2026-12-18",
+          "close": 1225000.0,
+          "prev_close": 1224000.0,
+          "change_pct": 0.082
+        },
+        {
+          "trade_date": "2026-12-21",
+          "close": 1247000.0,
+          "prev_close": 1225000.0,
+          "change_pct": 1.796
+        },
+        {
+          "trade_date": "2026-12-22",
+          "close": 1182000.0,
+          "prev_close": 1247000.0,
+          "change_pct": -5.213
+        },
+        {
+          "trade_date": "2026-12-23",
+          "close": 1177000.0,
+          "prev_close": 1182000.0,
+          "change_pct": -0.423
+        },
+        {
+          "trade_date": "2026-12-24",
+          "close": 1178000.0,
+          "prev_close": 1177000.0,
+          "change_pct": 0.085
+        },
+        {
+          "trade_date": "2026-12-28",
+          "close": 1134000.0,
+          "prev_close": 1178000.0,
+          "change_pct": -3.735
+        },
+        {
+          "trade_date": "2026-12-29",
+          "close": 1171000.0,
+          "prev_close": 1134000.0,
+          "change_pct": 3.263
+        }
+      ],
+      "stale": false
+    },
+    "373220": {
+      "ticker": "373220",
+      "symbol": "373220.KS",
+      "name": "LG에너지솔루션",
+      "sector": "battery",
+      "series": [
+        {
+          "trade_date": "2026-12-15",
+          "close": 348500.0,
+          "prev_close": 346000.0,
+          "change_pct": 0.723
+        },
+        {
+          "trade_date": "2026-12-16",
+          "close": 359500.0,
+          "prev_close": 348500.0,
+          "change_pct": 3.156
+        },
+        {
+          "trade_date": "2026-12-17",
+          "close": 358500.0,
+          "prev_close": 359500.0,
+          "change_pct": -0.278
+        },
+        {
+          "trade_date": "2026-12-18",
+          "close": 352500.0,
+          "prev_close": 358500.0,
+          "change_pct": -1.674
+        },
+        {
+          "trade_date": "2026-12-21",
+          "close": 352000.0,
+          "prev_close": 352500.0,
+          "change_pct": -0.142
+        },
+        {
+          "trade_date": "2026-12-22",
+          "close": 350500.0,
+          "prev_close": 352000.0,
+          "change_pct": -0.426
+        },
+        {
+          "trade_date": "2026-12-23",
+          "close": 349500.0,
+          "prev_close": 350500.0,
+          "change_pct": -0.285
+        },
+        {
+          "trade_date": "2026-12-24",
+          "close": 338500.0,
+          "prev_close": 349500.0,
+          "change_pct": -3.147
+        },
+        {
+          "trade_date": "2026-12-28",
+          "close": 342000.0,
+          "prev_close": 338500.0,
+          "change_pct": 1.034
+        },
+        {
+          "trade_date": "2026-12-29",
+          "close": 348750.0,
+          "prev_close": 342000.0,
+          "change_pct": 1.974
+        }
+      ],
+      "stale": false
+    },
+    "003670": {
+      "ticker": "003670",
+      "symbol": "003670.KS",
+      "name": "포스코퓨처엠",
+      "sector": "battery",
+      "series": [
+        {
+          "trade_date": "2026-12-15",
+          "close": 181900.0,
+          "prev_close": 186400.0,
+          "change_pct": -2.414
+        },
+        {
+          "trade_date": "2026-12-16",
+          "close": 185600.0,
+          "prev_close": 181900.0,
+          "change_pct": 2.034
+        },
+        {
+          "trade_date": "2026-12-17",
+          "close": 184100.0,
+          "prev_close": 185600.0,
+          "change_pct": -0.808
+        },
+        {
+          "trade_date": "2026-12-18",
+          "close": 183300.0,
+          "prev_close": 184100.0,
+          "change_pct": -0.435
+        },
+        {
+          "trade_date": "2026-12-21",
+          "close": 175800.0,
+          "prev_close": 183300.0,
+          "change_pct": -4.092
+        },
+        {
+          "trade_date": "2026-12-22",
+          "close": 173800.0,
+          "prev_close": 175800.0,
+          "change_pct": -1.138
+        },
+        {
+          "trade_date": "2026-12-23",
+          "close": 172800.0,
+          "prev_close": 173800.0,
+          "change_pct": -0.575
+        },
+        {
+          "trade_date": "2026-12-24",
+          "close": 168400.0,
+          "prev_close": 172800.0,
+          "change_pct": -2.546
+        },
+        {
+          "trade_date": "2026-12-28",
+          "close": 169000.0,
+          "prev_close": 168400.0,
+          "change_pct": 0.356
+        },
+        {
+          "trade_date": "2026-12-29",
+          "close": 175700.0,
+          "prev_close": 169000.0,
+          "change_pct": 3.964
+        }
+      ],
+      "stale": false
+    },
+    "207940": {
+      "ticker": "207940",
+      "symbol": "207940.KS",
+      "name": "삼성바이오로직스",
+      "sector": "bio_growth",
+      "series": [
+        {
+          "trade_date": "2026-12-15",
+          "close": 1425000.0,
+          "prev_close": 1520000.0,
+          "change_pct": -6.25
+        },
+        {
+          "trade_date": "2026-12-16",
+          "close": 1400000.0,
+          "prev_close": 1425000.0,
+          "change_pct": -1.754
+        },
+        {
+          "trade_date": "2026-12-17",
+          "close": 1405000.0,
+          "prev_close": 1400000.0,
+          "change_pct": 0.357
+        },
+        {
+          "trade_date": "2026-12-18",
+          "close": 1377000.0,
+          "prev_close": 1405000.0,
+          "change_pct": -1.993
+        },
+        {
+          "trade_date": "2026-12-21",
+          "close": 1365000.0,
+          "prev_close": 1377000.0,
+          "change_pct": -0.871
+        },
+        {
+          "trade_date": "2026-12-22",
+          "close": 1405000.0,
+          "prev_close": 1365000.0,
+          "change_pct": 2.93
+        },
+        {
+          "trade_date": "2026-12-23",
+          "close": 1440000.0,
+          "prev_close": 1405000.0,
+          "change_pct": 2.491
+        },
+        {
+          "trade_date": "2026-12-24",
+          "close": 1426000.0,
+          "prev_close": 1440000.0,
+          "change_pct": -0.972
+        },
+        {
+          "trade_date": "2026-12-28",
+          "close": 1464000.0,
+          "prev_close": 1426000.0,
+          "change_pct": 2.665
+        },
+        {
+          "trade_date": "2026-12-29",
+          "close": 1454000.0,
+          "prev_close": 1464000.0,
+          "change_pct": -0.683
+        }
+      ],
+      "stale": false
+    },
+    "068270": {
+      "ticker": "068270",
+      "symbol": "068270.KS",
+      "name": "셀트리온",
+      "sector": "bio_growth",
+      "series": [
+        {
+          "trade_date": "2026-12-15",
+          "close": 215000.0,
+          "prev_close": 226500.0,
+          "change_pct": -5.077
+        },
+        {
+          "trade_date": "2026-12-16",
+          "close": 212500.0,
+          "prev_close": 215000.0,
+          "change_pct": -1.163
+        },
+        {
+          "trade_date": "2026-12-17",
+          "close": 213500.0,
+          "prev_close": 212500.0,
+          "change_pct": 0.471
+        },
+        {
+          "trade_date": "2026-12-18",
+          "close": 211500.0,
+          "prev_close": 213500.0,
+          "change_pct": -0.937
+        },
+        {
+          "trade_date": "2026-12-21",
+          "close": 207500.0,
+          "prev_close": 211500.0,
+          "change_pct": -1.891
+        },
+        {
+          "trade_date": "2026-12-22",
+          "close": 213500.0,
+          "prev_close": 207500.0,
+          "change_pct": 2.892
+        },
+        {
+          "trade_date": "2026-12-23",
+          "close": 216000.0,
+          "prev_close": 213500.0,
+          "change_pct": 1.171
+        },
+        {
+          "trade_date": "2026-12-24",
+          "close": 212000.0,
+          "prev_close": 216000.0,
+          "change_pct": -1.852
+        },
+        {
+          "trade_date": "2026-12-28",
+          "close": 222000.0,
+          "prev_close": 212000.0,
+          "change_pct": 4.717
+        },
+        {
+          "trade_date": "2026-12-29",
+          "close": 223000.0,
+          "prev_close": 222000.0,
+          "change_pct": 0.45
+        }
+      ],
+      "stale": false
+    },
+    "105560": {
+      "ticker": "105560",
+      "symbol": "105560.KS",
+      "name": "KB금융",
+      "sector": "fin_value",
+      "series": [
+        {
+          "trade_date": "2026-12-15",
+          "close": 134000.0,
+          "prev_close": 144300.0,
+          "change_pct": -7.138
+        },
+        {
+          "trade_date": "2026-12-16",
+          "close": 135700.0,
+          "prev_close": 134000.0,
+          "change_pct": 1.269
+        },
+        {
+          "trade_date": "2026-12-17",
+          "close": 137300.0,
+          "prev_close": 135700.0,
+          "change_pct": 1.179
+        },
+        {
+          "trade_date": "2026-12-18",
+          "close": 137500.0,
+          "prev_close": 137300.0,
+          "change_pct": 0.146
+        },
+        {
+          "trade_date": "2026-12-21",
+          "close": 140200.0,
+          "prev_close": 137500.0,
+          "change_pct": 1.964
+        },
+        {
+          "trade_date": "2026-12-22",
+          "close": 140100.0,
+          "prev_close": 140200.0,
+          "change_pct": -0.071
+        },
+        {
+          "trade_date": "2026-12-23",
+          "close": 142700.0,
+          "prev_close": 140100.0,
+          "change_pct": 1.856
+        },
+        {
+          "trade_date": "2026-12-24",
+          "close": 143500.0,
+          "prev_close": 142700.0,
+          "change_pct": 0.561
+        },
+        {
+          "trade_date": "2026-12-28",
+          "close": 143500.0,
+          "prev_close": 143500.0,
+          "change_pct": 0.0
+        },
+        {
+          "trade_date": "2026-12-29",
+          "close": 143700.0,
+          "prev_close": 143500.0,
+          "change_pct": 0.139
+        }
+      ],
+      "stale": false
+    },
+    "055550": {
+      "ticker": "055550",
+      "symbol": "055550.KS",
+      "name": "신한지주",
+      "sector": "fin_value",
+      "series": [
+        {
+          "trade_date": "2026-12-15",
+          "close": 80100.0,
+          "prev_close": 86500.0,
+          "change_pct": -7.399
+        },
+        {
+          "trade_date": "2026-12-16",
+          "close": 81000.0,
+          "prev_close": 80100.0,
+          "change_pct": 1.124
+        },
+        {
+          "trade_date": "2026-12-17",
+          "close": 82000.0,
+          "prev_close": 81000.0,
+          "change_pct": 1.235
+        },
+        {
+          "trade_date": "2026-12-18",
+          "close": 82600.0,
+          "prev_close": 82000.0,
+          "change_pct": 0.732
+        },
+        {
+          "trade_date": "2026-12-21",
+          "close": 83600.0,
+          "prev_close": 82600.0,
+          "change_pct": 1.211
+        },
+        {
+          "trade_date": "2026-12-22",
+          "close": 83900.0,
+          "prev_close": 83600.0,
+          "change_pct": 0.359
+        },
+        {
+          "trade_date": "2026-12-23",
+          "close": 85700.0,
+          "prev_close": 83900.0,
+          "change_pct": 2.145
+        },
+        {
+          "trade_date": "2026-12-24",
+          "close": 86000.0,
+          "prev_close": 85700.0,
+          "change_pct": 0.35
+        },
+        {
+          "trade_date": "2026-12-28",
+          "close": 86100.0,
+          "prev_close": 86000.0,
+          "change_pct": 0.116
+        },
+        {
+          "trade_date": "2026-12-29",
+          "close": 86600.0,
+          "prev_close": 86100.0,
+          "change_pct": 0.581
+        }
+      ],
+      "stale": false
+    }
+  },
+  "errors": {}
+}
