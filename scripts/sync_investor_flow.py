@@ -2,9 +2,10 @@
 """
 Phase 3: 종목별 외인·기관 실수급 경량 수집기 (scripts/sync_investor_flow.py)
 - 네이버 모바일 기존 엔드포인트(https://m.stock.naver.com/api/stock/{ticker}/trend) 재활용 (추가 패키지 없음)
-- 대상: agents/portfolio_config.DEFAULT_PORTFOLIO_TICKERS + 기존 상위 추적 후보(최대 max_tickers건)
+- 대상: 포트폴리오 + driver_map(대장주·파생주) + valuation_data + flow_agent 추적 유니버스 전체 (기본 상한 100종목, KRX 2,711 전종목 크롤링 금지)
 - 저장: data/investor_flow_snapshots.json (atomic write: .tmp + os.replace)
 - [안전 가드레일]
+  · 종목 간 0.15~0.25초 지터 딜레이 + 타임아웃 가드로 네이버 API 차단 방지
   · 단건 실패 시 가짜 추정값 금지 -> 기존 스냅샷 보존(stale_fallback=True) 또는 null 유지
   · 전체 수집 실패 시 기존 유효 스냅샷을 덮어쓰지 않고 경고 로그 후 exit 0 반환 (Actions 중단 금지)
 """
@@ -14,6 +15,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import random
 import re
 import sys
 import time
@@ -35,7 +37,13 @@ except Exception:
 
 OUTPUT_PATH = os.path.join(DATA_DIR, "investor_flow_snapshots.json")
 FLOW_REPORT_PATH = os.path.join(REPORTS_DIR, "flow_agent_latest.json")
+VALUATION_REPORT_PATH = os.path.join(REPORTS_DIR, "valuation_agent_latest.json")
 DRIVER_MAP_PATH = os.path.join(DATA_DIR, "driver_map.json")
+VALUATION_DATA_PATH = os.path.join(DATA_DIR, "valuation_data.json")
+
+DEFAULT_MAX_TICKERS = 100
+JITTER_MIN_SEC = 0.15
+JITTER_MAX_SEC = 0.25
 
 KST = timezone(timedelta(hours=9))
 HEADERS = {
@@ -197,42 +205,89 @@ def fetch_stock_investor_flow(ticker: str, timeout: int = 8, retries: int = 2) -
     }
 
 
-def _build_target_tickers(explicit_tickers: list[str] | None = None, max_tickers: int = 20) -> list[str]:
+def _build_target_tickers(
+    explicit_tickers: list[str] | None = None,
+    max_tickers: int = DEFAULT_MAX_TICKERS,
+) -> list[str]:
+    """
+    추적 유니버스(포트폴리오 + driver_map 대장주/파생주 + valuation_data + flow_agent 추적 종목)를
+    중복 제거해 수집 목록 구성 (최대 max_tickers건, KRX 2,711 전종목 무차별 크롤링 방지).
+    """
+    cap = max(1, min(int(max_tickers), 100))
     ordered: list[str] = []
 
     def _add(tk_raw: str):
         tk = _pad_ticker(tk_raw)
-        if len(tk) == 6 and tk.isdigit() and tk not in ordered and len(ordered) < max_tickers:
+        if len(tk) == 6 and tk.isdigit() and tk not in ordered and len(ordered) < cap:
             ordered.append(tk)
 
+    # 1) 명시/기본 보유 포트폴리오 최우선
     for tk in (explicit_tickers or DEFAULT_PORTFOLIO_TICKERS):
         _add(tk)
 
-    # 기존 flow_agent 상위 후보 우선 포함
-    flow_doc = _load_json(FLOW_REPORT_PATH, {})
-    for c in ((flow_doc.get("trend_reversal_summary") or {}).get("candidates") or []):
-        if isinstance(c, dict) and c.get("ticker"):
-            _add(c["ticker"])
+    # explicit_tickers가 직접 주어진 CLI 호출이 아니면 추적 유니버스 전체 확장
+    if not explicit_tickers:
+        # 2) driver_map 대장주 + 파생주 전체
+        drv_doc = _load_json(DRIVER_MAP_PATH, {})
+        for drv in (drv_doc.get("drivers") or []):
+            if not isinstance(drv, dict):
+                continue
+            for ld in (drv.get("leaders") or []):
+                if isinstance(ld, dict) and ld.get("ticker"):
+                    _add(ld["ticker"])
+            for dv in (drv.get("derivatives") or []):
+                if isinstance(dv, dict) and dv.get("ticker"):
+                    _add(dv["ticker"])
 
-    # driver_map 대장주 보강
-    drv_doc = _load_json(DRIVER_MAP_PATH, {})
-    for drv in (drv_doc.get("drivers") or []):
-        if not isinstance(drv, dict):
-            continue
-        for ld in (drv.get("leaders") or []):
-            if isinstance(ld, dict) and ld.get("ticker"):
-                _add(ld["ticker"])
+        # 3) valuation_data.json 추적 대상 전 종목
+        val_doc = _load_json(VALUATION_DATA_PATH, {})
+        val_stocks = ((val_doc.get("valuation") or {}).get("stocks") or []) if isinstance(val_doc, dict) else []
+        for st in val_stocks:
+            if isinstance(st, dict) and st.get("ticker"):
+                _add(st["ticker"])
+
+        # 4) valuation_agent_latest.json (보유 진단 + 섹터별 저평가 TOP10 후보)
+        val_rep = _load_json(VALUATION_REPORT_PATH, {})
+        for row in (val_rep.get("portfolio_diagnostics") or []):
+            if isinstance(row, dict) and row.get("ticker"):
+                _add(row["ticker"])
+        by_sec = ((val_rep.get("sector_undervalued_top10") or {}).get("by_sector") or {})
+        if isinstance(by_sec, dict):
+            for arr in by_sec.values():
+                if not isinstance(arr, list):
+                    continue
+                for row in arr:
+                    if isinstance(row, dict) and row.get("ticker"):
+                        _add(row["ticker"])
+
+        # 5) 기존 flow_agent 상위 후보 및 전체 추적 종목 보강
+        flow_doc = _load_json(FLOW_REPORT_PATH, {})
+        for c in ((flow_doc.get("trend_reversal_summary") or {}).get("candidates") or []):
+            if isinstance(c, dict) and c.get("ticker"):
+                _add(c["ticker"])
+        for row in (flow_doc.get("all_tracked_flow_signals") or []):
+            if isinstance(row, dict) and row.get("ticker"):
+                _add(row["ticker"])
 
     return ordered
+
+
+def _has_valid_flow(rec: dict | None) -> bool:
+    return bool(
+        isinstance(rec, dict)
+        and (rec.get("stock_foreign_5d_net") is not None or rec.get("stock_inst_5d_net") is not None)
+    )
 
 
 def sync_investor_flow(
     tickers: list[str] | None = None,
     output_path: str = OUTPUT_PATH,
-    max_tickers: int = 20,
+    max_tickers: int = DEFAULT_MAX_TICKERS,
     timeout: int = 8,
     retries: int = 2,
+    jitter_range: tuple[float, float] = (JITTER_MIN_SEC, JITTER_MAX_SEC),
 ) -> dict:
+    started_at = time.perf_counter()
     now_str = _now_kst_str()
     prev_doc = _load_json(output_path, {})
     prev_tickers = prev_doc.get("tickers") if isinstance(prev_doc.get("tickers"), dict) else {}
@@ -247,7 +302,13 @@ def sync_investor_flow(
     }
     as_of_dates: list[str] = []
 
-    for tk in target_list:
+    j_lo, j_hi = jitter_range
+    for idx, tk in enumerate(target_list):
+        if idx > 0 and j_hi > 0:
+            delay = random.uniform(max(0.0, j_lo), max(j_lo, j_hi))
+            if delay > 0:
+                time.sleep(delay)
+
         prev_rec = prev_tickers.get(tk) if isinstance(prev_tickers.get(tk), dict) else None
         try:
             rec = fetch_stock_investor_flow(tk, timeout=timeout, retries=retries)
@@ -255,12 +316,14 @@ def sync_investor_flow(
             print(f"[경고] 수급 조회 예외({tk}): {exc}")
             rec = None
 
-        if rec is not None and (rec.get("stock_foreign_5d_net") is not None or rec.get("stock_inst_5d_net") is not None):
+        if _has_valid_flow(rec):
+            assert rec is not None
             out_tickers[tk] = rec
             stats["live_ok"] += 1
             if rec.get("as_of_date"):
                 as_of_dates.append(rec["as_of_date"])
-        elif prev_rec and (prev_rec.get("stock_foreign_5d_net") is not None or prev_rec.get("stock_inst_5d_net") is not None):
+        elif _has_valid_flow(prev_rec):
+            assert prev_rec is not None
             preserved = dict(prev_rec)
             preserved["stale_fallback"] = True
             preserved["updated_at"] = now_str
@@ -286,23 +349,41 @@ def sync_investor_flow(
             stats["failed_null"] += 1
             print(f"[경고] 수급 조회 실패({tk}) → null 유지")
 
-    # 전체 실패 시 기존 유효 스냅샷 덮어쓰지 않고 보존
+    # 기존 스냅샷에 존재하던 직전 유효 종목이 이번 목록 밖이라도 삭제하지 않고 백그라운드 보존
+    extra_preserved = 0
+    for old_tk, old_rec in prev_tickers.items():
+        ptk = _pad_ticker(old_tk)
+        if ptk and ptk not in out_tickers and _has_valid_flow(old_rec):
+            preserved = dict(old_rec)
+            preserved["stale_fallback"] = True
+            out_tickers[ptk] = preserved
+            extra_preserved += 1
+            if preserved.get("as_of_date"):
+                as_of_dates.append(preserved["as_of_date"])
+    if extra_preserved:
+        stats["extra_background_preserved"] = extra_preserved
+
+    elapsed_sec = round(time.perf_counter() - started_at, 2)
+
+    # 전체 실패 시 기존 유효 스냅샷 덮어쓰지 않고 보존 (exit 0)
     if stats["live_ok"] == 0 and prev_tickers:
         print("⚠ 전 종목 수급 조회 실패 — 기존 data/investor_flow_snapshots.json을 덮어쓰지 않고 보존합니다.")
         return {
             "output_path": output_path,
             "written": False,
+            "elapsed_sec": elapsed_sec,
             "stats": stats,
             "as_of_date": prev_doc.get("as_of_date"),
         }
 
-    latest_as_of = max(as_of_dates) if as_of_dates else None
+    latest_as_of = max(as_of_dates) if as_of_dates else prev_doc.get("as_of_date")
     payload = {
         "schema_version": "track-radar-investor-flow/1.0",
         "updated_at": now_str,
         "as_of_date": latest_as_of,
         "unit": "shares",
         "source": "naver-mobile-trend",
+        "elapsed_sec": elapsed_sec,
         "stats": stats,
         "tickers": out_tickers,
     }
@@ -311,6 +392,7 @@ def sync_investor_flow(
         "output_path": output_path,
         "written": True,
         "as_of_date": latest_as_of,
+        "elapsed_sec": elapsed_sec,
         "stats": stats,
         "sample_tickers": {
             tk: out_tickers[tk]
@@ -322,5 +404,9 @@ def sync_investor_flow(
 
 if __name__ == "__main__":
     cli_tks = [a for a in sys.argv[1:] if not a.startswith("--")]
-    res = sync_investor_flow(tickers=cli_tks or None)
-    print(json.dumps(res, ensure_ascii=False, indent=2))
+    try:
+        res = sync_investor_flow(tickers=cli_tks or None)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    except Exception as exc:
+        print(f"[경고] sync_investor_flow 예기치 못한 오류(안전 종료): {exc}", file=sys.stderr)
+    raise SystemExit(0)

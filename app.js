@@ -326,7 +326,7 @@
       marketFallbackReason: '',
       feedback: null,
       flowByTicker: new Map(),
-      radarFilter: 'all', // 'all' | 'stock_level' | 'accumulation' | 'early_up' | 'no_over'
+      radarFilter: 'stock_level', // 'stock_level' | 'all' | 'accumulation' | 'early_up' | 'no_over'
       radarSort: 'composite', // 'composite' | 'upside' | 'accum' | 'flow'
       selectedTicker: null,
       searchQuery: '',
@@ -1851,8 +1851,10 @@
     if (!flowItem || typeof flowItem !== 'object') return '';
     const badges = [];
     const srcMeta = getFlowSourceMeta(flowItem.flow_source);
+    const isFlowStale = Boolean(flowItem.flow_stale_fallback ?? flowItem.stale_fallback ?? flowItem.stock_flow?.stale_fallback);
     if (srcMeta.rank > 0 || !compact) {
-      badges.push(`<span class="pill ${srcMeta.cls}">${escapeHtml(srcMeta.label)}</span>`);
+      const lbl = (srcMeta.rank === 2 && isFlowStale) ? '실수급(보존)' : srcMeta.label;
+      badges.push(`<span class="pill ${srcMeta.cls}">${escapeHtml(lbl)}</span>`);
     }
     const accFlag = Boolean(flowItem.accumulation_flag ?? flowItem.technical?.accumulation_flag);
     if (accFlag) {
@@ -2013,8 +2015,9 @@
     }
     const parts = [];
     const src = String(flowItem.flow_source || '').toUpperCase();
+    const isFlowStale = Boolean(flowItem.flow_stale_fallback ?? flowItem.stale_fallback ?? flowItem.stock_flow?.stale_fallback);
     if (src === 'STOCK_LEVEL') {
-      parts.push('<span class="mbadge mbadge-real">실수급</span>');
+      parts.push(`<span class="mbadge mbadge-real">${isFlowStale ? '실수급(보존)' : '실수급'}</span>`);
     } else if (src === 'DRIVER_PROXY') {
       parts.push('<span class="mbadge mbadge-proxy">테마대리</span>');
     } else {
@@ -2596,7 +2599,7 @@
     const listEl = $('radarStockList');
     if (!listEl) return;
 
-    const filter = state.hub.radarFilter || 'all';
+    const filter = state.hub.radarFilter || 'stock_level';
     const sortMode = state.hub.radarSort || 'composite';
 
     $('radarFilterRow')?.querySelectorAll('[data-radar-filter]').forEach((b) => {
@@ -2650,11 +2653,17 @@
     });
 
     if ($('radarCountBadge')) {
-      $('radarCountBadge').textContent = `${filtered.length}종목 · 실수급 ${stockLevelCount} · 매집 ${accumCount}`;
+      const hiddenNonStock = Math.max(0, allItems.length - stockLevelCount);
+      $('radarCountBadge').textContent = (filter === 'stock_level' && hiddenNonStock > 0)
+        ? `실수급 ${filtered.length}/${allItems.length} · 매집 ${accumCount}`
+        : `${filtered.length}/${allItems.length}종목 · 실수급 ${stockLevelCount} · 매집 ${accumCount}`;
     }
 
     if (!filtered.length) {
-      listEl.innerHTML = `<div class="empty-box" style="padding:20px; border:none;"><p>선택한 조건에 해당하는 종목이 없습니다.</p></div>`;
+      const switchAllBtn = (filter !== 'all' && allItems.length > 0)
+        ? `<div style="margin-top:10px;"><button type="button" class="btn-sm primary" data-radar-reset-all="1">전체 종목 보기 (${allItems.length})</button></div>`
+        : '';
+      listEl.innerHTML = `<div class="empty-box" style="padding:20px; border:none;"><p>선택한 조건에 해당하는 종목이 없습니다.</p>${switchAllBtn}</div>`;
       if ($('radarDetailPanel')) $('radarDetailPanel').innerHTML = buildStockDetailHtml(null);
       return;
     }
@@ -5252,6 +5261,11 @@
       renderRadarTab();
     });
     $('radarStockList')?.addEventListener('click', (e) => {
+      if (e.target.closest('[data-radar-reset-all]')) {
+        state.hub.radarFilter = 'all';
+        renderRadarTab();
+        return;
+      }
       const row = e.target.closest('[data-radar-ticker]');
       if (!row) return;
       openStockDetail(row.dataset.radarTicker, row.dataset.radarName);

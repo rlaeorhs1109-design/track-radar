@@ -630,16 +630,30 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
     foreign_consec_buy_days = _to_int(_first_present(flow_sources_order, "foreign_consec_buy_days"))
     inst_consec_buy_days = _to_int(_first_present(flow_sources_order, "inst_consec_buy_days"))
 
+    inv_has_flow = any(
+        inv_snap.get(k) is not None and inv_snap.get(k) != ""
+        for k in ("stock_foreign_5d_net", "stock_inst_5d_net", "foreign_consec_buy_days", "inst_consec_buy_days")
+    )
     has_stock_level_flow = any(
         x is not None
         for x in (stock_foreign_5d_net, stock_inst_5d_net, foreign_consec_buy_days, inst_consec_buy_days)
     )
     if has_stock_level_flow:
         flow_source = "STOCK_LEVEL"
+        flow_stale_fallback = bool(inv_snap.get("stale_fallback")) if inv_has_flow else bool(m_snap.get("stale_fallback"))
+        flow_as_of_date = (
+            inv_snap.get("as_of_date")
+            or (tb["inv_flow_doc"].get("as_of_date") if inv_has_flow else None)
+            or None
+        )
     elif driver_sig:
         flow_source = "DRIVER_PROXY"
+        flow_stale_fallback = bool(inv_snap.get("stale_fallback")) if isinstance(inv_snap, dict) and inv_snap else False
+        flow_as_of_date = None
     else:
         flow_source = "UNAVAILABLE"
+        flow_stale_fallback = bool(inv_snap.get("stale_fallback")) if isinstance(inv_snap, dict) and inv_snap else False
+        flow_as_of_date = None
 
     # Phase 2: 상승 초입·매집 기술지표 옵셔널 필드 (결측 시 None 유지)
     tech_sources_order = [m_snap, v_snap, d_snap]
@@ -731,7 +745,8 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
             "순매수" if (stock_inst_5d_net is not None and stock_inst_5d_net > 0)
             else ("순매도" if (stock_inst_5d_net is not None and stock_inst_5d_net < 0) else "보합/미확인")
         )
-        flow_summary_str = f"종목 실수급(STOCK_LEVEL): 외인 {f_txt} · 기관 {i_txt}"
+        stale_suffix = " (직전 보존)" if flow_stale_fallback else ""
+        flow_summary_str = f"종목 실수급(STOCK_LEVEL{stale_suffix}): 외인 {f_txt} · 기관 {i_txt}"
     elif driver_sig:
         flow_summary_str = driver_sig.get("flow_summary") or "드라이버 수급 추정(DRIVER_PROXY)"
     else:
@@ -755,6 +770,8 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
         "driver_role": d_map.get("role") or d_snap.get("role") or None,
         "driver_strength": _to_float((driver_sig or {}).get("strength")),
         "flow_source": flow_source,
+        "stale_fallback": flow_stale_fallback,
+        "flow_stale_fallback": flow_stale_fallback,
         "foreign_flow_dir": (driver_sig or {}).get("foreign_flow_dir") or "UNAVAILABLE",
         "inst_flow_dir": (driver_sig or {}).get("inst_flow_dir") or "UNAVAILABLE",
         "stock_flow": {
@@ -762,6 +779,8 @@ def analyze_ticker_flow(ticker: str, tables: dict | None = None) -> dict:
             "stock_inst_5d_net": stock_inst_5d_net,
             "foreign_consec_buy_days": foreign_consec_buy_days,
             "inst_consec_buy_days": inst_consec_buy_days,
+            "as_of_date": flow_as_of_date,
+            "stale_fallback": flow_stale_fallback,
         },
         "flow_summary": flow_summary_str,
         "flow_score": flow_score,
@@ -826,13 +845,14 @@ def run_flow_agent(
         )
     ]
 
-    # 전체 분석 대상: 포트폴리오 + 드라이버 매핑 종목 + valuation_data 스냅샷 종목
+    # 전체 분석 대상: 포트폴리오 + 드라이버 매핑 종목 + valuation_data 스냅샷 + valuation_agent 후보 종목
     universe_tickers: list[str] = []
     seen: set[str] = set()
     for tk in (
         targets
         + list(tb["ticker_to_driver"].keys())
         + list(tb["val_stock_snap"].keys())
+        + list(tb["p2_by_ticker"].keys())
     ):
         ptk = _pad_ticker(tk)
         if ptk and ptk not in seen:
@@ -851,6 +871,7 @@ def run_flow_agent(
             "current_price": row["current_price"],
             "driver_name": row["driver_name"],
             "flow_source": row["flow_source"],
+            "stale_fallback": row["stale_fallback"],
             "flow_score": row["flow_score"],
             "flow_grade": row["flow_grade"],
             "foreign_flow_dir": row["foreign_flow_dir"],
@@ -906,11 +927,22 @@ def run_flow_agent(
         if isinstance(s, dict)
     ]
 
+    flow_coverage = {
+        "total_tracked": len(all_flow_signals),
+        "stock_level_count": sum(1 for r in all_flow_signals if r.get("flow_source") == "STOCK_LEVEL"),
+        "stock_level_stale_count": sum(
+            1 for r in all_flow_signals if r.get("flow_source") == "STOCK_LEVEL" and r.get("stale_fallback")
+        ),
+        "driver_proxy_count": sum(1 for r in all_flow_signals if r.get("flow_source") == "DRIVER_PROXY"),
+        "unavailable_count": sum(1 for r in all_flow_signals if r.get("flow_source") == "UNAVAILABLE"),
+    }
+
     report = {
         "schema_version": "track-radar-flow-agent/1.0",
         "generated_at": _now_kst_str(),
         "source_driver_updated_at": tb["drv_sig_doc"].get("updated_at") or "",
         "source_valuation_close_date": tb["val_rep_doc"].get("market_close_date") or "",
+        "flow_coverage": flow_coverage,
         "macro_liquidity": macro_summary,
         "driver_flow_signals": driver_signals_clean,
         "portfolio_flow_signals": portfolio_flow,

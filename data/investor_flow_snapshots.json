@@ -1,12 +1,13 @@
 {
   "schema_version": "track-radar-investor-flow/1.0",
-  "updated_at": "2026-12-29 03:16 KST",
+  "updated_at": "2026-12-29 15:38 KST",
   "as_of_date": "2026-12-28",
   "unit": "shares",
   "source": "naver-mobile-trend",
+  "elapsed_sec": 10.74,
   "stats": {
-    "total": 20,
-    "live_ok": 20,
+    "total": 40,
+    "live_ok": 40,
     "fallback_preserved": 0,
     "failed_null": 0
   },
@@ -22,7 +23,7 @@
       "as_of_date": "2026-12-28",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
+      "updated_at": "2026-12-29 15:38 KST"
     },
     "003670": {
       "ticker": "003670",
@@ -35,7 +36,7 @@
       "as_of_date": "2026-12-28",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
+      "updated_at": "2026-12-29 15:38 KST"
     },
     "487240": {
       "ticker": "487240",
@@ -48,7 +49,7 @@
       "as_of_date": "2026-12-28",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
+      "updated_at": "2026-12-29 15:38 KST"
     },
     "207940": {
       "ticker": "207940",
@@ -61,7 +62,7 @@
       "as_of_date": "2026-12-28",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
+      "updated_at": "2026-12-29 15:38 KST"
     },
     "005930": {
       "ticker": "005930",
@@ -74,124 +75,7 @@
       "as_of_date": "2026-12-28",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
-    },
-    "010120": {
-      "ticker": "010120",
-      "stock_foreign_5d_net": 17813,
-      "stock_inst_5d_net": 145208,
-      "unit": "shares",
-      "foreign_consec_buy_days": 0,
-      "inst_consec_buy_days": 3,
-      "days_sampled": 5,
-      "as_of_date": "2026-12-28",
-      "source": "naver-mobile-trend",
-      "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
-    },
-    "012450": {
-      "ticker": "012450",
-      "stock_foreign_5d_net": 16550,
-      "stock_inst_5d_net": 54607,
-      "unit": "shares",
-      "foreign_consec_buy_days": 0,
-      "inst_consec_buy_days": 5,
-      "days_sampled": 5,
-      "as_of_date": "2026-12-28",
-      "source": "naver-mobile-trend",
-      "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
-    },
-    "034020": {
-      "ticker": "034020",
-      "stock_foreign_5d_net": -89690,
-      "stock_inst_5d_net": 1470209,
-      "unit": "shares",
-      "foreign_consec_buy_days": 1,
-      "inst_consec_buy_days": 10,
-      "days_sampled": 5,
-      "as_of_date": "2026-12-28",
-      "source": "naver-mobile-trend",
-      "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
-    },
-    "068270": {
-      "ticker": "068270",
-      "stock_foreign_5d_net": 520364,
-      "stock_inst_5d_net": 60768,
-      "unit": "shares",
-      "foreign_consec_buy_days": 8,
-      "inst_consec_buy_days": 1,
-      "days_sampled": 5,
-      "as_of_date": "2026-12-28",
-      "source": "naver-mobile-trend",
-      "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
-    },
-    "000270": {
-      "ticker": "000270",
-      "stock_foreign_5d_net": -527998,
-      "stock_inst_5d_net": 1243662,
-      "unit": "shares",
-      "foreign_consec_buy_days": 1,
-      "inst_consec_buy_days": 6,
-      "days_sampled": 5,
-      "as_of_date": "2026-12-28",
-      "source": "naver-mobile-trend",
-      "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
-    },
-    "047810": {
-      "ticker": "047810",
-      "stock_foreign_5d_net": -57645,
-      "stock_inst_5d_net": 288076,
-      "unit": "shares",
-      "foreign_consec_buy_days": 1,
-      "inst_consec_buy_days": 5,
-      "days_sampled": 5,
-      "as_of_date": "2026-12-28",
-      "source": "naver-mobile-trend",
-      "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
-    },
-    "298040": {
-      "ticker": "298040",
-      "stock_foreign_5d_net": 968,
-      "stock_inst_5d_net": -1186,
-      "unit": "shares",
-      "foreign_consec_buy_days": 1,
-      "inst_consec_buy_days": 0,
-      "days_sampled": 5,
-      "as_of_date": "2026-12-28",
-      "source": "naver-mobile-trend",
-      "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
-    },
-    "373220": {
-      "ticker": "373220",
-      "stock_foreign_5d_net": 49369,
-      "stock_inst_5d_net": -30581,
-      "unit": "shares",
-      "foreign_consec_buy_days": 2,
-      "inst_consec_buy_days": 1,
-      "days_sampled": 5,
-      "as_of_date": "2026-12-28",
-      "source": "naver-mobile-trend",
-      "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
-    },
-    "005490": {
-      "ticker": "005490",
-      "stock_foreign_5d_net": -57287,
-      "stock_inst_5d_net": -100184,
-      "unit": "shares",
-      "foreign_consec_buy_days": 0,
-      "inst_consec_buy_days": 0,
-      "days_sampled": 5,
-      "as_of_date": "2026-12-28",
-      "source": "naver-mobile-trend",
-      "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
+      "updated_at": "2026-12-29 15:38 KST"
     },
     "000660": {
       "ticker": "000660",
@@ -204,7 +88,46 @@
       "as_of_date": "2026-12-28",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
+      "updated_at": "2026-12-29 15:38 KST"
+    },
+    "042700": {
+      "ticker": "042700",
+      "stock_foreign_5d_net": -132441,
+      "stock_inst_5d_net": -146822,
+      "unit": "shares",
+      "foreign_consec_buy_days": 1,
+      "inst_consec_buy_days": 0,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:38 KST"
+    },
+    "007660": {
+      "ticker": "007660",
+      "stock_foreign_5d_net": -48047,
+      "stock_inst_5d_net": -179410,
+      "unit": "shares",
+      "foreign_consec_buy_days": 3,
+      "inst_consec_buy_days": 0,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:38 KST"
+    },
+    "058470": {
+      "ticker": "058470",
+      "stock_foreign_5d_net": 89816,
+      "stock_inst_5d_net": -45795,
+      "unit": "shares",
+      "foreign_consec_buy_days": 4,
+      "inst_consec_buy_days": 1,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:38 KST"
     },
     "267260": {
       "ticker": "267260",
@@ -217,7 +140,59 @@
       "as_of_date": "2026-12-28",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
+      "updated_at": "2026-12-29 15:38 KST"
+    },
+    "298040": {
+      "ticker": "298040",
+      "stock_foreign_5d_net": 968,
+      "stock_inst_5d_net": -1186,
+      "unit": "shares",
+      "foreign_consec_buy_days": 1,
+      "inst_consec_buy_days": 0,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:38 KST"
+    },
+    "010120": {
+      "ticker": "010120",
+      "stock_foreign_5d_net": 17813,
+      "stock_inst_5d_net": 145208,
+      "unit": "shares",
+      "foreign_consec_buy_days": 0,
+      "inst_consec_buy_days": 3,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:38 KST"
+    },
+    "034020": {
+      "ticker": "034020",
+      "stock_foreign_5d_net": -89690,
+      "stock_inst_5d_net": 1470209,
+      "unit": "shares",
+      "foreign_consec_buy_days": 1,
+      "inst_consec_buy_days": 10,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:38 KST"
+    },
+    "012450": {
+      "ticker": "012450",
+      "stock_foreign_5d_net": 16550,
+      "stock_inst_5d_net": 54607,
+      "unit": "shares",
+      "foreign_consec_buy_days": 0,
+      "inst_consec_buy_days": 5,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:38 KST"
     },
     "064350": {
       "ticker": "064350",
@@ -230,7 +205,33 @@
       "as_of_date": "2026-12-28",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
+      "updated_at": "2026-12-29 15:38 KST"
+    },
+    "079550": {
+      "ticker": "079550",
+      "stock_foreign_5d_net": 60303,
+      "stock_inst_5d_net": 247956,
+      "unit": "shares",
+      "foreign_consec_buy_days": 0,
+      "inst_consec_buy_days": 5,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "047810": {
+      "ticker": "047810",
+      "stock_foreign_5d_net": -57645,
+      "stock_inst_5d_net": 288076,
+      "unit": "shares",
+      "foreign_consec_buy_days": 1,
+      "inst_consec_buy_days": 5,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
     },
     "105560": {
       "ticker": "105560",
@@ -243,7 +244,7 @@
       "as_of_date": "2026-12-28",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
+      "updated_at": "2026-12-29 15:39 KST"
     },
     "005380": {
       "ticker": "005380",
@@ -256,7 +257,46 @@
       "as_of_date": "2026-12-28",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "000270": {
+      "ticker": "000270",
+      "stock_foreign_5d_net": -527998,
+      "stock_inst_5d_net": 1243662,
+      "unit": "shares",
+      "foreign_consec_buy_days": 1,
+      "inst_consec_buy_days": 6,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "055550": {
+      "ticker": "055550",
+      "stock_foreign_5d_net": 86283,
+      "stock_inst_5d_net": 166252,
+      "unit": "shares",
+      "foreign_consec_buy_days": 1,
+      "inst_consec_buy_days": 14,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "086790": {
+      "ticker": "086790",
+      "stock_foreign_5d_net": -34384,
+      "stock_inst_5d_net": 165695,
+      "unit": "shares",
+      "foreign_consec_buy_days": 0,
+      "inst_consec_buy_days": 3,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
     },
     "196170": {
       "ticker": "196170",
@@ -269,7 +309,228 @@
       "as_of_date": "2026-12-28",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-29 03:16 KST"
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "068270": {
+      "ticker": "068270",
+      "stock_foreign_5d_net": 520364,
+      "stock_inst_5d_net": 60768,
+      "unit": "shares",
+      "foreign_consec_buy_days": 8,
+      "inst_consec_buy_days": 1,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "035420": {
+      "ticker": "035420",
+      "stock_foreign_5d_net": 219291,
+      "stock_inst_5d_net": 213980,
+      "unit": "shares",
+      "foreign_consec_buy_days": 6,
+      "inst_consec_buy_days": 0,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "373220": {
+      "ticker": "373220",
+      "stock_foreign_5d_net": 49369,
+      "stock_inst_5d_net": -30581,
+      "unit": "shares",
+      "foreign_consec_buy_days": 2,
+      "inst_consec_buy_days": 1,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "005490": {
+      "ticker": "005490",
+      "stock_foreign_5d_net": -57287,
+      "stock_inst_5d_net": -100184,
+      "unit": "shares",
+      "foreign_consec_buy_days": 0,
+      "inst_consec_buy_days": 0,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "011200": {
+      "ticker": "011200",
+      "stock_foreign_5d_net": 304910,
+      "stock_inst_5d_net": 666895,
+      "unit": "shares",
+      "foreign_consec_buy_days": 4,
+      "inst_consec_buy_days": 0,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "030200": {
+      "ticker": "030200",
+      "stock_foreign_5d_net": 67746,
+      "stock_inst_5d_net": 71512,
+      "unit": "shares",
+      "foreign_consec_buy_days": 1,
+      "inst_consec_buy_days": 4,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "003490": {
+      "ticker": "003490",
+      "stock_foreign_5d_net": 1480038,
+      "stock_inst_5d_net": -1708884,
+      "unit": "shares",
+      "foreign_consec_buy_days": 6,
+      "inst_consec_buy_days": 0,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "259960": {
+      "ticker": "259960",
+      "stock_foreign_5d_net": -50052,
+      "stock_inst_5d_net": -42217,
+      "unit": "shares",
+      "foreign_consec_buy_days": 0,
+      "inst_consec_buy_days": 0,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "377300": {
+      "ticker": "377300",
+      "stock_foreign_5d_net": -391598,
+      "stock_inst_5d_net": 143731,
+      "unit": "shares",
+      "foreign_consec_buy_days": 0,
+      "inst_consec_buy_days": 1,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "323410": {
+      "ticker": "323410",
+      "stock_foreign_5d_net": -128797,
+      "stock_inst_5d_net": 338056,
+      "unit": "shares",
+      "foreign_consec_buy_days": 1,
+      "inst_consec_buy_days": 11,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "229640": {
+      "ticker": "229640",
+      "stock_foreign_5d_net": -573882,
+      "stock_inst_5d_net": 60915,
+      "unit": "shares",
+      "foreign_consec_buy_days": 0,
+      "inst_consec_buy_days": 1,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "000640": {
+      "ticker": "000640",
+      "stock_foreign_5d_net": 28473,
+      "stock_inst_5d_net": -2679,
+      "unit": "shares",
+      "foreign_consec_buy_days": 16,
+      "inst_consec_buy_days": 0,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "347700": {
+      "ticker": "347700",
+      "stock_foreign_5d_net": -350798,
+      "stock_inst_5d_net": 426134,
+      "unit": "shares",
+      "foreign_consec_buy_days": 1,
+      "inst_consec_buy_days": 4,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "005810": {
+      "ticker": "005810",
+      "stock_foreign_5d_net": 1339,
+      "stock_inst_5d_net": 12930,
+      "unit": "shares",
+      "foreign_consec_buy_days": 0,
+      "inst_consec_buy_days": 5,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "012330": {
+      "ticker": "012330",
+      "stock_foreign_5d_net": -147175,
+      "stock_inst_5d_net": 475291,
+      "unit": "shares",
+      "foreign_consec_buy_days": 1,
+      "inst_consec_buy_days": 13,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "138040": {
+      "ticker": "138040",
+      "stock_foreign_5d_net": 12355,
+      "stock_inst_5d_net": 173271,
+      "unit": "shares",
+      "foreign_consec_buy_days": 1,
+      "inst_consec_buy_days": 11,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
+    },
+    "051910": {
+      "ticker": "051910",
+      "stock_foreign_5d_net": -24888,
+      "stock_inst_5d_net": 80845,
+      "unit": "shares",
+      "foreign_consec_buy_days": 0,
+      "inst_consec_buy_days": 14,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-28",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2026-12-29 15:39 KST"
     }
   }
 }
