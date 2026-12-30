@@ -165,17 +165,50 @@
           <div class="br-kpi-sub mts-num ${credRatio !== null && credRatio >= 35 ? 'kr-warn' : 'kr-emerald'}">신용 ${cred !== null ? `${cred.toFixed(2)}조` : '-'} (${credRatio !== null ? `${credRatio.toFixed(1)}%` : '-'})</div>
         </div>
         <div class="br-kpi-cell">
-          <div class="br-kpi-lbl">당일 외인 · 기관</div>
+          <div class="br-kpi-lbl">당일 코스피 외인 · 기관</div>
           <div class="br-kpi-val mts-num ${pctCls(m.day_foreign_kp_eok)}">외 ${esc(fmtEok(m.day_foreign_kp_eok))}</div>
           <div class="br-kpi-sub mts-num ${pctCls(m.day_inst_kp_eok)}">기 ${esc(fmtEok(m.day_inst_kp_eok))}</div>
         </div>
         <div class="br-kpi-cell">
-          <div class="br-kpi-lbl">당일 선물 · 5일 외인</div>
-          <div class="br-kpi-val mts-num ${pctCls(m.day_futures_f_eok)}">선 ${esc(fmtEok(m.day_futures_f_eok))}</div>
-          <div class="br-kpi-sub mts-num ${pctCls(m.sum5_foreign_kp_eok)}">5D ${esc(fmtEok(m.sum5_foreign_kp_eok))}</div>
+          <div class="br-kpi-lbl">당일 코스닥 외인 · 기관</div>
+          <div class="br-kpi-val mts-num ${pctCls(m.day_foreign_kd_eok)}">외 ${esc(fmtEok(m.day_foreign_kd_eok))}</div>
+          <div class="br-kpi-sub mts-num ${pctCls(m.day_inst_kd_eok)}">기 ${esc(fmtEok(m.day_inst_kd_eok))}</div>
         </div>
       </div>
     `;
+
+    // 중소형주 · 코스닥 중심 설명 & 섹터 순환매 섹션
+    const ks = post.kosdaq_smallcap && typeof post.kosdaq_smallcap === 'object' ? post.kosdaq_smallcap : null;
+    let kosdaqBlock = '';
+    if (ks) {
+      const spread = safeNum(ks.kosdaq_vs_kospi_spread_pp);
+      const spreadCls = spread !== null ? (spread > 0 ? 'pill-kr-up' : spread < 0 ? 'pill-kr-down' : 'pill-neutral') : 'pill-neutral';
+      const isStaleKs = ks.status === 'STALE_DELAYED';
+      const strongArr = Array.isArray(ks.strong_sectors) ? ks.strong_sectors : [];
+      const weakArr = Array.isArray(ks.weak_sectors) ? ks.weak_sectors : [];
+      const sectorPills = [
+        ...strongArr.map((s) => `<span class="pill pill-kr-up mts-num">${esc(s?.name || '-')}${safeNum(s?.momentum_5d) !== null ? ` ${esc(fmtPct(s.momentum_5d, 1))}` : ''}</span>`),
+        ...weakArr.map((s) => `<span class="pill pill-kr-down mts-num">${esc(s?.name || '-')}${safeNum(s?.momentum_5d) !== null ? ` ${esc(fmtPct(s.momentum_5d, 1))}` : ''}</span>`)
+      ].join('');
+
+      kosdaqBlock = `
+        <div class="br-sub-section">
+          <div class="br-sub-head">
+            <strong>중소형주 · 코스닥 흐름 &amp; 섹터 순환매</strong>
+            <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+              ${isStaleKs ? '<span class="pill pill-kr-warn">기준일 지연</span>' : ''}
+              ${spread !== null ? `<span class="pill ${spreadCls} mts-num">코스닥 상대강도 ${spread > 0 ? '+' : ''}${spread.toFixed(2)}%p</span>` : ''}
+            </div>
+          </div>
+          <div class="br-kosdaq-box ${isStaleKs ? 'is-stale' : ''}">
+            <div class="br-kosdaq-headline">${esc(ks.headline || '')}</div>
+            <div class="br-kosdaq-desc">${esc(ks.cause_summary || '')}</div>
+            ${ks.sector_rotation_line ? `<div class="br-kosdaq-rot">${esc(ks.sector_rotation_line)}</div>` : ''}
+            ${sectorPills ? `<div class="br-chip-wrap" style="margin-top:6px;">${sectorPills}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
 
     let ovBlock = '';
     if (ov.available) {
@@ -302,7 +335,8 @@
 
     const freshHtml = `
       <div class="br-fresh-bar mts-num">
-        <span>시장 ${esc(fresh.market_data_as_of || '-')}</span>
+        <span>지수 ${esc(fresh.index_as_of || fresh.market_data_as_of || '-')}${fresh.index_source ? ` (${esc(fresh.index_source)})` : ''}</span>
+        <span>예탁·신용(T+1) ${esc(fresh.market_data_as_of || '-')}</span>
         <span>미국 ${esc(fresh.overnight_us_as_of || '-')}</span>
         <span>수급/리스크 ${esc(fresh.risk_as_of || fresh.flow_as_of || '-')}</span>
         <span>DART ${esc(fresh.dart_as_of || '-')}</span>
@@ -314,6 +348,7 @@
     return `
       <div class="br-detail-body">
         <div class="br-sub-section">${marketGrid}</div>
+        ${kosdaqBlock}
         ${ovBlock}
         ${holdingsHtml}
         ${dartNewsHtml}
@@ -365,10 +400,16 @@
         const macroCls = macroSig === 'ALLOW' ? 'pill-emerald' : macroSig === 'BLOCK' ? 'pill-kr-down' : 'pill-kr-warn';
         const m = post.market_metrics || {};
         const ov = post.overnight || {};
+        const isStaleDate = Boolean(post.date_mismatch_stale || m.date_mismatch_stale);
+        const kpVal = safeNum(m.kospi);
         const kpPct = safeNum(m.kospi_pct);
+        const kdVal = safeNum(m.kosdaq);
+        const kdPct = safeNum(m.kosdaq_pct);
         const kpCls = kpPct !== null ? (kpPct > 0 ? 'kr-up' : kpPct < 0 ? 'kr-down' : 'muted-txt') : 'muted-txt';
+        const kdCls = kdPct !== null ? (kdPct > 0 ? 'kr-up' : kdPct < 0 ? 'kr-down' : 'muted-txt') : 'muted-txt';
         const credR = safeNum(m.credit_ratio);
         const depT = safeNum(m.deposit_tril);
+        const idxAsOf = m.as_of_date || post.data_freshness?.index_as_of || '-';
 
         return `
           <article class="br-card ${isOpen ? 'expanded' : ''}" data-br-post-id="${esc(pid)}">
@@ -377,6 +418,7 @@
                 <span class="br-date mts-num">${esc(post.date || '-')}</span>
                 <span class="pill ${slotCls}">${esc(post.slot_label || (isMorning ? '장전' : '장마감'))} · ${esc(post.slot_time_kst || '')}</span>
                 <span class="pill ${macroCls}">${esc(macroSig)} · ${esc(post.macro?.label || '')}</span>
+                ${isStaleDate ? `<span class="pill pill-kr-warn" data-br-stale-badge="1">${esc(post.stale_notice || `기준일 ${idxAsOf} 지연`)}</span>` : ''}
                 <span class="pill pill-neutral">PROPOSAL_ONLY</span>
               </div>
               <button type="button" class="btn-sm ${isOpen ? 'primary' : ''}" data-br-toggle="${esc(pid)}" aria-expanded="${isOpen ? 'true' : 'false'}">
@@ -386,18 +428,19 @@
 
             <h3 class="br-title">${esc(post.title || '시황 일지')}</h3>
 
-            <div class="br-weather-box">
-              <span class="br-weather-ico" aria-hidden="true">${isMorning ? '🌅' : '🌇'}</span>
+            <div class="br-weather-box ${isStaleDate ? 'is-stale' : ''}">
+              <span class="br-weather-ico" aria-hidden="true">${isStaleDate ? '⏳' : (isMorning ? '🌅' : '🌇')}</span>
               <span class="br-weather-txt">${esc(post.weather_line || '')}</span>
             </div>
 
             <p class="br-sage-summary">${esc(post.sage_summary || '')}</p>
 
             <div class="br-quick-strip mts-num">
-              <span>KOSPI <strong class="${kpCls}">${esc(fmtPct(kpPct, 2))}</strong></span>
+              <span>KOSPI <strong class="${kpCls}">${kpVal !== null ? `${kpVal.toLocaleString('ko-KR', { maximumFractionDigits: 2 })} ` : ''}${esc(fmtPct(kpPct, 2))}</strong></span>
+              <span>KOSDAQ <strong class="${kdCls}">${kdVal !== null ? `${kdVal.toLocaleString('ko-KR', { maximumFractionDigits: 2 })} ` : ''}${esc(fmtPct(kdPct, 2))}</strong></span>
               <span>예탁금(T+1) <strong>${depT !== null ? `${depT.toFixed(2)}조` : '-'}</strong></span>
               <span>신용비율(T+1) <strong>${credR !== null ? `${credR.toFixed(1)}%` : '-'}</strong></span>
-              ${ov.available && ov.regime ? `<span>야간 <strong>${esc(ov.regime)}</strong></span>` : ''}
+              <span class="muted-txt">지수기준 ${esc(idxAsOf)}</span>
             </div>
 
             ${isOpen ? renderPostDetailHtml(post) : ''}

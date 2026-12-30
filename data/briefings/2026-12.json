@@ -1,7 +1,7 @@
 {
   "schema_version": "track-radar-briefings-month/1.0",
   "month": "2026-12",
-  "updated_at_kst": "2026-12-30 12:02 KST",
+  "updated_at_kst": "2026-12-30 18:32 KST",
   "post_count": 4,
   "posts": [
     {
@@ -11,12 +11,19 @@
       "slot": "closing",
       "slot_label": "장마감",
       "slot_time_kst": "17:15 KST",
-      "generated_at_kst": "2026-12-30 01:03 KST",
+      "generated_at_kst": "2026-12-30 18:32 KST",
       "mode": "PROPOSAL_ONLY",
-      "title": "장마감 시황 일지 · 햇살 비춘 장세, 비중 원칙 복기의 저녁",
-      "weather_line": "오랜만에 맑은 햇살이 비춘 저녁입니다. 기분 좋은 날일수록 들뜨지 말고 원칙과 비중 상한을 다시 확인하세요.",
-      "sage_summary": "기준일 코스피 +1.93%, 국내 매크로 브레이크는 BLOCK 상태입니다. 증시 대기 실탄인 고객예탁금(T+1)은 85.76조 원 수준이며, 신용비율(T+1)은 30.1%로 빚투 과열 경계선(35%) 아래에 머물러 있지만 무리한 빚투를 피하고 인내심 있게 기다리는 태도가 장기 수익을 지킵니다. 보유 종목 중 재검증 대상(2종목)은 추격보다 실적·공시 전제 확인이 우선입니다.",
+      "market_tone": "DIVERGENCE_KOSDAQ_STRONG",
+      "date_mismatch_stale": false,
+      "stale_notice": null,
+      "title": "장마감 시황 일지 · 코스피 약세(-1.16%)·코스닥 강세(+2.27%), 중소형 순환매의 저녁",
+      "weather_line": "대형주(코스피)에는 소나기가 내렸지만 중소형주(코스닥)에는 햇살이 비춘 엇갈린 저녁입니다. 지수 하나만 보고 단정하지 말고 자금이 도는 섹터와 안전마진을 함께 살피세요.",
+      "sage_summary": "기준일(2026-12-30) 코스피 5,177.80(-1.16%) · 코스닥 779.11(+2.27%) 마감, 국내 매크로 브레이크는 BLOCK 상태입니다. 증시 대기 실탄인 고객예탁금(T+1)은 85.76조 원 수준이며, 신용비율(T+1)은 30.1%로 빚투 과열 경계선(35%) 아래에 머물러 있지만 무리한 빚투를 피하고 인내심 있게 기다리는 태도가 장기 수익을 지킵니다. 보유 종목 중 재검증 대상(2종목)은 추격보다 실적·공시 전제 확인이 우선입니다.",
       "beginner_tips": [
+        {
+          "term": "코스피 vs 코스닥 괴리 (순환매)",
+          "explain": "대형주 비중이 큰 코스피와 중소형·성장주 비중이 큰 코스닥이 반대로 움직이면, 시장 자금이 대형주에서 중소형·테마주로 이동하는 순환매 신호일 수 있습니다."
+        },
         {
           "term": "안전마진 (1층 선행 적정가)",
           "explain": "기업의 예상 이익과 순자산으로 계산한 제값보다 현재 주가가 얼마나 싼지 보여줍니다. 쌀수록 손실 위험을 줄여주는 방패가 됩니다."
@@ -24,10 +31,6 @@
         {
           "term": "예탁금 · 신용비율 (T+1)",
           "explain": "예탁금은 주식 계좌에 대기 중인 '새 현금(실탄)', 신용융자는 빌려서 산 '빚투'입니다. 통계는 결제 기준 하루 늦게(T+1) 확정됩니다."
-        },
-        {
-          "term": "매크로 브레이크 (ALLOW / REDUCE / BLOCK)",
-          "explain": "시장 전체 유동성 신호등입니다. 노란불(REDUCE)에서는 한 번에 몰아 사지 않고 비중을 줄여 천천히 대응합니다."
         }
       ],
       "macro": {
@@ -40,30 +43,30 @@
       },
       "overnight": {
         "available": true,
-        "us_trade_date": "2026-12-28",
-        "target_kr_trade_date": "2026-12-29",
+        "us_trade_date": "2026-12-29",
+        "target_kr_trade_date": "2026-12-30",
         "regime": "RISK_OFF",
-        "sentiment_score": 36.62,
+        "sentiment_score": 32.96,
         "kr_proxy_used": "EWY_PROXY",
-        "overlay_label": "장초반 보수적 축소 경계 (REDUCE 강화 제안)",
-        "sp500_pct": -0.161,
-        "nasdaq_pct": -0.383,
-        "sox_pct": 0.84,
-        "ewy_pct": -1.366,
-        "usdkrw_close": 1333.08,
-        "us10y_close": 5.036,
+        "overlay_label": "BLOCK 방어 강화",
+        "sp500_pct": -0.345,
+        "nasdaq_pct": -0.615,
+        "sox_pct": -1.937,
+        "ewy_pct": -0.08,
+        "usdkrw_close": 1336.38,
+        "us10y_close": 5.064,
         "sector_directions": {
           "semiconductor": {
             "label": "반도체",
-            "direction": "NEUTRAL"
+            "direction": "HEADWIND"
           },
           "battery": {
             "label": "2차전지",
-            "direction": "HEADWIND"
+            "direction": "NEUTRAL"
           },
           "bio_growth": {
             "label": "바이오/성장",
-            "direction": "HEADWIND"
+            "direction": "NEUTRAL"
           },
           "fin_value": {
             "label": "금융/가치",
@@ -72,22 +75,89 @@
         }
       },
       "market_metrics": {
-        "as_of_date": "2026-12-29",
-        "kospi": 5238.44,
-        "kospi_pct": 1.93,
-        "kosdaq": 761.8,
-        "kosdaq_pct": 3.27,
+        "as_of_date": "2026-12-30",
+        "index_source": "naver-mobile-index",
+        "stock_money_as_of_date": "2026-12-29",
+        "date_mismatch_stale": false,
+        "kospi": 5177.8,
+        "kospi_pct": -1.16,
+        "kosdaq": 779.11,
+        "kosdaq_pct": 2.27,
+        "kosdaq_vs_kospi_spread_pp": 3.43,
         "usdkrw": 1331.2,
         "total_val_tril": 21.55,
         "deposit_tril": 85.76,
         "credit_tril": 25.82,
         "credit_ratio": 30.1,
         "deposit_credit_lag": "T+1",
-        "day_foreign_kp_eok": -4162.0,
-        "day_inst_kp_eok": -898.0,
-        "day_futures_f_eok": 6260.0,
+        "day_foreign_kp_eok": -2397.0,
+        "day_inst_kp_eok": -9305.0,
+        "day_foreign_kd_eok": 723.0,
+        "day_inst_kd_eok": 2137.0,
+        "day_futures_f_eok": null,
         "sum5_foreign_kp_eok": -13943.0,
         "sum5_inst_kp_eok": 41365.0
+      },
+      "kosdaq_smallcap": {
+        "status": "OK",
+        "as_of_date": "2026-12-30",
+        "driver_as_of_date": "2026-12-29",
+        "kospi": 5177.8,
+        "kospi_pct": -1.16,
+        "kosdaq": 779.11,
+        "kosdaq_pct": 2.27,
+        "kosdaq_vs_kospi_spread_pp": 3.43,
+        "kosdaq_day_foreign_eok": 723.0,
+        "kosdaq_day_inst_eok": 2137.0,
+        "kospi_day_foreign_eok": -2397.0,
+        "kospi_day_inst_eok": -9305.0,
+        "headline": "코스닥 강세·코스피 약세 괴리 (상대강도 +3.43%p)",
+        "cause_summary": "코스닥(+2.27%)이 코스피(-1.16%) 대비 +3.43%p 강세를 보이며 중소형주·성장주 중심 순환매가 나타났습니다. (코스닥 수급(외인 +723억 · 기관 +2,137억) / 코스피 수급(외인 -2,397억 · 기관 -9,305억))",
+        "sector_rotation_line": "섹터 수급·순환매(스냅샷 2026-12-29 기준): 강세 [K-방산(5일 +9.6%, 외인 이탈·기관 유입) · 바이오 CDMO(5일 +4.5%, 외인·기관 유입) · AI 데이터센터 전력망(5일 +3.4%, 외인·기관 유입)] vs 약세 [AI 메모리(5일 -6.3%, 외인 이탈·기관 유입)]",
+        "strong_sectors": [
+          {
+            "driver_id": "defense_export",
+            "name": "K-방산",
+            "strength": 66.0,
+            "momentum_5d": 9.61,
+            "foreign_flow_dir": "OUTFLOW",
+            "inst_flow_dir": "INFLOW"
+          },
+          {
+            "driver_id": "bio_cdmo_platform",
+            "name": "바이오 CDMO",
+            "strength": 71.0,
+            "momentum_5d": 4.52,
+            "foreign_flow_dir": "INFLOW",
+            "inst_flow_dir": "INFLOW"
+          },
+          {
+            "driver_id": "power_grid_ai",
+            "name": "AI 데이터센터 전력망",
+            "strength": 70.0,
+            "momentum_5d": 3.4,
+            "foreign_flow_dir": "INFLOW",
+            "inst_flow_dir": "INFLOW"
+          },
+          {
+            "driver_id": "valueup_auto_fin",
+            "name": "밸류업",
+            "strength": 59.0,
+            "momentum_5d": 2.98,
+            "foreign_flow_dir": "OUTFLOW",
+            "inst_flow_dir": "INFLOW"
+          }
+        ],
+        "weak_sectors": [
+          {
+            "driver_id": "ai_memory_hbm",
+            "name": "AI 메모리",
+            "strength": 39.0,
+            "momentum_5d": -6.27,
+            "foreign_flow_dir": "OUTFLOW",
+            "inst_flow_dir": "INFLOW"
+          }
+        ]
       },
       "holdings": [
         {
@@ -273,10 +343,14 @@
         ]
       },
       "data_freshness": {
+        "index_as_of": "2026-12-30",
+        "index_source": "naver-mobile-index",
+        "index_date_mismatch": false,
+        "stale_notice": null,
         "market_data_as_of": "2026-12-29",
-        "deposit_credit_note": "T+1 결제 확정 기준",
-        "overnight_us_as_of": "2026-12-28",
-        "overnight_target_kr": "2026-12-29",
+        "deposit_credit_note": "T+1 결제 확정 기준 (2026-12-29)",
+        "overnight_us_as_of": "2026-12-29",
+        "overnight_target_kr": "2026-12-30",
         "overnight_stale": false,
         "flow_as_of": "2026-12-29",
         "risk_as_of": "2026-12-29",

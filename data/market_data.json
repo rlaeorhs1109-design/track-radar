@@ -3,10 +3,10 @@
   "updated_at": "2026-12-30 00:53 KST",
   "latest_trade_date": "2026-12-29",
   "kpi": {
-    "kospi": 5238.44,
-    "kospi_pct": 1.93,
-    "kosdaq": 761.8,
-    "kosdaq_pct": 3.27,
+    "kospi": 5177.8,
+    "kospi_pct": -1.16,
+    "kosdaq": 779.11,
+    "kosdaq_pct": 2.27,
     "usdkrw": 1331.2,
     "deposit_tril": 85.76,
     "credit_tril": 25.82,
@@ -606,5 +606,21 @@
       25.82,
       25.82
     ]
-  }
+  },
+  "latest_index_close": {
+    "as_of_date": "2026-12-30",
+    "market_status": "CLOSE",
+    "source": "naver-mobile-index",
+    "kospi": 5177.8,
+    "kospi_pct": -1.16,
+    "kosdaq": 779.11,
+    "kosdaq_pct": 2.27,
+    "kospi_foreign_eok": -2397.0,
+    "kospi_inst_eok": -9305.0,
+    "kosdaq_foreign_eok": 723.0,
+    "kosdaq_inst_eok": 2137.0,
+    "stock_money_trade_date": "2026-12-29",
+    "updated_at_kst": "2026-12-30 18:26 KST"
+  },
+  "index_as_of_date": "2026-12-30"
 }

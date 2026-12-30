@@ -6346,6 +6346,43 @@ nav.bottom-nav .nav-btn.active {
   border-top: 1px dashed #232E40;
 }
 
+.br-weather-box.is-stale {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.5);
+}
+
+.br-kosdaq-box {
+  background: #151C28;
+  border: 1px solid #232E40;
+  border-left: 3px solid var(--kr-up);
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+
+.br-kosdaq-box.is-stale {
+  border-left-color: var(--kr-warn);
+}
+
+.br-kosdaq-headline {
+  font-size: 12px;
+  font-weight: 700;
+  color: #F8FAFC;
+  margin-bottom: 4px;
+}
+
+.br-kosdaq-desc {
+  font-size: 11.5px;
+  color: var(--text-soft);
+  line-height: 1.5;
+}
+
+.br-kosdaq-rot {
+  font-size: 11px;
+  color: #93C5FD;
+  margin-top: 5px;
+  line-height: 1.45;
+}
+
 @media (min-width: 900px) {
   .br-kpi-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));

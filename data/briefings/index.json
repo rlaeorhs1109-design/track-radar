@@ -1,7 +1,7 @@
 {
   "schema_version": "track-radar-briefings-index/1.0",
   "mode": "PROPOSAL_ONLY",
-  "updated_at_kst": "2026-12-30 12:02 KST",
+  "updated_at_kst": "2026-12-30 18:32 KST",
   "months": [
     "2026-12"
   ],
@@ -14,11 +14,15 @@
       "month": "2026-12",
       "slot": "closing",
       "slot_label": "장마감",
-      "title": "장마감 시황 일지 · 햇살 비춘 장세, 비중 원칙 복기의 저녁",
-      "weather_line": "오랜만에 맑은 햇살이 비춘 저녁입니다. 기분 좋은 날일수록 들뜨지 말고 원칙과 비중 상한을 다시 확인하세요.",
+      "title": "장마감 시황 일지 · 코스피 약세(-1.16%)·코스닥 강세(+2.27%), 중소형 순환매의 저녁",
+      "weather_line": "대형주(코스피)에는 소나기가 내렸지만 중소형주(코스닥)에는 햇살이 비춘 엇갈린 저녁입니다. 지수 하나만 보고 단정하지 말고 자금이 도는 섹터와 안전마진을 함께 살피세요.",
       "macro_signal": "BLOCK",
+      "kospi_pct": -1.16,
+      "kosdaq_pct": 2.27,
+      "index_as_of_date": "2026-12-30",
+      "date_mismatch_stale": false,
       "file": "2026-12.json",
-      "generated_at_kst": "2026-12-30 01:03 KST"
+      "generated_at_kst": "2026-12-30 18:32 KST"
     },
     {
       "id": "2026-12-30_morning",
@@ -29,6 +33,10 @@
       "title": "장전 시황 일지 · 해외 소나기 경계, 현금 우산 챙기는 아침",
       "weather_line": "밤사이 해외 증시에 차가운 소나기가 지나간 아침입니다. 우산(현금 비중)을 챙기고 발밑이 단단한지 먼저 확인하세요.",
       "macro_signal": "BLOCK",
+      "kospi_pct": 1.93,
+      "kosdaq_pct": 3.27,
+      "index_as_of_date": "2026-12-29",
+      "date_mismatch_stale": false,
       "file": "2026-12.json",
       "generated_at_kst": "2026-12-30 12:02 KST"
     },
@@ -41,6 +49,10 @@
       "title": "장마감 시황 일지 · 비바람 지난 뒤 안전마진 점검의 저녁",
       "weather_line": "장중 비바람이 거셌던 저녁입니다. 흔들린 가격보다 기업의 체력과 안전마진이 그대로인지 차분히 점검할 시간입니다.",
       "macro_signal": "REDUCE",
+      "kospi_pct": -2.05,
+      "kosdaq_pct": 0.06,
+      "index_as_of_date": "2026-12-28",
+      "date_mismatch_stale": false,
       "file": "2026-12.json",
       "generated_at_kst": "2026-12-29 18:18 KST"
     },
@@ -53,6 +65,10 @@
       "title": "장전 시황 일지 · 해외 소나기 경계, 현금 우산 챙기는 아침",
       "weather_line": "밤사이 해외 증시에 차가운 소나기가 지나간 아침입니다. 우산(현금 비중)을 챙기고 발밑이 단단한지 먼저 확인하세요.",
       "macro_signal": "REDUCE",
+      "kospi_pct": -2.05,
+      "kosdaq_pct": 0.06,
+      "index_as_of_date": "2026-12-28",
+      "date_mismatch_stale": false,
       "file": "2026-12.json",
       "generated_at_kst": "2026-12-29 18:18 KST"
     }
