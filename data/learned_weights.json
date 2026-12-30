@@ -2,8 +2,8 @@
   "schema_version": "track-radar-learned-weights/1.0",
   "mode": "PROPOSAL_ONLY",
   "auto_apply_weights": false,
-  "generated_at": "2026-12-30 01:03 KST",
-  "as_of_date": "2026-12-29",
+  "generated_at": "2026-12-31 00:39 KST",
+  "as_of_date": "2026-12-30",
   "macro_signal": "BLOCK",
   "sample_status": "INSUFFICIENT_HISTORY",
   "online_learning": {
@@ -158,7 +158,7 @@
         "news": 3.5
       },
       "consensus_target_price": null,
-      "sigma_daily_pct": 3.74,
+      "sigma_daily_pct": 3.77,
       "band_sigma_mult": 1.25,
       "quality_flags": [
         "NO_BROKER_TARGET_CONS_ZERO",
@@ -194,7 +194,7 @@
             "REVERIFY_UNCERTAINTY_DISCOUNT",
             "HIGH_VOLATILITY_BAND_WIDEN"
           ],
-          "detail": "증권사 목표가 결측 → cons=0% 고정 / REVERIFY/극단괴리 감지 → val ×0.70 보수 할인 / 초고변동성(일σ 3.74% ≥ 3.2%) → 밴드 ×1.25 확장, news ×0.50 할인"
+          "detail": "증권사 목표가 결측 → cons=0% 고정 / REVERIFY/극단괴리 감지 → val ×0.70 보수 할인 / 초고변동성(일σ 3.77% ≥ 3.2%) → 밴드 ×1.25 확장, news ×0.50 할인"
         },
         {
           "stage": 3,
@@ -320,7 +320,7 @@
         "news": 6.7
       },
       "consensus_target_price": null,
-      "sigma_daily_pct": 2.05,
+      "sigma_daily_pct": 2.16,
       "band_sigma_mult": 1.0,
       "quality_flags": [
         "NO_BROKER_TARGET_CONS_ZERO",
@@ -400,7 +400,7 @@
         "news": 2.8
       },
       "consensus_target_price": null,
-      "sigma_daily_pct": 3.74,
+      "sigma_daily_pct": 3.75,
       "band_sigma_mult": 1.25,
       "quality_flags": [
         "NO_BROKER_TARGET_CONS_ZERO",
@@ -434,7 +434,7 @@
             "NO_BROKER_TARGET_CONS_ZERO",
             "HIGH_VOLATILITY_BAND_WIDEN"
           ],
-          "detail": "증권사 목표가 결측 → cons=0% 고정 / 초고변동성(일σ 3.74% ≥ 3.2%) → 밴드 ×1.25 확장, news ×0.50 할인"
+          "detail": "증권사 목표가 결측 → cons=0% 고정 / 초고변동성(일σ 3.75% ≥ 3.2%) → 밴드 ×1.25 확장, news ×0.50 할인"
         },
         {
           "stage": 3,

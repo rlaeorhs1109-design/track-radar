@@ -1,9 +1,365 @@
 {
   "schema_version": "track-radar-briefings-month/1.0",
   "month": "2026-12",
-  "updated_at_kst": "2026-12-30 18:32 KST",
-  "post_count": 4,
+  "updated_at_kst": "2026-12-31 00:39 KST",
+  "post_count": 5,
   "posts": [
+    {
+      "id": "2026-12-31_closing",
+      "date": "2026-12-31",
+      "month": "2026-12",
+      "slot": "closing",
+      "slot_label": "장마감",
+      "slot_time_kst": "17:15 KST",
+      "generated_at_kst": "2026-12-31 00:39 KST",
+      "mode": "PROPOSAL_ONLY",
+      "market_tone": "STALE_DATE_MISMATCH",
+      "date_mismatch_stale": true,
+      "stale_notice": "기준일 12/30 데이터 지연 (당일 12/31 마감 지수 미확정)",
+      "title": "장마감 시황 일지 · 기준일 12/30 데이터 지연 (당일 마감 확인 대기)",
+      "weather_line": "기준일 12/30 데이터 지연 상태입니다. 당일(12/31) 마감 지수가 아직 반영되지 않아 상승·하락 장세 코멘트를 생략하고 직전 확정 수치만 표기합니다.",
+      "sage_summary": "[데이터 지연 안내] 현재 확인된 지수는 2026-12-30 기준(코스피 5,177.80(-1.16%) · 코스닥 779.11(+2.27%))이며 당일(2026-12-31) 마감 데이터 동기화가 지연되었습니다. 국내 매크로 브레이크는 BLOCK(증시 대기 실탄인 고객예탁금(T+1)은 87.15조 원 수준)이며, 최신 마감 반영 후 다시 확인하세요.",
+      "beginner_tips": [
+        {
+          "term": "코스피 vs 코스닥 괴리 (순환매)",
+          "explain": "대형주 비중이 큰 코스피와 중소형·성장주 비중이 큰 코스닥이 반대로 움직이면, 시장 자금이 대형주에서 중소형·테마주로 이동하는 순환매 신호일 수 있습니다."
+        },
+        {
+          "term": "안전마진 (1층 선행 적정가)",
+          "explain": "기업의 예상 이익과 순자산으로 계산한 제값보다 현재 주가가 얼마나 싼지 보여줍니다. 쌀수록 손실 위험을 줄여주는 방패가 됩니다."
+        },
+        {
+          "term": "예탁금 · 신용비율 (T+1)",
+          "explain": "예탁금은 주식 계좌에 대기 중인 '새 현금(실탄)', 신용융자는 빌려서 산 '빚투'입니다. 통계는 결제 기준 하루 늦게(T+1) 확정됩니다."
+        }
+      ],
+      "macro": {
+        "signal": "BLOCK",
+        "label": "보류",
+        "liquidity_score": 15.0,
+        "phase": "CAUTION",
+        "verdict_title": "유동성 위축 / 보수적 관망 구간",
+        "as_of_date": "2026-12-30"
+      },
+      "overnight": {
+        "available": true,
+        "us_trade_date": "2026-12-29",
+        "target_kr_trade_date": "2026-12-30",
+        "regime": "RISK_OFF",
+        "sentiment_score": 32.96,
+        "kr_proxy_used": "EWY_PROXY",
+        "overlay_label": "BLOCK 방어 강화",
+        "sp500_pct": -0.345,
+        "nasdaq_pct": -0.615,
+        "sox_pct": -1.937,
+        "ewy_pct": -0.08,
+        "usdkrw_close": 1336.38,
+        "us10y_close": 5.064,
+        "sector_directions": {
+          "semiconductor": {
+            "label": "반도체",
+            "direction": "HEADWIND"
+          },
+          "battery": {
+            "label": "2차전지",
+            "direction": "NEUTRAL"
+          },
+          "bio_growth": {
+            "label": "바이오/성장",
+            "direction": "NEUTRAL"
+          },
+          "fin_value": {
+            "label": "금융/가치",
+            "direction": "NEUTRAL"
+          }
+        }
+      },
+      "market_metrics": {
+        "as_of_date": "2026-12-30",
+        "index_source": "naver-mobile-index",
+        "stock_money_as_of_date": "2026-12-30",
+        "date_mismatch_stale": true,
+        "kospi": 5177.8,
+        "kospi_pct": -1.16,
+        "kosdaq": 779.11,
+        "kosdaq_pct": 2.27,
+        "kosdaq_vs_kospi_spread_pp": 3.43,
+        "usdkrw": 1334.2,
+        "total_val_tril": 19.71,
+        "deposit_tril": 87.15,
+        "credit_tril": 25.81,
+        "credit_ratio": 29.6,
+        "deposit_credit_lag": "T+1",
+        "day_foreign_kp_eok": -2408.0,
+        "day_inst_kp_eok": -9307.0,
+        "day_foreign_kd_eok": 695.0,
+        "day_inst_kd_eok": 2137.0,
+        "day_futures_f_eok": -10480.0,
+        "sum5_foreign_kp_eok": -5057.0,
+        "sum5_inst_kp_eok": 31997.0
+      },
+      "kosdaq_smallcap": {
+        "status": "STALE_DELAYED",
+        "as_of_date": "2026-12-30",
+        "driver_as_of_date": "2026-12-30",
+        "kospi": 5177.8,
+        "kospi_pct": -1.16,
+        "kosdaq": 779.11,
+        "kosdaq_pct": 2.27,
+        "kosdaq_vs_kospi_spread_pp": 3.43,
+        "kosdaq_day_foreign_eok": 695.0,
+        "kosdaq_day_inst_eok": 2137.0,
+        "kospi_day_foreign_eok": -2408.0,
+        "kospi_day_inst_eok": -9307.0,
+        "headline": "기준일 12/30 데이터 지연 — 당일 코스닥·중소형주 마감 집계 대기",
+        "cause_summary": "일지 기준일(2026-12-31) 대비 확인된 지수 데이터가 2026-12-30 기준에 머물러 당일 코스닥 강약 판단을 보류했습니다.",
+        "sector_rotation_line": "섹터 수급·순환매(스냅샷 2026-12-30 기준): 강세 [바이오 CDMO(5일 +6.9%, 외인·기관 유입) · 2차전지(5일 +6.3%, 외인 유입·기관 이탈) · K-방산(5일 +4.7%, 외인 이탈·기관 유입)] vs 약세 [AI 메모리(5일 -1.1%, 외인 이탈·기관 유입)]",
+        "strong_sectors": [
+          {
+            "driver_id": "bio_cdmo_platform",
+            "name": "바이오 CDMO",
+            "strength": 76.0,
+            "momentum_5d": 6.93,
+            "foreign_flow_dir": "INFLOW",
+            "inst_flow_dir": "INFLOW"
+          },
+          {
+            "driver_id": "battery_rebound",
+            "name": "2차전지",
+            "strength": 60.0,
+            "momentum_5d": 6.34,
+            "foreign_flow_dir": "INFLOW",
+            "inst_flow_dir": "OUTFLOW"
+          },
+          {
+            "driver_id": "defense_export",
+            "name": "K-방산",
+            "strength": 56.0,
+            "momentum_5d": 4.74,
+            "foreign_flow_dir": "OUTFLOW",
+            "inst_flow_dir": "INFLOW"
+          },
+          {
+            "driver_id": "power_grid_ai",
+            "name": "AI 데이터센터 전력망",
+            "strength": 72.0,
+            "momentum_5d": 4.57,
+            "foreign_flow_dir": "INFLOW",
+            "inst_flow_dir": "INFLOW"
+          }
+        ],
+        "weak_sectors": [
+          {
+            "driver_id": "ai_memory_hbm",
+            "name": "AI 메모리",
+            "strength": 49.0,
+            "momentum_5d": -1.05,
+            "foreign_flow_dir": "OUTFLOW",
+            "inst_flow_dir": "INFLOW"
+          }
+        ]
+      },
+      "holdings": [
+        {
+          "ticker": "353200",
+          "name": "대덕전자",
+          "is_etf": false,
+          "current_price": 77800.0,
+          "tier1_fair_value": 60270.0,
+          "tier1_upside_pct": -22.5,
+          "action_code": "HOLD_OFF",
+          "action_label": "보류",
+          "suggested_weight_cap_pct": 0.0,
+          "flow_score": 46.0,
+          "flow_source": "STOCK_LEVEL",
+          "top_bear_reason": "1층 선행 적정가 대비 고평가 구간 (-22.5%, 적정 60,270원 vs 현재 77,800원)"
+        },
+        {
+          "ticker": "003670",
+          "name": "포스코퓨처엠",
+          "is_etf": false,
+          "current_price": 185100.0,
+          "tier1_fair_value": 26560.0,
+          "tier1_upside_pct": -85.7,
+          "action_code": "REVERIFY",
+          "action_label": "재검증",
+          "suggested_weight_cap_pct": 2.5,
+          "flow_score": 72.0,
+          "flow_source": "STOCK_LEVEL",
+          "top_bear_reason": "1층 선행 적정가 대비 고평가 구간 (-85.7%, 적정 26,560원 vs 현재 185,100원)"
+        },
+        {
+          "ticker": "487240",
+          "name": "KODEX AI전력핵심설비",
+          "is_etf": true,
+          "current_price": 28350.0,
+          "tier1_fair_value": 28350.0,
+          "tier1_upside_pct": 0.0,
+          "action_code": "HOLD_OFF",
+          "action_label": "보류",
+          "suggested_weight_cap_pct": 0.0,
+          "flow_score": 58.0,
+          "flow_source": "STOCK_LEVEL",
+          "top_bear_reason": "초고변동성 구간: 실측 일 변동성 σ 4.80% (≥ 3.2%)"
+        },
+        {
+          "ticker": "207940",
+          "name": "삼성바이오로직스",
+          "is_etf": false,
+          "current_price": 1588000.0,
+          "tier1_fair_value": 483240.0,
+          "tier1_upside_pct": -69.6,
+          "action_code": "REVERIFY",
+          "action_label": "재검증",
+          "suggested_weight_cap_pct": 2.5,
+          "flow_score": 99.0,
+          "flow_source": "STOCK_LEVEL",
+          "top_bear_reason": "1층 선행 적정가 대비 고평가 구간 (-69.6%, 적정 483,240원 vs 현재 1,588,000원)"
+        },
+        {
+          "ticker": "005930",
+          "name": "삼성전자",
+          "is_etf": false,
+          "current_price": 176500.0,
+          "tier1_fair_value": 279270.0,
+          "tier1_upside_pct": 58.2,
+          "action_code": "HOLD_OFF",
+          "action_label": "보류",
+          "suggested_weight_cap_pct": 0.0,
+          "flow_score": 42.0,
+          "flow_source": "STOCK_LEVEL",
+          "top_bear_reason": "동일 섹터 편중 초과: 반도체 40.0% > BLOCK 상한 25%"
+        }
+      ],
+      "dart_news": {
+        "dart_as_of": "2026-12-28",
+        "dart_stale": false,
+        "dart_material_total": 0,
+        "dart_highlights": [
+          {
+            "ticker": "353200",
+            "name": "대덕전자",
+            "source": "OPENDART_LIVE",
+            "stale": false,
+            "material_count": 0,
+            "ignored_noise_count": 0,
+            "latest_event": null
+          },
+          {
+            "ticker": "003670",
+            "name": "포스코퓨처엠",
+            "source": "OPENDART_LIVE",
+            "stale": false,
+            "material_count": 0,
+            "ignored_noise_count": 1,
+            "latest_event": null
+          },
+          {
+            "ticker": "487240",
+            "name": "KODEX AI전력핵심설비",
+            "source": "CORP_CODE_NOT_FOUND",
+            "stale": false,
+            "material_count": 0,
+            "ignored_noise_count": 0,
+            "latest_event": null
+          },
+          {
+            "ticker": "207940",
+            "name": "삼성바이오로직스",
+            "source": "OPENDART_LIVE",
+            "stale": false,
+            "material_count": 0,
+            "ignored_noise_count": 2,
+            "latest_event": null
+          },
+          {
+            "ticker": "005930",
+            "name": "삼성전자",
+            "source": "OPENDART_LIVE",
+            "stale": false,
+            "material_count": 0,
+            "ignored_noise_count": 1,
+            "latest_event": null
+          }
+        ],
+        "news_as_of": "2026-12-28",
+        "news_stale": false,
+        "news_highlights": [
+          {
+            "ticker": "353200",
+            "name": "대덕전자",
+            "pos": 1,
+            "neu": 4,
+            "neg": 3,
+            "stale": false,
+            "top_title": "[모닝 리포트] \"대덕전자, 최대 실적 전망에도 목표가 하향\"",
+            "top_sentiment": "neg",
+            "top_date": "2026-12-11"
+          },
+          {
+            "ticker": "003670",
+            "name": "포스코퓨처엠",
+            "pos": 2,
+            "neu": 5,
+            "neg": 1,
+            "stale": false,
+            "top_title": "포스코퓨처엠 주가 600원 상승 후 장마감",
+            "top_sentiment": "neu",
+            "top_date": "2026-12-28"
+          },
+          {
+            "ticker": "487240",
+            "name": "KODEX AI전력핵심설비",
+            "pos": 0,
+            "neu": 8,
+            "neg": 0,
+            "stale": false,
+            "top_title": "삼성자산운용 'KODEX AI전력핵심설비' 주간 수익률 48%로 '1위'",
+            "top_sentiment": "neu",
+            "top_date": "2026-12-04"
+          },
+          {
+            "ticker": "207940",
+            "name": "삼성바이오로직스",
+            "pos": 1,
+            "neu": 5,
+            "neg": 2,
+            "stale": false,
+            "top_title": "삼성바이오로직스 주가 38,000원 상승 후 장마감",
+            "top_sentiment": "neu",
+            "top_date": "2026-12-28"
+          },
+          {
+            "ticker": "005930",
+            "name": "삼성전자",
+            "pos": 0,
+            "neu": 6,
+            "neg": 2,
+            "stale": false,
+            "top_title": "삼성전자 주가 전망 2026: 증권가 목표주가 23만 ~ 60만 원, 시각차가 벌어진 이유",
+            "top_sentiment": "neu",
+            "top_date": "2026-12-28"
+          }
+        ]
+      },
+      "data_freshness": {
+        "index_as_of": "2026-12-30",
+        "index_source": "naver-mobile-index",
+        "index_date_mismatch": true,
+        "stale_notice": "기준일 12/30 데이터 지연 (당일 12/31 마감 지수 미확정)",
+        "market_data_as_of": "2026-12-30",
+        "deposit_credit_note": "T+1 결제 확정 기준 (2026-12-30)",
+        "overnight_us_as_of": "2026-12-29",
+        "overnight_target_kr": "2026-12-30",
+        "overnight_stale": false,
+        "flow_as_of": "2026-12-30",
+        "risk_as_of": "2026-12-30",
+        "dart_as_of": "2026-12-28",
+        "dart_stale": false,
+        "news_as_of": "2026-12-28",
+        "news_stale": false
+      }
+    },
     {
       "id": "2026-12-30_closing",
       "date": "2026-12-30",

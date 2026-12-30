@@ -1,8 +1,8 @@
 {
   "schema_version": "track-radar-daily-pipeline/1.0",
-  "started_at": "2026-12-30 01:02:07 KST",
-  "finished_at": "2026-12-30 01:03:57 KST",
-  "total_duration_sec": 109.883,
+  "started_at": "2026-12-31 00:38:20 KST",
+  "finished_at": "2026-12-31 00:39:53 KST",
+  "total_duration_sec": 92.721,
   "options": {
     "dry_run": false,
     "target_ticker": "",
@@ -33,8 +33,8 @@
   },
   "ledger_summary": {
     "ledger_path": "/home/runner/work/track-radar/track-radar/reports/prediction_ledger.jsonl",
-    "total_records": 15,
-    "unique_dates": 3,
+    "total_records": 20,
+    "unique_dates": 4,
     "unique_tickers": 5,
     "last_inserted_count": 5,
     "last_updated_count": 0
@@ -46,11 +46,11 @@
       "script": "scripts/update_close_prices.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-30 01:02:43 KST",
-      "duration_sec": 72.631,
+      "started_at": "2026-12-31 00:38:50 KST",
+      "duration_sec": 62.106,
       "return_code": 0,
       "error": "",
-      "stdout_tail": " 3886,\n  \"krx_universe_index\": {\n    \"total\": 2711,\n    \"updated\": 2709,\n    \"fallback_preserved\": 2,\n    \"failed\": 0\n  },\n  \"consensus_cache\": {\n    \"total\": 28,\n    \"updated\": 28,\n    \"fallback_preserved\": 0,\n    \"failed\": 0\n  },\n  \"ma_snapshots\": {\n    \"ma_as_of\": \"2026-12-29\",\n    \"stats\": {\n      \"total\": 5,\n      \"live_ok\": 5,\n      \"fallback_preserved\": 0,\n      \"unavailable\": 0\n    }\n  }\n}"
+      "stdout_tail": " 3886,\n  \"krx_universe_index\": {\n    \"total\": 2711,\n    \"updated\": 2709,\n    \"fallback_preserved\": 2,\n    \"failed\": 0\n  },\n  \"consensus_cache\": {\n    \"total\": 28,\n    \"updated\": 28,\n    \"fallback_preserved\": 0,\n    \"failed\": 0\n  },\n  \"ma_snapshots\": {\n    \"ma_as_of\": \"2026-12-30\",\n    \"stats\": {\n      \"total\": 5,\n      \"live_ok\": 5,\n      \"fallback_preserved\": 0,\n      \"unavailable\": 0\n    }\n  }\n}"
     },
     {
       "step": 2,
@@ -58,11 +58,11 @@
       "script": "agents/valuation_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-30 01:03:56 KST",
-      "duration_sec": 0.647,
+      "started_at": "2026-12-31 00:39:52 KST",
+      "duration_sec": 0.382,
       "return_code": 0,
       "error": "",
-      "stdout_tail": "     \"tier1_upside_pct\": 57.2,\n      \"tier2_3y_explosive\": 423940,\n      \"tier2_3y_range\": {\n        \"low\": 384270,\n        \"base\": 423940,\n        \"high\": 474810\n      },\n      \"tier2_3y_confidence\": \"MEDIUM(57)\",\n      \"anomaly_tags\": []\n    }\n  ],\n  \"sector_counts\": {\n    \"all\": 155,\n    \"semi\": 2,\n    \"battery\": 1,\n    \"ai_power\": 4,\n    \"bio\": 1,\n    \"defense_space\": 2,\n    \"other\": 145\n  }\n}"
+      "stdout_tail": "     \"tier1_upside_pct\": 58.2,\n      \"tier2_3y_explosive\": 414780,\n      \"tier2_3y_range\": {\n        \"low\": 378440,\n        \"base\": 414780,\n        \"high\": 464550\n      },\n      \"tier2_3y_confidence\": \"MEDIUM(62)\",\n      \"anomaly_tags\": []\n    }\n  ],\n  \"sector_counts\": {\n    \"all\": 156,\n    \"semi\": 2,\n    \"battery\": 1,\n    \"ai_power\": 4,\n    \"bio\": 1,\n    \"defense_space\": 2,\n    \"other\": 146\n  }\n}"
     },
     {
       "step": 3,
@@ -70,11 +70,11 @@
       "script": "agents/flow_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-30 01:03:56 KST",
-      "duration_sec": 0.037,
+      "started_at": "2026-12-31 00:39:52 KST",
+      "duration_sec": 0.024,
       "return_code": 0,
       "error": "",
-      "stdout_tail": "_FOUND\",\n    \"status_message\": \"역배열→정배열·기준선·60일선 조건 충족 후보 16종목 탐지 (이동평균 미확보 11종목 제외)\",\n    \"top_candidates\": [\n      \"알테오젠(196170, REVERSAL_TO_ALIGNED, flow 99)\",\n      \"두산에너빌리티(034020, REVERSAL_TO_ALIGNED, flow 99)\",\n      \"한화에어로스페이스(012450, REVERSAL_TO_ALIGNED, flow 99)\",\n      \"LS ELECTRIC(010120, ALIGNED_UP_EARLY, flow 99)\",\n      \"KODEX AI전력핵심설비(487240, ALIGNED_UP_EARLY, flow 98)\"\n    ]\n  }\n}"
+      "stdout_tail": "IDATES_FOUND\",\n    \"status_message\": \"역배열→정배열·기준선·60일선 조건 충족 후보 14종목 탐지 (이동평균 미확보 11종목 제외)\",\n    \"top_candidates\": [\n      \"알테오젠(196170, REVERSAL_TO_ALIGNED, flow 99)\",\n      \"LG에너지솔루션(373220, REVERSAL_TO_ALIGNED, flow 96)\",\n      \"두산에너빌리티(034020, REVERSAL_TO_ALIGNED, flow 94)\",\n      \"LS ELECTRIC(010120, ALIGNED_UP_EARLY, flow 94)\",\n      \"LIG넥스원(079550, REVERSAL_TO_ALIGNED, flow 92)\"\n    ]\n  }\n}"
     },
     {
       "step": 4,
@@ -82,8 +82,8 @@
       "script": "agents/risk_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-30 01:03:56 KST",
-      "duration_sec": 0.035,
+      "started_at": "2026-12-31 00:39:52 KST",
+      "duration_sec": 0.024,
       "return_code": 0,
       "error": "",
       "stdout_tail": "     \"tags\": [\n        \"EXTREME_GAP\"\n      ],\n      \"reason\": \"이상치 태그(EXTREME_GAP) 확인 — 재무·컨센서스 전제 재검증 필요\"\n    },\n    {\n      \"ticker\": \"005930\",\n      \"name\": \"삼성전자\",\n      \"action\": \"보류\",\n      \"risk\": \"73(HIGH)\",\n      \"weight_cap_pct\": 0.0,\n      \"new_entry_cap_pct\": 0.0,\n      \"existing_hold_max_pct\": 10.0,\n      \"tags\": [],\n      \"reason\": \"매크로 브레이크(보류) 작동 — 신규 매수 보류 및 신호등 전환 대기\"\n    }\n  ]\n}"
@@ -94,11 +94,11 @@
       "script": "agents/briefing_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-30 01:03:56 KST",
-      "duration_sec": 0.058,
+      "started_at": "2026-12-31 00:39:52 KST",
+      "duration_sec": 0.038,
       "return_code": 0,
       "error": "",
-      "stdout_tail": "5.9%) · **카카오페이**(`377300`, +18.9%)\n- **바이오** (`1건`): **동아제약**(`000640`, +17.8%)\n- **방산·우주** (`2건`): **현대로템**(`064350`, +3.4%) · **풍산홀딩스**(`005810`, +18.5%)\n- **기타** (`145건`): **기아**(`000270`, +50.1%) · **신한지주**(`055550`, +49.9%) · **하나금융지주**(`086790`, +49.2%)\n\n--- TELEGRAM DISPATCH ---\n{\"mode\": \"dry_run\", \"sent\": false, \"credentials_present\": false, \"char_length\": 1095, \"reason\": \"dry-run 기본 모드\"}"
+      "stdout_tail": "5.1%) · **카카오뱅크**(`323410`, +16.5%)\n- **바이오** (`1건`): **동아제약**(`000640`, +15.4%)\n- **방산·우주** (`2건`): **현대로템**(`064350`, +4.0%) · **풍산홀딩스**(`005810`, +20.0%)\n- **기타** (`146건`): **신한지주**(`055550`, +50.6%) · **기아**(`000270`, +50.1%) · **하나금융지주**(`086790`, +50.0%)\n\n--- TELEGRAM DISPATCH ---\n{\"mode\": \"dry_run\", \"sent\": false, \"credentials_present\": false, \"char_length\": 1096, \"reason\": \"dry-run 기본 모드\"}"
     },
     {
       "step": 6,
@@ -106,11 +106,11 @@
       "script": "agents/learning_agent.py",
       "args": [],
       "status": "SUCCESS",
-      "started_at": "2026-12-30 01:03:57 KST",
-      "duration_sec": 0.082,
+      "started_at": "2026-12-31 00:39:53 KST",
+      "duration_sec": 0.051,
       "return_code": 0,
       "error": "",
-      "stdout_tail": "  \"ex_post_status\": \"INSUFFICIENT_SAMPLE\",\n  \"real_matured_count\": 0,\n  \"self_test_30d\": {\n    \"count\": 5,\n    \"upside_mae_pp\": 46.49,\n    \"price_mape_pct\": 46.57,\n    \"direction_hit_rate_pct\": 80.0\n  },\n  \"self_test_error_tags\": {\n    \"EXTREME_GAP_MISS\": 3\n  },\n  \"proposal_count\": 3,\n  \"proposal_ids\": [\n    \"PROP-EXTREME-GAP-CAP\",\n    \"PROP-MACRO-CONCENTRATION\",\n    \"PROP-EXPOST-ERROR-TAGS\"\n  ]\n}"
+      "stdout_tail": "\n  \"ex_post_status\": \"INSUFFICIENT_SAMPLE\",\n  \"real_matured_count\": 0,\n  \"self_test_30d\": {\n    \"count\": 5,\n    \"upside_mae_pp\": 47.12,\n    \"price_mape_pct\": 47.2,\n    \"direction_hit_rate_pct\": 80.0\n  },\n  \"self_test_error_tags\": {\n    \"EXTREME_GAP_MISS\": 3\n  },\n  \"proposal_count\": 3,\n  \"proposal_ids\": [\n    \"PROP-EXTREME-GAP-CAP\",\n    \"PROP-MACRO-CONCENTRATION\",\n    \"PROP-EXPOST-ERROR-TAGS\"\n  ]\n}"
     }
   ]
 }

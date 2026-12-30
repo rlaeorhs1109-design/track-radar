@@ -1,12 +1,12 @@
 {
   "schema_version": "track-radar-risk-agent/1.0",
-  "generated_at": "2026-12-30 01:03 KST",
-  "market_close_date": "2026-12-29",
+  "generated_at": "2026-12-31 00:39 KST",
+  "market_close_date": "2026-12-30",
   "macro_brake": {
     "signal": "BLOCK",
     "label": "보류",
     "weight_multiplier": 0.0,
-    "liquidity_score": 40.0,
+    "liquidity_score": 15.0,
     "source": "local_market_data",
     "guide": "매크로 브레이크 작동 — 신규 매수 보류 및 보유 종목 리스크 점검 우선"
   },
@@ -140,7 +140,7 @@
             {
               "ticker": "005930",
               "name": "삼성전자",
-              "tier1_upside_pct": 57.2,
+              "tier1_upside_pct": 58.2,
               "trend_alignment_state": "REVERSE_ALIGNED",
               "action_label": "보류",
               "suggested_weight_cap_pct": 0.0,
@@ -151,14 +151,14 @@
             {
               "ticker": "353200",
               "name": "대덕전자",
-              "tier1_upside_pct": -23.6,
+              "tier1_upside_pct": -22.5,
               "trend_alignment_state": "REVERSE_ALIGNED",
               "action_label": "보류",
               "suggested_weight_cap_pct": 0.0,
               "role_hint": "1층 고평가·역배열 축소 검토 우선 후보"
             }
           ],
-          "summary_hint": "[반도체 40% > 상한 25% (+15.0%p)] 유지 우선: 삼성전자(+57.2%) / 축소 검토 우선: 대덕전자(-23.6%·REVERSE_ALIGNED) (수동 검토 제안 · 자동매도 금지)"
+          "summary_hint": "[반도체 40% > 상한 25% (+15.0%p)] 유지 우선: 삼성전자(+58.2%) / 축소 검토 우선: 대덕전자(-22.5%·REVERSE_ALIGNED) (수동 검토 제안 · 자동매도 금지)"
         }
       ]
     }
@@ -178,7 +178,7 @@
         {
           "ticker": "005930",
           "name": "삼성전자",
-          "tier1_upside_pct": 57.2,
+          "tier1_upside_pct": 58.2,
           "trend_alignment_state": "REVERSE_ALIGNED",
           "action_label": "보류",
           "suggested_weight_cap_pct": 0.0,
@@ -189,14 +189,14 @@
         {
           "ticker": "353200",
           "name": "대덕전자",
-          "tier1_upside_pct": -23.6,
+          "tier1_upside_pct": -22.5,
           "trend_alignment_state": "REVERSE_ALIGNED",
           "action_label": "보류",
           "suggested_weight_cap_pct": 0.0,
           "role_hint": "1층 고평가·역배열 축소 검토 우선 후보"
         }
       ],
-      "summary_hint": "[반도체 40% > 상한 25% (+15.0%p)] 유지 우선: 삼성전자(+57.2%) / 축소 검토 우선: 대덕전자(-23.6%·REVERSE_ALIGNED) (수동 검토 제안 · 자동매도 금지)"
+      "summary_hint": "[반도체 40% > 상한 25% (+15.0%p)] 유지 우선: 삼성전자(+58.2%) / 축소 검토 우선: 대덕전자(-22.5%·REVERSE_ALIGNED) (수동 검토 제안 · 자동매도 금지)"
     }
   ],
   "action_summary": {
@@ -212,20 +212,20 @@
       "is_etf": false,
       "screener_sector": "semi",
       "sector_label": "반도체",
-      "current_price": 80200,
-      "tier1_fair_value": 61270,
-      "tier1_upside_pct": -23.6,
-      "tier2_3y_explosive": 132600,
+      "current_price": 77800,
+      "tier1_fair_value": 60270,
+      "tier1_upside_pct": -22.5,
+      "tier2_3y_explosive": 131430,
       "anomaly_tags": [],
       "flow_source": "STOCK_LEVEL",
-      "flow_score": 48,
+      "flow_score": 46,
       "flow_grade": "WEAK_OUTFLOW",
       "accumulation_flag": true,
-      "accumulation_score": 100,
+      "accumulation_score": 90,
       "trend_alignment_state": "REVERSE_ALIGNED",
       "ma_stale_fallback": false,
       "overextended_flag": false,
-      "valuation_confidence_score": 57.0,
+      "valuation_confidence_score": 62.0,
       "cb_bw_dilution_pct": null,
       "share_cancel_pct": null,
       "net_share_change_pct": 0.0,
@@ -235,9 +235,9 @@
       "debt_ratio": null,
       "interest_coverage": null,
       "next_earnings_dday": null,
-      "suggested_stop_loss_price": 74590,
+      "suggested_stop_loss_price": 72350,
       "stop_loss_basis": "DEFAULT_MINUS_7PCT",
-      "risk_reward_ratio": -3.37,
+      "risk_reward_ratio": -3.22,
       "risk_reward_label": "OVERVALUED_NA",
       "risk_score": 73,
       "risk_level": "HIGH",
@@ -250,13 +250,13 @@
       "reasons": [
         "매크로 브레이크(보류) 작동 — 신규 매수 보류 및 신호등 전환 대기",
         "[PROP-MACRO-CONCENTRATION 제안] 반도체 편중(40% > BLOCK 상한 25%) — 동일 섹터 합산 비중 조정 검토",
-        "소속 드라이버 수급 약세(flow 48점)",
-        "손익비 열위 경고 (R:R -3.37 < 1.5, 제안 손절가 74,590원 · PROPOSAL_ONLY)"
+        "소속 드라이버 수급 약세(flow 46점)",
+        "손익비 열위 경고 (R:R -3.22 < 1.5, 제안 손절가 72,350원 · PROPOSAL_ONLY)"
       ],
       "bear_case_reasons": [
-        "1층 선행 적정가 대비 고평가 구간 (-23.6%, 적정 61,270원 vs 현재 80,200원)",
+        "1층 선행 적정가 대비 고평가 구간 (-22.5%, 적정 60,270원 vs 현재 77,800원)",
         "동일 섹터 편중 초과: 반도체 40.0% > BLOCK 상한 25%",
-        "초고변동성 구간: 실측 일 변동성 σ 6.35% (≥ 3.2%)"
+        "초고변동성 구간: 실측 일 변동성 σ 6.34% (≥ 3.2%)"
       ],
       "thesis_break_exit_rules": [
         {
@@ -264,7 +264,7 @@
           "metric_name": "선행 1층 적정가 · 실적 리비전",
           "trigger_rule": "실적 리비전 DOWN 전환 또는 1층 괴리율 ≤ -60%(EXTREME_GAP) · 하드필터 경고 시 재검증/매도 검토",
           "current_status": "WARN",
-          "current_evidence": "1층 괴리 -23.6% · 리비전 UP",
+          "current_evidence": "1층 괴리 -22.5% · 리비전 UP",
           "mode": "PROPOSAL_ONLY"
         },
         {
@@ -293,23 +293,23 @@
       "is_etf": false,
       "screener_sector": "battery",
       "sector_label": "2차전지",
-      "current_price": 177900,
+      "current_price": 185100,
       "tier1_fair_value": 26560,
-      "tier1_upside_pct": -85.1,
-      "tier2_3y_explosive": 163900,
+      "tier1_upside_pct": -85.7,
+      "tier2_3y_explosive": 175600,
       "anomaly_tags": [
         "EXTREME_GAP",
         "TURNAROUND_CHECK"
       ],
       "flow_source": "STOCK_LEVEL",
-      "flow_score": 66,
-      "flow_grade": "MIXED",
+      "flow_score": 72,
+      "flow_grade": "STRONG_INFLOW",
       "accumulation_flag": false,
       "accumulation_score": 48,
-      "trend_alignment_state": "PULLBACK_ON_MA60",
+      "trend_alignment_state": "ALIGNED_UP_EARLY",
       "ma_stale_fallback": false,
       "overextended_flag": false,
-      "valuation_confidence_score": 46.0,
+      "valuation_confidence_score": 52.0,
       "cb_bw_dilution_pct": null,
       "share_cancel_pct": null,
       "net_share_change_pct": 0.0,
@@ -319,26 +319,26 @@
       "debt_ratio": null,
       "interest_coverage": null,
       "next_earnings_dday": null,
-      "suggested_stop_loss_price": 165450,
-      "stop_loss_basis": "DEFAULT_MINUS_7PCT",
-      "risk_reward_ratio": -12.16,
+      "suggested_stop_loss_price": 179100,
+      "stop_loss_basis": "MA20_SUPPORT",
+      "risk_reward_ratio": -26.42,
       "risk_reward_label": "OVERVALUED_NA",
-      "risk_score": 82,
-      "risk_level": "CRITICAL",
+      "risk_score": 72,
+      "risk_level": "HIGH",
       "action_code": "REVERIFY",
       "action_label": "재검증",
       "suggested_weight_cap_pct": 2.5,
       "new_entry_cap_pct": 0.0,
-      "existing_hold_max_pct": 5.0,
+      "existing_hold_max_pct": 10.0,
       "single_stock_limit_pct": 10.0,
       "reasons": [
-        "1층 괴리율 극단치(-85.1%) + 2층 3Y 턴어라운드 괴리 동시 발생 — 실적 추정치 재검증 필요",
-        "손익비 열위 경고 (R:R -12.16 < 1.5, 제안 손절가 165,450원 · PROPOSAL_ONLY)"
+        "1층 괴리율 극단치(-85.7%) + 2층 3Y 턴어라운드 괴리 동시 발생 — 실적 추정치 재검증 필요",
+        "손익비 열위 경고 (R:R -26.42 < 1.5, 제안 손절가 179,100원 · PROPOSAL_ONLY)"
       ],
       "bear_case_reasons": [
-        "1층 선행 적정가 대비 고평가 구간 (-85.1%, 적정 26,560원 vs 현재 177,900원)",
+        "1층 선행 적정가 대비 고평가 구간 (-85.7%, 적정 26,560원 vs 현재 185,100원)",
         "밸류에이션 이상치 재검증 구간(EXTREME_GAP, TURNAROUND_CHECK) — 실적·컨센서스 전제 확정 전 진입 경계",
-        "초고변동성 구간: 실측 일 변동성 σ 3.72% (≥ 3.2%)"
+        "초고변동성 구간: 실측 일 변동성 σ 3.74% (≥ 3.2%)"
       ],
       "thesis_break_exit_rules": [
         {
@@ -346,7 +346,7 @@
           "metric_name": "선행 1층 적정가 · 실적 리비전",
           "trigger_rule": "실적 리비전 DOWN 전환 또는 1층 괴리율 ≤ -60%(EXTREME_GAP) · 하드필터 경고 시 재검증/매도 검토",
           "current_status": "TRIGGERED",
-          "current_evidence": "EXTREME_GAP(-85.1%)",
+          "current_evidence": "EXTREME_GAP(-85.7%)",
           "mode": "PROPOSAL_ONLY"
         },
         {
@@ -375,16 +375,16 @@
       "is_etf": true,
       "screener_sector": "etf",
       "sector_label": "ETF(분산바스켓)",
-      "current_price": 28795,
-      "tier1_fair_value": 28795,
+      "current_price": 28350,
+      "tier1_fair_value": 28350,
       "tier1_upside_pct": 0.0,
-      "tier2_3y_explosive": 44710,
+      "tier2_3y_explosive": 44940,
       "anomaly_tags": [
         "ETF_ASSET"
       ],
       "flow_source": "STOCK_LEVEL",
-      "flow_score": 98,
-      "flow_grade": "STRONG_INFLOW",
+      "flow_score": 58,
+      "flow_grade": "MIXED",
       "accumulation_flag": true,
       "accumulation_score": 100,
       "trend_alignment_state": "ALIGNED_UP_EARLY",
@@ -400,12 +400,12 @@
       "debt_ratio": null,
       "interest_coverage": null,
       "next_earnings_dday": null,
-      "suggested_stop_loss_price": 27020,
+      "suggested_stop_loss_price": 27190,
       "stop_loss_basis": "MA20_SUPPORT",
       "risk_reward_ratio": null,
       "risk_reward_label": "UNAVAILABLE",
-      "risk_score": 33,
-      "risk_level": "LOW",
+      "risk_score": 39,
+      "risk_level": "MEDIUM",
       "action_code": "HOLD_OFF",
       "action_label": "보류",
       "suggested_weight_cap_pct": 0.0,
@@ -434,7 +434,7 @@
           "metric_name": "실수급·기울기 구조",
           "trigger_rule": "실수급(STOCK_LEVEL) 외인·기관 5일 동반 순매도 + 역배열/기울기 훼손 시 청산·축소 검토",
           "current_status": "OK",
-          "current_evidence": "STOCK_LEVEL · 외인 +92,579주 / 기관 +131,442주",
+          "current_evidence": "STOCK_LEVEL · 외인 -15,414주 / 기관 +242,396주",
           "mode": "PROPOSAL_ONLY"
         },
         {
@@ -455,22 +455,22 @@
       "is_etf": false,
       "screener_sector": "bio",
       "sector_label": "바이오",
-      "current_price": 1465000,
+      "current_price": 1588000,
       "tier1_fair_value": 483240,
-      "tier1_upside_pct": -67.0,
-      "tier2_3y_explosive": 1565630,
+      "tier1_upside_pct": -69.6,
+      "tier2_3y_explosive": 1681070,
       "anomaly_tags": [
         "EXTREME_GAP"
       ],
       "flow_source": "STOCK_LEVEL",
-      "flow_score": 96,
+      "flow_score": 99,
       "flow_grade": "STRONG_INFLOW",
       "accumulation_flag": true,
-      "accumulation_score": 93,
-      "trend_alignment_state": "ALIGNED_UP_EARLY",
+      "accumulation_score": 100,
+      "trend_alignment_state": "ALIGNED_UP",
       "ma_stale_fallback": false,
-      "overextended_flag": false,
-      "valuation_confidence_score": 57.0,
+      "overextended_flag": true,
+      "valuation_confidence_score": 51.0,
       "cb_bw_dilution_pct": null,
       "share_cancel_pct": null,
       "net_share_change_pct": 0.0,
@@ -480,9 +480,9 @@
       "debt_ratio": null,
       "interest_coverage": null,
       "next_earnings_dday": null,
-      "suggested_stop_loss_price": 1383380,
+      "suggested_stop_loss_price": 1397290,
       "stop_loss_basis": "MA20_SUPPORT",
-      "risk_reward_ratio": -12.03,
+      "risk_reward_ratio": -5.79,
       "risk_reward_label": "OVERVALUED_NA",
       "risk_score": 57,
       "risk_level": "HIGH",
@@ -494,12 +494,12 @@
       "single_stock_limit_pct": 10.0,
       "reasons": [
         "이상치 태그(EXTREME_GAP) 확인 — 재무·컨센서스 전제 재검증 필요",
-        "손익비 열위 경고 (R:R -12.03 < 1.5, 제안 손절가 1,383,380원 · PROPOSAL_ONLY)"
+        "손익비 열위 경고 (R:R -5.79 < 1.5, 제안 손절가 1,397,290원 · PROPOSAL_ONLY)"
       ],
       "bear_case_reasons": [
-        "1층 선행 적정가 대비 고평가 구간 (-67.0%, 적정 483,240원 vs 현재 1,465,000원)",
+        "1층 선행 적정가 대비 고평가 구간 (-69.6%, 적정 483,240원 vs 현재 1,588,000원)",
         "밸류에이션 이상치 재검증 구간(EXTREME_GAP) — 실적·컨센서스 전제 확정 전 진입 경계",
-        "매크로 브레이크 BLOCK 작동 — 시장 유동성 위축으로 신규 진입 보류"
+        "단기 이격 과열(20일선 이격 +12.5% > +12%) — 추격매수 리스크"
       ],
       "thesis_break_exit_rules": [
         {
@@ -507,7 +507,7 @@
           "metric_name": "선행 1층 적정가 · 실적 리비전",
           "trigger_rule": "실적 리비전 DOWN 전환 또는 1층 괴리율 ≤ -60%(EXTREME_GAP) · 하드필터 경고 시 재검증/매도 검토",
           "current_status": "TRIGGERED",
-          "current_evidence": "EXTREME_GAP(-67.0%)",
+          "current_evidence": "EXTREME_GAP(-69.6%)",
           "mode": "PROPOSAL_ONLY"
         },
         {
@@ -536,20 +536,20 @@
       "is_etf": false,
       "screener_sector": "semi",
       "sector_label": "반도체",
-      "current_price": 180400,
-      "tier1_fair_value": 283570,
-      "tier1_upside_pct": 57.2,
-      "tier2_3y_explosive": 423940,
+      "current_price": 176500,
+      "tier1_fair_value": 279270,
+      "tier1_upside_pct": 58.2,
+      "tier2_3y_explosive": 414780,
       "anomaly_tags": [],
       "flow_source": "STOCK_LEVEL",
-      "flow_score": 45,
+      "flow_score": 42,
       "flow_grade": "WEAK_OUTFLOW",
-      "accumulation_flag": true,
-      "accumulation_score": 70,
+      "accumulation_flag": false,
+      "accumulation_score": 56,
       "trend_alignment_state": "REVERSE_ALIGNED",
       "ma_stale_fallback": false,
       "overextended_flag": false,
-      "valuation_confidence_score": 57.0,
+      "valuation_confidence_score": 62.0,
       "cb_bw_dilution_pct": null,
       "share_cancel_pct": null,
       "net_share_change_pct": 0.0,
@@ -559,9 +559,9 @@
       "debt_ratio": null,
       "interest_coverage": null,
       "next_earnings_dday": null,
-      "suggested_stop_loss_price": 167770,
+      "suggested_stop_loss_price": 164140,
       "stop_loss_basis": "DEFAULT_MINUS_7PCT",
-      "risk_reward_ratio": 8.17,
+      "risk_reward_ratio": 8.31,
       "risk_reward_label": "VALID",
       "risk_score": 73,
       "risk_level": "HIGH",
@@ -574,13 +574,12 @@
       "reasons": [
         "매크로 브레이크(보류) 작동 — 신규 매수 보류 및 신호등 전환 대기",
         "[PROP-MACRO-CONCENTRATION 제안] 반도체 편중(40% > BLOCK 상한 25%) — 동일 섹터 합산 비중 조정 검토",
-        "소속 드라이버 수급 약세(flow 45점)",
-        "매집 신호 동반 (accumulation_score 70)"
+        "소속 드라이버 수급 약세(flow 42점)"
       ],
       "bear_case_reasons": [
         "동일 섹터 편중 초과: 반도체 40.0% > BLOCK 상한 25%",
         "초고변동성 구간: 실측 일 변동성 σ 3.74% (≥ 3.2%)",
-        "이동평균 역배열 구간(20일선 이격 -1.7%) — 하락 추세 전환 미확인"
+        "이동평균 역배열 구간(20일선 이격 -3.3%) — 하락 추세 전환 미확인"
       ],
       "thesis_break_exit_rules": [
         {
@@ -588,7 +587,7 @@
           "metric_name": "선행 1층 적정가 · 실적 리비전",
           "trigger_rule": "실적 리비전 DOWN 전환 또는 1층 괴리율 ≤ -60%(EXTREME_GAP) · 하드필터 경고 시 재검증/매도 검토",
           "current_status": "OK",
-          "current_evidence": "1층 괴리 +57.2% · 리비전 UP",
+          "current_evidence": "1층 괴리 +58.2% · 리비전 UP",
           "mode": "PROPOSAL_ONLY"
         },
         {
