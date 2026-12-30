@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-consensus-cache/1.1",
-  "updated_at": "2026-12-30 00:59 KST",
+  "updated_at": "2026-12-31 00:35 KST",
   "base_year": 2026,
   "rolling_estimate_years": [
     "2026E",
@@ -9,13 +9,12 @@
   ],
   "preferred_forward_year": "2027E",
   "cache_ttl_days": 7,
-  "expires_at": "2027-01-06 00:59 KST",
+  "expires_at": "2027-01-07 00:35 KST",
   "cache_freshness": {
     "status": "FRESH",
-    "is_stale": false,
     "needs_refresh": false,
-    "age_days": 0.0,
-    "checked_at": "2026-12-30 01:02 KST"
+    "checked_at": "2026-12-31 00:35 KST",
+    "retry_attempted": false
   },
   "source": "track-radar/update_daily_radar.py",
   "stale_fallback": false,
@@ -33,14 +32,14 @@
       "price": 31550,
       "eps": 1650.0,
       "bps": 8200.0,
-      "per": 19.12,
+      "per": 16.4,
       "roe": 20.1,
       "target_per": 20.0,
       "estimates": {
         "2026E": {
           "eps": 211.0,
           "bps": 1509.0,
-          "per": 121.19,
+          "per": 147.93,
           "roe": 15.4
         },
         "2027E": {
@@ -58,7 +57,7 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 1650.0,
-      "forward_per": 19.12,
+      "forward_per": 16.4,
       "forward_roe": 20.1,
       "consensus_eps_growth_2y": 30.3,
       "forward_fair_value": 27620,
@@ -68,7 +67,7 @@
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "소형주",
@@ -101,26 +100,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 31550,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "005930": {
       "ticker": "005930",
       "name": "삼성전자",
       "sector": "반도체",
-      "price": 180400,
+      "price": 176500,
       "eps": 37932.2,
       "bps": 110378.1,
-      "per": 4.76,
+      "per": 4.84,
       "roe": 34.4,
-      "target_per": 4.0,
+      "target_per": 3.9,
       "estimates": {
         "2026E": {
           "eps": 45103.0,
           "bps": 106789.0,
-          "per": 3.96,
+          "per": 4.02,
           "roe": 53.7
         },
         "2027E": {
@@ -138,17 +134,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 37932.2,
-      "forward_per": 4.76,
+      "forward_per": 4.84,
       "forward_roe": 34.4,
       "consensus_eps_growth_2y": 15.8,
-      "forward_fair_value": 283570,
-      "forward_upside_pct": 57.2,
+      "forward_fair_value": 279270,
+      "forward_upside_pct": 58.2,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -182,26 +178,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 180400,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "000660": {
       "ticker": "000660",
       "name": "SK하이닉스",
       "sector": "HBM 글로벌 1위 대장주",
-      "price": 1156000,
+      "price": 1129000,
       "eps": 311987.8,
       "bps": 577704.4,
-      "per": 3.71,
+      "per": 3.77,
       "roe": 45.0,
-      "target_per": 3.3,
+      "target_per": 3.2,
       "estimates": {
         "2026E": {
           "eps": 354010.0,
           "bps": 536349.0,
-          "per": 3.2,
+          "per": 3.27,
           "roe": 103.9
         },
         "2027E": {
@@ -219,17 +212,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 311987.8,
-      "forward_per": 3.71,
+      "forward_per": 3.77,
       "forward_roe": 45.0,
       "consensus_eps_growth_2y": 15.8,
-      "forward_fair_value": 1761210,
-      "forward_upside_pct": 52.4,
+      "forward_fair_value": 1732480,
+      "forward_upside_pct": 53.5,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -263,26 +256,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 1156000,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "005490": {
       "ticker": "005490",
       "name": "POSCO홀딩스",
       "sector": "리튬·철강 소재 대장주",
-      "price": 282000,
+      "price": 291500,
       "eps": 17395.0,
       "bps": 750798.9,
-      "per": 16.21,
+      "per": 16.01,
       "roe": 2.3,
-      "target_per": 13.3,
+      "target_per": 13.7,
       "estimates": {
         "2026E": {
           "eps": 21229.0,
-          "bps": 766908.0,
-          "per": 13.05,
+          "bps": 767382.0,
+          "per": 13.31,
           "roe": 3.0
         },
         "2027E": {
@@ -300,17 +290,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 17395.0,
-      "forward_per": 16.21,
+      "forward_per": 16.01,
       "forward_roe": 2.3,
       "consensus_eps_growth_2y": 15.7,
-      "forward_fair_value": 429750,
-      "forward_upside_pct": 52.4,
+      "forward_fair_value": 439370,
+      "forward_upside_pct": 50.7,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -343,26 +333,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 282000,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "064350": {
       "ticker": "064350",
       "name": "현대로템",
       "sector": "K2 전차 수출 주도주",
-      "price": 75300,
+      "price": 74200,
       "eps": 7226.7,
       "bps": 36745.3,
-      "per": 10.42,
+      "per": 10.12,
       "roe": 19.7,
-      "target_per": 10.4,
+      "target_per": 10.2,
       "estimates": {
         "2026E": {
           "eps": 7247.0,
           "bps": 34845.0,
-          "per": 9.78,
+          "per": 10.42,
           "roe": 23.0
         },
         "2027E": {
@@ -380,17 +367,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 7226.7,
-      "forward_per": 10.42,
+      "forward_per": 10.12,
       "forward_roe": 19.7,
       "consensus_eps_growth_2y": 0.3,
-      "forward_fair_value": 77840,
-      "forward_upside_pct": 3.4,
+      "forward_fair_value": 77190,
+      "forward_upside_pct": 4.0,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -423,26 +410,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 75300,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "055550": {
       "ticker": "055550",
       "name": "신한지주",
       "sector": "대형 금융지주 밸류업",
-      "price": 87500,
+      "price": 86200,
       "eps": 11978.5,
       "bps": 135075.9,
-      "per": 7.3,
+      "per": 7.17,
       "roe": 8.9,
-      "target_per": 7.1,
+      "target_per": 7.0,
       "estimates": {
         "2026E": {
           "eps": 12289.0,
-          "bps": 130941.0,
-          "per": 7.01,
+          "bps": 130309.0,
+          "per": 7.14,
           "roe": 9.8
         },
         "2027E": {
@@ -460,17 +444,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 11978.5,
-      "forward_per": 7.3,
+      "forward_per": 7.17,
       "forward_roe": 8.9,
       "consensus_eps_growth_2y": 2.7,
-      "forward_fair_value": 131120,
-      "forward_upside_pct": 49.9,
+      "forward_fair_value": 129830,
+      "forward_upside_pct": 50.6,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -503,26 +487,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 87500,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "000270": {
       "ticker": "000270",
       "name": "기아",
       "sector": "고수익 완성차 · 고배당",
-      "price": 108700,
+      "price": 108600,
       "eps": 17756.7,
       "bps": 170003.6,
-      "per": 6.12,
+      "per": 6.3,
       "roe": 10.4,
       "target_per": 6.1,
       "estimates": {
         "2026E": {
           "eps": 17804.0,
           "bps": 169589.0,
-          "per": 6.12,
+          "per": 6.13,
           "roe": 10.9
         },
         "2027E": {
@@ -540,17 +521,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 17756.7,
-      "forward_per": 6.12,
+      "forward_per": 6.3,
       "forward_roe": 10.4,
       "consensus_eps_growth_2y": 0.2,
-      "forward_fair_value": 163120,
+      "forward_fair_value": 163020,
       "forward_upside_pct": 50.1,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -583,26 +564,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 108700,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "035420": {
       "ticker": "035420",
       "name": "NAVER",
       "sector": "국내 AI 플랫폼 성장주",
-      "price": 157400,
+      "price": 155300,
       "eps": 11233.7,
       "bps": 189858.3,
-      "per": 14.01,
+      "per": 14.13,
       "roe": 5.9,
-      "target_per": 13.7,
+      "target_per": 13.5,
       "estimates": {
         "2026E": {
           "eps": 11527.0,
           "bps": 190901.0,
-          "per": 13.41,
+          "per": 13.68,
           "roe": 6.3
         },
         "2027E": {
@@ -620,17 +598,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 11233.7,
-      "forward_per": 14.01,
+      "forward_per": 14.13,
       "forward_roe": 5.9,
       "consensus_eps_growth_2y": 2.7,
-      "forward_fair_value": 156020,
-      "forward_upside_pct": -0.9,
+      "forward_fair_value": 154990,
+      "forward_upside_pct": -0.2,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -663,26 +641,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 157400,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "105560": {
       "ticker": "105560",
       "name": "KB금융",
       "sector": "금융 밸류업 대표 대장주",
-      "price": 144700,
+      "price": 142400,
       "eps": 17931.0,
       "bps": 183877.1,
-      "per": 8.07,
+      "per": 8.01,
       "roe": 9.8,
-      "target_per": 7.8,
+      "target_per": 7.7,
       "estimates": {
         "2026E": {
           "eps": 18485.0,
-          "bps": 181318.0,
-          "per": 7.76,
+          "bps": 180644.0,
+          "per": 7.83,
           "roe": 11.1
         },
         "2027E": {
@@ -700,17 +675,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 17931.0,
-      "forward_per": 8.07,
+      "forward_per": 8.01,
       "forward_roe": 9.8,
       "consensus_eps_growth_2y": 3.2,
-      "forward_fair_value": 198180,
-      "forward_upside_pct": 37.0,
+      "forward_fair_value": 197730,
+      "forward_upside_pct": 38.9,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -743,26 +718,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 144700,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "086790": {
       "ticker": "086790",
       "name": "하나금융지주",
       "sector": "저PBR 금융 리레이팅",
-      "price": 114500,
+      "price": 113600,
       "eps": 15640.1,
       "bps": 180954.9,
-      "per": 7.32,
+      "per": 7.28,
       "roe": 8.6,
-      "target_per": 7.2,
+      "target_per": 7.1,
       "estimates": {
         "2026E": {
           "eps": 16009.0,
-          "bps": 176822.0,
-          "per": 7.06,
+          "bps": 176842.0,
+          "per": 7.19,
           "roe": 9.6
         },
         "2027E": {
@@ -780,17 +752,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 15640.1,
-      "forward_per": 7.32,
+      "forward_per": 7.28,
       "forward_roe": 8.6,
       "consensus_eps_growth_2y": 2.4,
-      "forward_fair_value": 170860,
-      "forward_upside_pct": 49.2,
+      "forward_fair_value": 170420,
+      "forward_upside_pct": 50.0,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -823,26 +795,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 114500,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "005380": {
       "ticker": "005380",
       "name": "현대차",
       "sector": "완성차·주주환원 대장주",
-      "price": 315500,
+      "price": 318500,
       "eps": 30950.7,
       "bps": 459740.4,
-      "per": 10.19,
+      "per": 10.58,
       "roe": 6.7,
-      "target_per": 9.6,
+      "target_per": 9.7,
       "estimates": {
         "2026E": {
           "eps": 32842.0,
           "bps": 464301.0,
-          "per": 9.47,
+          "per": 9.68,
           "roe": 7.3
         },
         "2027E": {
@@ -860,17 +829,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 30950.7,
-      "forward_per": 10.19,
+      "forward_per": 10.58,
       "forward_roe": 6.7,
       "consensus_eps_growth_2y": 6.7,
-      "forward_fair_value": 373600,
-      "forward_upside_pct": 18.4,
+      "forward_fair_value": 375080,
+      "forward_upside_pct": 17.8,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -903,26 +872,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 315500,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "353200": {
       "ticker": "353200",
       "name": "대덕전자",
       "sector": "PCB/AI기판",
-      "price": 80200,
+      "price": 77800,
       "eps": 4088.0,
       "bps": 21908.6,
-      "per": 19.62,
+      "per": 19.35,
       "roe": 18.7,
-      "target_per": 17.7,
+      "target_per": 17.2,
       "estimates": {
         "2026E": {
           "eps": 4522.0,
           "bps": 21393.0,
-          "per": 17.14,
+          "per": 17.82,
           "roe": 23.3
         },
         "2027E": {
@@ -940,17 +906,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 4088.0,
-      "forward_per": 19.62,
+      "forward_per": 19.35,
       "forward_roe": 18.7,
       "consensus_eps_growth_2y": 12.2,
-      "forward_fair_value": 61270,
-      "forward_upside_pct": -23.6,
+      "forward_fair_value": 60270,
+      "forward_upside_pct": -22.5,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -984,26 +950,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 80200,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "267260": {
       "ticker": "267260",
       "name": "HD현대일렉트릭",
       "sector": "초고압 변압기 대장주",
-      "price": 580000,
+      "price": 574000,
       "eps": 23680.8,
       "bps": 76914.0,
-      "per": 24.49,
+      "per": 23.27,
       "roe": 30.8,
-      "target_per": 24.2,
+      "target_per": 24.0,
       "estimates": {
         "2026E": {
           "eps": 23920.0,
           "bps": 73034.0,
-          "per": 22.62,
+          "per": 24.16,
           "roe": 37.0
         },
         "2027E": {
@@ -1021,17 +984,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 23680.8,
-      "forward_per": 24.49,
+      "forward_per": 23.27,
       "forward_roe": 30.8,
       "consensus_eps_growth_2y": 1.0,
-      "forward_fair_value": 298320,
-      "forward_upside_pct": -48.6,
+      "forward_fair_value": 297700,
+      "forward_upside_pct": -48.1,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -1065,26 +1028,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 580000,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "007660": {
       "ticker": "007660",
       "name": "이수페타시스",
       "sector": "AI 가속기 초다층 MLB",
-      "price": 74000,
+      "price": 73700,
       "eps": 3384.8,
       "bps": 14001.7,
-      "per": 21.86,
+      "per": 21.8,
       "roe": 24.2,
-      "target_per": 19.9,
+      "target_per": 19.8,
       "estimates": {
         "2026E": {
           "eps": 3716.0,
           "bps": 13771.0,
-          "per": 19.24,
+          "per": 20.02,
           "roe": 30.9
         },
         "2027E": {
@@ -1102,17 +1062,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 3384.8,
-      "forward_per": 21.86,
+      "forward_per": 21.8,
       "forward_roe": 24.2,
       "consensus_eps_growth_2y": 11.1,
-      "forward_fair_value": 54050,
-      "forward_upside_pct": -27.0,
+      "forward_fair_value": 53890,
+      "forward_upside_pct": -26.9,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "소형주",
@@ -1146,26 +1106,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 74000,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "196170": {
       "ticker": "196170",
       "name": "알테오젠",
       "sector": "SC제형 플랫폼 대장주",
-      "price": 189100,
+      "price": 191200,
       "eps": 3526.5,
       "bps": 9411.8,
-      "per": 53.62,
+      "per": 50.08,
       "roe": 37.5,
-      "target_per": 48.1,
+      "target_per": 48.6,
       "estimates": {
         "2026E": {
           "eps": 3935.0,
           "bps": 10131.0,
-          "per": 44.19,
+          "per": 47.93,
           "roe": 47.5
         },
         "2027E": {
@@ -1183,17 +1140,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 3526.5,
-      "forward_per": 53.62,
+      "forward_per": 50.08,
       "forward_roe": 37.5,
       "consensus_eps_growth_2y": 13.5,
-      "forward_fair_value": 83040,
-      "forward_upside_pct": -56.1,
+      "forward_fair_value": 83680,
+      "forward_upside_pct": -56.2,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "소형주",
@@ -1226,26 +1183,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 189100,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "012450": {
       "ticker": "012450",
       "name": "한화에어로스페이스",
       "sector": "방산·엔진 대표 대장주",
-      "price": 776000,
+      "price": 750000,
       "eps": 29736.8,
       "bps": 232067.7,
-      "per": 26.1,
+      "per": 24.75,
       "roe": 12.8,
-      "target_per": 25.1,
+      "target_per": 24.3,
       "estimates": {
         "2026E": {
           "eps": 30866.0,
           "bps": 231284.0,
-          "per": 23.81,
+          "per": 25.17,
           "roe": 14.8
         },
         "2027E": {
@@ -1263,17 +1217,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 29736.8,
-      "forward_per": 26.1,
+      "forward_per": 24.75,
       "forward_roe": 12.8,
       "consensus_eps_growth_2y": 4.0,
-      "forward_fair_value": 459650,
-      "forward_upside_pct": -40.8,
+      "forward_fair_value": 453400,
+      "forward_upside_pct": -39.5,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -1306,26 +1260,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 776000,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "058470": {
       "ticker": "058470",
       "name": "리노공업",
       "sector": "AI 칩 테스트 소켓",
-      "price": 52600,
+      "price": 53600,
       "eps": 2254.8,
       "bps": 11749.6,
-      "per": 23.33,
+      "per": 23.24,
       "roe": 19.2,
-      "target_per": 23.0,
+      "target_per": 23.4,
       "estimates": {
         "2026E": {
           "eps": 2291.0,
           "bps": 10996.0,
-          "per": 22.52,
+          "per": 23.05,
           "roe": 22.3
         },
         "2027E": {
@@ -1343,17 +1294,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 2254.8,
-      "forward_per": 23.33,
+      "forward_per": 23.24,
       "forward_roe": 19.2,
       "consensus_eps_growth_2y": 1.6,
-      "forward_fair_value": 32410,
-      "forward_upside_pct": -38.4,
+      "forward_fair_value": 32560,
+      "forward_upside_pct": -39.3,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "소형주",
@@ -1387,26 +1338,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 52600,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "298040": {
       "ticker": "298040",
       "name": "효성중공업",
       "sector": "전력기기·차단기 선도주",
-      "price": 2290000,
+      "price": 2225000,
       "eps": 76709.8,
       "bps": 328175.2,
-      "per": 29.85,
+      "per": 28.58,
       "roe": 23.4,
-      "target_per": 27.9,
+      "target_per": 27.1,
       "estimates": {
         "2026E": {
           "eps": 82054.0,
           "bps": 328274.0,
-          "per": 26.41,
+          "per": 28.07,
           "roe": 28.3
         },
         "2027E": {
@@ -1424,17 +1372,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 76709.8,
-      "forward_per": 29.85,
+      "forward_per": 28.58,
       "forward_roe": 23.4,
       "consensus_eps_growth_2y": 7.6,
-      "forward_fair_value": 1231250,
-      "forward_upside_pct": -46.2,
+      "forward_fair_value": 1214840,
+      "forward_upside_pct": -45.4,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -1467,26 +1415,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 2290000,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "079550": {
       "ticker": "079550",
       "name": "LIG넥스원",
       "sector": "유도무기 · 방공체계",
-      "price": 453500,
+      "price": 457000,
       "eps": 11259.9,
       "bps": 77622.6,
-      "per": 40.28,
+      "per": 38.14,
       "roe": 14.5,
-      "target_per": 37.2,
+      "target_per": 37.5,
       "estimates": {
         "2026E": {
           "eps": 12197.0,
           "bps": 78797.0,
-          "per": 35.17,
+          "per": 37.35,
           "roe": 17.0
         },
         "2027E": {
@@ -1504,17 +1449,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 11259.9,
-      "forward_per": 40.28,
+      "forward_per": 38.14,
       "forward_roe": 14.5,
       "consensus_eps_growth_2y": 9.3,
-      "forward_fair_value": 275070,
-      "forward_upside_pct": -39.3,
+      "forward_fair_value": 276710,
+      "forward_upside_pct": -39.5,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -1547,26 +1492,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 453500,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "010120": {
       "ticker": "010120",
       "name": "LS ELECTRIC",
       "sector": "배전반 · 데이터센터 전력",
-      "price": 160900,
+      "price": 157000,
       "eps": 3441.2,
       "bps": 18570.2,
-      "per": 46.76,
+      "per": 45.27,
       "roe": 18.5,
-      "target_per": 43.1,
+      "target_per": 42.1,
       "estimates": {
         "2026E": {
           "eps": 3729.0,
           "bps": 16683.0,
-          "per": 41.09,
+          "per": 43.34,
           "roe": 24.6
         },
         "2027E": {
@@ -1584,17 +1526,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 3441.2,
-      "forward_per": 46.76,
+      "forward_per": 45.27,
       "forward_roe": 18.5,
       "consensus_eps_growth_2y": 9.3,
-      "forward_fair_value": 69620,
-      "forward_upside_pct": -56.7,
+      "forward_fair_value": 68690,
+      "forward_upside_pct": -56.2,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -1627,26 +1569,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 160900,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "068270": {
       "ticker": "068270",
       "name": "셀트리온",
       "sector": "바이오시밀러 · 직판 확대",
-      "price": 224000,
+      "price": 232000,
       "eps": 5648.7,
       "bps": 79165.8,
-      "per": 39.66,
+      "per": 37.53,
       "roe": 7.1,
-      "target_per": 39.1,
+      "target_per": 40.5,
       "estimates": {
         "2026E": {
           "eps": 5723.0,
           "bps": 80588.0,
-          "per": 38.79,
+          "per": 39.23,
           "roe": 7.6
         },
         "2027E": {
@@ -1664,17 +1603,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 5648.7,
-      "forward_per": 39.66,
+      "forward_per": 37.53,
       "forward_roe": 7.1,
       "consensus_eps_growth_2y": 1.3,
       "forward_fair_value": 80530,
-      "forward_upside_pct": -64.0,
+      "forward_upside_pct": -65.3,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -1684,7 +1623,7 @@
       },
       "tree_tier2": {
         "style_tag": "회복 대기·경고형",
-        "style_reason": "1층 괴리율 극단치(-64.0% ≤ -60%) (즉시 경고 우선 적용)",
+        "style_reason": "1층 괴리율 극단치(-65.3% ≤ -60%) (즉시 경고 우선 적용)",
         "is_immediate_alert": true
       },
       "tree_tier3": {
@@ -1708,26 +1647,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 224000,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "207940": {
       "ticker": "207940",
       "name": "삼성바이오로직스",
       "sector": "바이오/CDMO",
-      "price": 1465000,
+      "price": 1588000,
       "eps": 38107.3,
       "bps": 206541.0,
-      "per": 38.44,
+      "per": 37.5,
       "roe": 18.5,
-      "target_per": 37.4,
+      "target_per": 40.5,
       "estimates": {
         "2026E": {
           "eps": 39168.0,
           "bps": 216339.0,
-          "per": 37.38,
+          "per": 37.45,
           "roe": 20.5
         },
         "2027E": {
@@ -1745,17 +1681,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 38107.3,
-      "forward_per": 38.44,
+      "forward_per": 37.5,
       "forward_roe": 18.5,
       "consensus_eps_growth_2y": 2.9,
       "forward_fair_value": 483240,
-      "forward_upside_pct": -67.0,
+      "forward_upside_pct": -69.6,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -1765,7 +1701,7 @@
       },
       "tree_tier2": {
         "style_tag": "회복 대기·경고형",
-        "style_reason": "1층 괴리율 극단치(-67.0% ≤ -60%) (즉시 경고 우선 적용)",
+        "style_reason": "1층 괴리율 극단치(-69.6% ≤ -60%) (즉시 경고 우선 적용)",
         "is_immediate_alert": true
       },
       "tree_tier3": {
@@ -1789,26 +1725,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 1465000,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "047810": {
       "ticker": "047810",
       "name": "한국항공우주",
       "sector": "전투기 · 항공우주 기체",
-      "price": 113100,
+      "price": 111600,
       "eps": 1871.2,
       "bps": 20526.1,
-      "per": 60.44,
+      "per": 57.93,
       "roe": 9.1,
-      "target_per": 54.7,
+      "target_per": 53.9,
       "estimates": {
         "2026E": {
           "eps": 2069.0,
           "bps": 20578.0,
-          "per": 51.43,
+          "per": 54.86,
           "roe": 10.5
         },
         "2027E": {
@@ -1826,17 +1759,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 1871.2,
-      "forward_per": 60.44,
+      "forward_per": 57.93,
       "forward_roe": 9.1,
       "consensus_eps_growth_2y": 12.1,
-      "forward_fair_value": 45350,
-      "forward_upside_pct": -59.9,
+      "forward_fair_value": 44950,
+      "forward_upside_pct": -59.7,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "소형주",
@@ -1869,26 +1802,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 113100,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "042700": {
       "ticker": "042700",
       "name": "한미반도체",
       "sector": "HBM TC본더 핵심장비",
-      "price": 162800,
+      "price": 162000,
       "eps": 2393.3,
       "bps": 9345.8,
-      "per": 68.02,
+      "per": 68.73,
       "roe": 25.6,
-      "target_per": 57.3,
+      "target_per": 59.4,
       "estimates": {
         "2026E": {
           "eps": 2761.0,
           "bps": 9390.0,
-          "per": 57.32,
+          "per": 59.35,
           "roe": 33.3
         },
         "2027E": {
@@ -1906,17 +1836,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 2393.3,
-      "forward_per": 68.02,
+      "forward_per": 68.73,
       "forward_roe": 25.6,
       "consensus_eps_growth_2y": 15.8,
-      "forward_fair_value": 83490,
-      "forward_upside_pct": -48.7,
+      "forward_fair_value": 86010,
+      "forward_upside_pct": -46.9,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "소형주",
@@ -1950,26 +1880,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 162800,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "034020": {
       "ticker": "034020",
       "name": "두산에너빌리티",
       "sector": "SMR · 가스터빈 발전",
-      "price": 55900,
+      "price": 56100,
       "eps": 372.6,
       "bps": 11833.8,
-      "per": 150.03,
+      "per": 147.34,
       "roe": 3.1,
-      "target_per": 139.8,
+      "target_per": 140.2,
       "estimates": {
         "2026E": {
           "eps": 400.0,
           "bps": 12621.0,
-          "per": 133.18,
+          "per": 139.68,
           "roe": 3.2
         },
         "2027E": {
@@ -1987,17 +1914,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 372.6,
-      "forward_per": 150.03,
+      "forward_per": 147.34,
       "forward_roe": 3.1,
       "consensus_eps_growth_2y": 8.1,
-      "forward_fair_value": 29440,
-      "forward_upside_pct": -47.3,
+      "forward_fair_value": 29510,
+      "forward_upside_pct": -47.4,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -2030,19 +1957,16 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 55900,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "373220": {
       "ticker": "373220",
       "name": "LG에너지솔루션",
       "sector": "글로벌 배터리 셀 대장주",
-      "price": 352500,
+      "price": 365000,
       "eps": 345.0,
       "bps": 80543.0,
-      "per": 1021.74,
+      "per": 979.71,
       "roe": -12.8,
       "target_per": 12.0,
       "estimates": {
@@ -2067,17 +1991,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 345.0,
-      "forward_per": 1021.74,
+      "forward_per": 979.71,
       "forward_roe": -12.8,
       "consensus_eps_growth_2y": 0.0,
       "forward_fair_value": 38010,
-      "forward_upside_pct": -89.2,
+      "forward_upside_pct": -89.6,
       "forward_basis": "CONSENSUS",
       "revision_trend": "UP",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -2087,7 +2011,7 @@
       },
       "tree_tier2": {
         "style_tag": "회복 대기·경고형",
-        "style_reason": "ROE 음수/적자(-12.8%) · 1층 괴리율 극단치(-89.2% ≤ -60%) (즉시 경고 우선 적용)",
+        "style_reason": "ROE 음수/적자(-12.8%) · 1층 괴리율 극단치(-89.6% ≤ -60%) (즉시 경고 우선 적용)",
         "is_immediate_alert": true
       },
       "tree_tier3": {
@@ -2111,26 +2035,23 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 352500,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "003670": {
       "ticker": "003670",
       "name": "포스코퓨처엠",
       "sector": "배터리소재",
-      "price": 177900,
+      "price": 185100,
       "eps": 503.6,
       "bps": 45047.9,
-      "per": 353.26,
+      "per": 335.19,
       "roe": 1.1,
-      "target_per": 353.0,
+      "target_per": 367.3,
       "estimates": {
         "2026E": {
           "eps": 504.0,
           "bps": 45866.0,
-          "per": 335.08,
+          "per": 356.1,
           "roe": 1.1
         },
         "2027E": {
@@ -2148,17 +2069,17 @@
       },
       "forward_estimate_year": "2027E",
       "forward_eps": 503.6,
-      "forward_per": 353.26,
+      "forward_per": 335.19,
       "forward_roe": 1.1,
       "consensus_eps_growth_2y": 0.1,
       "forward_fair_value": 26560,
-      "forward_upside_pct": -85.1,
+      "forward_upside_pct": -85.7,
       "forward_basis": "CONSENSUS",
       "revision_trend": "FLAT",
       "valuation_source": "NAVER_CONSENSUS",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "대형주",
@@ -2168,7 +2089,7 @@
       },
       "tree_tier2": {
         "style_tag": "회복 대기·경고형",
-        "style_reason": "1층 괴리율 극단치(-85.1% ≤ -60%) (즉시 경고 우선 적용)",
+        "style_reason": "1층 괴리율 극단치(-85.7% ≤ -60%) (즉시 경고 우선 적용)",
         "is_immediate_alert": true
       },
       "tree_tier3": {
@@ -2192,16 +2113,13 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 177900,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     },
     "487240": {
       "ticker": "487240",
       "name": "KODEX AI전력핵심설비",
       "sector": "ETF·AI전력",
-      "price": 28795,
+      "price": 28350,
       "eps": 0.0,
       "bps": 0.0,
       "per": 12.0,
@@ -2232,14 +2150,14 @@
       "forward_per": 12.0,
       "forward_roe": 10.0,
       "consensus_eps_growth_2y": 0.4,
-      "forward_fair_value": 28800,
+      "forward_fair_value": 28350,
       "forward_upside_pct": 0.0,
       "forward_basis": "FALLBACK",
       "revision_trend": "FLAT",
       "valuation_source": "SECTOR_AUTO_EST",
       "data_status": "OK",
       "stale_fallback": false,
-      "updated_at": "2026-12-30 00:59 KST",
+      "updated_at": "2026-12-31 00:35 KST",
       "tree_tier1": {
         "asset_class": "개별 주식",
         "size_tier": "소형주",
@@ -2273,19 +2191,7 @@
           "ma60_price": null,
           "tier2_3y_range": null
         }
-      },
-      "current_price": 28795,
-      "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-      "market_close_date": "2026-12-29"
+      }
     }
-  },
-  "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-  "market_close_date": "2026-12-29",
-  "close_price_sync": {
-    "market_close_date": "2026-12-29",
-    "price_as_of": "2026-12-29 장종료 (2026-12-30 01:02 KST)",
-    "updated_count": 28,
-    "fallback_preserved_count": 0,
-    "failed_count": 0
   }
 }
