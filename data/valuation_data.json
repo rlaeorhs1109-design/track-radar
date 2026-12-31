@@ -1,7 +1,7 @@
 {
   "schema_version": "track-radar-valuation/2.0",
-  "updated_at": "2026-12-31 00:32 KST",
-  "generated_at": "2026-12-31 00:32 KST",
+  "updated_at": "2027-01-01 00:42 KST",
+  "generated_at": "2027-01-01 00:42 KST",
   "source": "track-radar/update_daily_radar.py",
   "required_return_pct": 8.5,
   "stale_fallback": false,
@@ -34,11 +34,11 @@
         "bps": 92903,
         "per": 5.55,
         "pbr": 1.9,
-        "div": 3.27,
+        "div": 0.0,
         "roe": 34.2,
         "consensus_roe_1y": 53.7,
         "consensus_eps_growth_2y": 41.8,
-        "forward_eps": 45103.0,
+        "forward_eps": 45093.0,
         "forward_per": 3.91,
         "forward_roe": 53.7,
         "valuation_source": "NAVER_CONSENSUS",
@@ -69,9 +69,9 @@
         },
         "safety_pass": true,
         "exclusion_reasons": [],
-        "rerating_score": 81,
+        "rerating_score": 78,
         "sector_discount_pct": 60.0,
-        "undervalued_score": 91,
+        "undervalued_score": 89,
         "value_trap_warn": false,
         "value_trap_reason": "",
         "kr_fallback_tier": 1,
@@ -80,7 +80,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 267130,
         "per_price": 124060,
         "pbr_price": 325160,
@@ -118,7 +118,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -209,7 +209,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 189990,
         "per_price": 108020,
         "pbr_price": 208290,
@@ -247,7 +247,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -337,7 +337,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 176370,
         "per_price": 107840,
         "pbr_price": 178690,
@@ -375,7 +375,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -465,7 +465,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 484000,
         "per_price": 199840,
         "pbr_price": 371320,
@@ -503,7 +503,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -593,7 +593,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 133490,
         "per_price": 81210,
         "pbr_price": 136430,
@@ -631,7 +631,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -721,7 +721,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 192040,
         "per_price": 132810,
         "pbr_price": 202900,
@@ -759,7 +759,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -849,7 +849,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 64920,
         "per_price": 73430,
         "pbr_price": 84690,
@@ -887,7 +887,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -933,11 +933,11 @@
         "pbr": 2.6,
         "div": 1.96,
         "roe": 60.3,
-        "consensus_roe_1y": 103.9,
+        "consensus_roe_1y": 104.0,
         "consensus_eps_growth_2y": 35.3,
-        "forward_eps": 354010.0,
+        "forward_eps": 353934.0,
         "forward_per": 3.19,
-        "forward_roe": 103.9,
+        "forward_roe": 104.0,
         "valuation_source": "NAVER_CONSENSUS",
         "dart_opm_pct": null,
         "kiwoom_consensus_override": null,
@@ -977,7 +977,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 1271440,
         "per_price": 837200,
         "pbr_price": 1518390,
@@ -1015,7 +1015,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -1106,7 +1106,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 395420,
         "per_price": 277620,
         "pbr_price": 336820,
@@ -1144,7 +1144,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -1247,7 +1247,7 @@
           "dart_status": "CORP_CODE_NOT_FOUND"
         },
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": null,
         "per_price": null,
         "pbr_price": null,
@@ -1285,7 +1285,7 @@
           "asset_class": "개별 주식",
           "size_tier": "소형주",
           "index_bonus": null,
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -1376,7 +1376,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 158530,
         "per_price": 146730,
         "pbr_price": 127860,
@@ -1414,7 +1414,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -1458,7 +1458,7 @@
         "bps": 216471,
         "per": 26.44,
         "pbr": 3.46,
-        "div": 0.9,
+        "div": 0.0,
         "roe": 13.1,
         "consensus_roe_1y": 14.8,
         "consensus_eps_growth_2y": 8.8,
@@ -1493,7 +1493,7 @@
         },
         "safety_pass": true,
         "exclusion_reasons": [],
-        "rerating_score": 42,
+        "rerating_score": 41,
         "sector_discount_pct": -60.0,
         "undervalued_score": 27,
         "value_trap_warn": false,
@@ -1504,7 +1504,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 289020,
         "per_price": 689250,
         "pbr_price": 333620,
@@ -1542,7 +1542,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -1632,7 +1632,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 33510,
         "per_price": 61160,
         "pbr_price": 41840,
@@ -1670,7 +1670,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -1761,7 +1761,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 26410,
         "per_price": 59000,
         "pbr_price": 35050,
@@ -1799,7 +1799,7 @@
           "asset_class": "개별 주식",
           "size_tier": "소형주",
           "index_bonus": null,
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -1890,7 +1890,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 187730,
         "per_price": 561240,
         "pbr_price": 224190,
@@ -1928,7 +1928,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -1973,7 +1973,7 @@
         "bps": 10533,
         "per": 24.24,
         "pbr": 5.09,
-        "div": 1.52,
+        "div": 0.0,
         "roe": 21.0,
         "consensus_roe_1y": 22.3,
         "consensus_eps_growth_2y": 3.6,
@@ -2008,7 +2008,7 @@
         },
         "safety_pass": true,
         "exclusion_reasons": [],
-        "rerating_score": 45,
+        "rerating_score": 44,
         "sector_discount_pct": -51.5,
         "undervalued_score": 22,
         "value_trap_warn": false,
@@ -2019,7 +2019,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 20120,
         "per_price": 41620,
         "pbr_price": 26010,
@@ -2057,7 +2057,7 @@
           "asset_class": "개별 주식",
           "size_tier": "소형주",
           "index_bonus": null,
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -2102,7 +2102,7 @@
         "bps": 7746,
         "per": 63.16,
         "pbr": 24.68,
-        "div": 0.15,
+        "div": 0.0,
         "roe": 39.1,
         "consensus_roe_1y": 47.5,
         "consensus_eps_growth_2y": 30.0,
@@ -2148,7 +2148,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 22700,
         "per_price": 147110,
         "pbr_price": 27110,
@@ -2186,7 +2186,7 @@
           "asset_class": "개별 주식",
           "size_tier": "소형주",
           "index_bonus": null,
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -2230,7 +2230,7 @@
         "bps": 289626,
         "per": 31.7,
         "pbr": 7.68,
-        "div": 0.33,
+        "div": 0.0,
         "roe": 24.2,
         "consensus_roe_1y": 28.3,
         "consensus_eps_growth_2y": 16.9,
@@ -2265,9 +2265,9 @@
         },
         "safety_pass": true,
         "exclusion_reasons": [],
-        "rerating_score": 51,
+        "rerating_score": 50,
         "sector_discount_pct": -60.0,
-        "undervalued_score": 22,
+        "undervalued_score": 21,
         "value_trap_warn": false,
         "value_trap_reason": "",
         "kr_fallback_tier": 1,
@@ -2276,7 +2276,7 @@
         "dart_enriched": false,
         "manual_review_note": null,
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 621560,
         "per_price": 1320970,
         "pbr_price": 825600,
@@ -2314,7 +2314,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -2358,7 +2358,7 @@
         "bps": 76110,
         "per": 41.75,
         "pbr": 3.05,
-        "div": 0.32,
+        "div": 0.0,
         "roe": 7.3,
         "consensus_roe_1y": 7.6,
         "consensus_eps_growth_2y": 3.0,
@@ -2409,16 +2409,16 @@
           "tier1_upside_pct": -63.4,
           "dart_check": {
             "mode": "PROPOSAL_ONLY",
-            "latest_rcept_dt": "2026-12-18",
+            "latest_rcept_dt": "2026-12-31",
             "latest_report_nm": "임원ㆍ주요주주특정증권등소유상황보고서",
             "correction_flag": false,
             "deficit_flag": false,
-            "checked_at": "2026-12-31 00:34 KST"
+            "checked_at": "2027-01-01 00:43 KST"
           },
           "dart_status": "OK"
         },
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 71250,
         "per_price": 113990,
         "pbr_price": 65370,
@@ -2456,7 +2456,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -2556,12 +2556,12 @@
             "latest_report_nm": "선급금지급결정",
             "correction_flag": true,
             "deficit_flag": false,
-            "checked_at": "2026-12-31 00:34 KST"
+            "checked_at": "2027-01-01 00:43 KST"
           },
           "dart_status": "OK"
         },
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 101110,
         "per_price": 190340,
         "pbr_price": 118960,
@@ -2599,7 +2599,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -2695,16 +2695,16 @@
           "tier1_upside_pct": -67.5,
           "dart_check": {
             "mode": "PROPOSAL_ONLY",
-            "latest_rcept_dt": "2026-12-29",
-            "latest_report_nm": "단일판매ㆍ공급계약체결",
+            "latest_rcept_dt": "2026-12-31",
+            "latest_report_nm": "[기재정정]단일판매ㆍ공급계약체결",
             "correction_flag": true,
             "deficit_flag": false,
-            "checked_at": "2026-12-31 00:33 KST"
+            "checked_at": "2027-01-01 00:42 KST"
           },
           "dart_status": "OK"
         },
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 338960,
         "per_price": 692430,
         "pbr_price": 432770,
@@ -2742,7 +2742,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -2842,12 +2842,12 @@
             "latest_report_nm": "[기재정정]단일판매ㆍ공급계약체결",
             "correction_flag": true,
             "deficit_flag": false,
-            "checked_at": "2026-12-31 00:33 KST"
+            "checked_at": "2027-01-01 00:43 KST"
           },
           "dart_status": "OK"
         },
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 28940,
         "per_price": 58180,
         "pbr_price": 36360,
@@ -2885,7 +2885,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -2985,12 +2985,12 @@
             "latest_report_nm": "[기재정정]단일판매ㆍ공급계약체결",
             "correction_flag": true,
             "deficit_flag": false,
-            "checked_at": "2026-12-31 00:34 KST"
+            "checked_at": "2027-01-01 00:43 KST"
           },
           "dart_status": "OK"
         },
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 19420,
         "per_price": 31070,
         "pbr_price": 19170,
@@ -3028,7 +3028,7 @@
           "asset_class": "개별 주식",
           "size_tier": "소형주",
           "index_bonus": null,
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -3078,12 +3078,12 @@
         "consensus_roe_1y": 33.3,
         "consensus_eps_growth_2y": 37.6,
         "forward_eps": 2761.0,
-        "forward_per": 59.35,
+        "forward_per": 58.66,
         "forward_roe": 33.3,
         "valuation_source": "NAVER_CONSENSUS",
         "dart_opm_pct": null,
         "kiwoom_consensus_override": null,
-        "target_per": 59.4,
+        "target_per": 58.7,
         "target_per_source": "사용자 지정 (AI 3년 중앙값 47.9x)",
         "weights_pct": {
           "srim": 35,
@@ -3091,7 +3091,7 @@
           "pbr": 23
         },
         "best_model": "목표 PER",
-        "model_backtest_hit": 59.3,
+        "model_backtest_hit": 58.6,
         "ai_val_reason": "최근 3년 주가 백테스트 결과 '목표 PER' 모델의 회귀 설명력이 가장 높아 AI가 가중치(S-RIM 25% · PER 60% · PBR 15%)를 자동 최적화했습니다.",
         "hard_filter": {
           "passed": true,
@@ -3128,12 +3128,12 @@
             "latest_report_nm": "주요사항보고서(자기주식처분결정)",
             "correction_flag": true,
             "deficit_flag": false,
-            "checked_at": "2026-12-31 00:33 KST"
+            "checked_at": "2027-01-01 00:42 KST"
           },
           "dart_status": "OK"
         },
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 17760,
         "per_price": 37780,
         "pbr_price": 23610,
@@ -3171,7 +3171,7 @@
           "asset_class": "개별 주식",
           "size_tier": "소형주",
           "index_bonus": null,
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -3271,12 +3271,12 @@
             "latest_report_nm": "단일판매ㆍ공급계약체결",
             "correction_flag": true,
             "deficit_flag": false,
-            "checked_at": "2026-12-31 00:33 KST"
+            "checked_at": "2027-01-01 00:43 KST"
           },
           "dart_status": "OK"
         },
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 8180,
         "per_price": 13090,
         "pbr_price": 5820,
@@ -3314,7 +3314,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -3410,16 +3410,16 @@
           "tier1_upside_pct": -83.8,
           "dart_check": {
             "mode": "PROPOSAL_ONLY",
-            "latest_rcept_dt": "2026-12-30",
-            "latest_report_nm": "단일판매ㆍ공급계약체결",
+            "latest_rcept_dt": "2026-12-31",
+            "latest_report_nm": "임원ㆍ주요주주특정증권등소유상황보고서",
             "correction_flag": true,
             "deficit_flag": false,
-            "checked_at": "2026-12-31 00:33 KST"
+            "checked_at": "2027-01-01 00:42 KST"
           },
           "dart_status": "OK"
         },
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 27180,
         "per_price": 43490,
         "pbr_price": 22390,
@@ -3457,7 +3457,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
@@ -3555,7 +3555,7 @@
           "dart_status": "CORP_CODE_NOT_FOUND"
         },
         "stale_fallback": false,
-        "updated_at": "2026-12-31 00:32 KST",
+        "updated_at": "2027-01-01 00:42 KST",
         "srim_price": 45930,
         "per_price": 4140,
         "pbr_price": 40270,
@@ -3593,7 +3593,7 @@
           "asset_class": "개별 주식",
           "size_tier": "대형주",
           "index_bonus": "코스피200 편입 우대",
-          "locked_month": "2026-12",
+          "locked_month": "2027-01",
           "hysteresis_pct": 12
         },
         "tree_tier2": {
