@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-tree/1.0",
-  "updated_at": "2026-12-31 00:39 KST",
+  "updated_at": "2027-01-01 00:52 KST",
   "hysteresis_pct": 12,
   "tickers": {
     "353200": {
@@ -9,8 +9,8 @@
       "asset_class": "개별 주식",
       "size_tier": "대형주",
       "index_bonus": "코스피200 편입 우대",
-      "locked_month": "2026-12",
-      "market_cap_eok_at_lock": 39089.0,
+      "locked_month": "2027-01",
+      "market_cap_eok_at_lock": 38446.0,
       "style_tag": "장기계약·신사업 완충형",
       "style_reason": "업황 순환 축 + 완충 조건 3/3 충족 (AI·고부가 비중 확대, 1년+ 장기계약/수주, 3년 영업이익 흑자 유지)"
     },
@@ -20,10 +20,10 @@
       "asset_class": "개별 주식",
       "size_tier": "대형주",
       "index_bonus": "코스피200 편입 우대",
-      "locked_month": "2026-12",
-      "market_cap_eok_at_lock": 149963.0,
+      "locked_month": "2027-01",
+      "market_cap_eok_at_lock": 164639.0,
       "style_tag": "회복 대기·경고형",
-      "style_reason": "1층 괴리율 극단치(-84.2% ≤ -60%) (즉시 경고 우선 적용)"
+      "style_reason": "1층 괴리율 극단치(-83.8% ≤ -60%) (즉시 경고 우선 적용)"
     },
     "487240": {
       "ticker": "487240",
@@ -31,7 +31,7 @@
       "asset_class": "지수·테마 묶음형",
       "size_tier": null,
       "index_bonus": null,
-      "locked_month": "2026-12",
+      "locked_month": "2027-01",
       "market_cap_eok_at_lock": 0.0,
       "style_tag": "지수·테마 묶음형",
       "style_reason": "ETF 자산군 분리 — 개별 EPS/BPS 미사용, 테마 수급·추세·레짐 기준 적용"
@@ -42,10 +42,10 @@
       "asset_class": "개별 주식",
       "size_tier": "대형주",
       "index_bonus": "코스피200 편입 우대",
-      "locked_month": "2026-12",
-      "market_cap_eok_at_lock": 692479.0,
+      "locked_month": "2027-01",
+      "market_cap_eok_at_lock": 771148.0,
       "style_tag": "회복 대기·경고형",
-      "style_reason": "1층 괴리율 극단치(-66.1% ≤ -60%) (즉시 경고 우선 적용)"
+      "style_reason": "1층 괴리율 극단치(-67.5% ≤ -60%) (즉시 경고 우선 적용)"
     },
     "005930": {
       "ticker": "005930",
@@ -53,8 +53,8 @@
       "asset_class": "개별 주식",
       "size_tier": "대형주",
       "index_bonus": "코스피200 편입 우대",
-      "locked_month": "2026-12",
-      "market_cap_eok_at_lock": 10751306.0,
+      "locked_month": "2027-01",
+      "market_cap_eok_at_lock": 10318682.0,
       "style_tag": "장기계약·신사업 완충형",
       "style_reason": "업황 순환 축 + 완충 조건 3/3 충족 (AI·고부가 비중 확대, 1년+ 장기계약/수주, 3년 영업이익 흑자 유지)"
     }

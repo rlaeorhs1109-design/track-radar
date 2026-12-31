@@ -1,16 +1,16 @@
 {
   "schema_version": "track-radar-investor-flow/1.0",
-  "updated_at": "2026-12-31 00:38 KST",
+  "updated_at": "2027-01-01 00:50 KST",
   "as_of_date": "2026-12-30",
   "unit": "shares",
   "source": "naver-mobile-trend",
-  "elapsed_sec": 27.32,
+  "elapsed_sec": 32.21,
   "stats": {
     "total": 38,
     "live_ok": 38,
     "fallback_preserved": 0,
     "failed_null": 0,
-    "extra_background_preserved": 3
+    "extra_background_preserved": 4
   },
   "tickers": {
     "353200": {
@@ -24,7 +24,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "003670": {
       "ticker": "003670",
@@ -37,7 +37,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "487240": {
       "ticker": "487240",
@@ -50,7 +50,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "207940": {
       "ticker": "207940",
@@ -63,7 +63,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "005930": {
       "ticker": "005930",
@@ -76,7 +76,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "000660": {
       "ticker": "000660",
@@ -89,7 +89,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "042700": {
       "ticker": "042700",
@@ -102,7 +102,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "007660": {
       "ticker": "007660",
@@ -115,7 +115,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "058470": {
       "ticker": "058470",
@@ -128,7 +128,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "267260": {
       "ticker": "267260",
@@ -141,7 +141,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "298040": {
       "ticker": "298040",
@@ -154,7 +154,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "010120": {
       "ticker": "010120",
@@ -167,7 +167,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "034020": {
       "ticker": "034020",
@@ -180,7 +180,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "012450": {
       "ticker": "012450",
@@ -193,7 +193,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "064350": {
       "ticker": "064350",
@@ -206,7 +206,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "079550": {
       "ticker": "079550",
@@ -219,7 +219,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "047810": {
       "ticker": "047810",
@@ -232,7 +232,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "105560": {
       "ticker": "105560",
@@ -245,7 +245,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "005380": {
       "ticker": "005380",
@@ -258,7 +258,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "000270": {
       "ticker": "000270",
@@ -271,7 +271,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "055550": {
       "ticker": "055550",
@@ -284,7 +284,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "086790": {
       "ticker": "086790",
@@ -297,7 +297,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "196170": {
       "ticker": "196170",
@@ -310,7 +310,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "068270": {
       "ticker": "068270",
@@ -323,7 +323,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "035420": {
       "ticker": "035420",
@@ -336,7 +336,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "373220": {
       "ticker": "373220",
@@ -349,7 +349,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "005490": {
       "ticker": "005490",
@@ -362,7 +362,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "011200": {
       "ticker": "011200",
@@ -375,7 +375,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "030200": {
       "ticker": "030200",
@@ -388,7 +388,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "003490": {
       "ticker": "003490",
@@ -401,7 +401,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "259960": {
       "ticker": "259960",
@@ -414,20 +414,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
-    },
-    "377300": {
-      "ticker": "377300",
-      "stock_foreign_5d_net": -179115,
-      "stock_inst_5d_net": 153659,
-      "unit": "shares",
-      "foreign_consec_buy_days": 1,
-      "inst_consec_buy_days": 3,
-      "days_sampled": 5,
-      "as_of_date": "2026-12-30",
-      "source": "naver-mobile-trend",
-      "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "323410": {
       "ticker": "323410",
@@ -440,7 +427,20 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
+    },
+    "377300": {
+      "ticker": "377300",
+      "stock_foreign_5d_net": -179115,
+      "stock_inst_5d_net": 153659,
+      "unit": "shares",
+      "foreign_consec_buy_days": 1,
+      "inst_consec_buy_days": 3,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-30",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "000640": {
       "ticker": "000640",
@@ -453,7 +453,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "005810": {
       "ticker": "005810",
@@ -466,7 +466,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "138040": {
       "ticker": "138040",
@@ -479,7 +479,7 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "012330": {
       "ticker": "012330",
@@ -492,7 +492,20 @@
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
       "stale_fallback": false,
-      "updated_at": "2026-12-31 00:38 KST"
+      "updated_at": "2027-01-01 00:50 KST"
+    },
+    "448900": {
+      "ticker": "448900",
+      "stock_foreign_5d_net": 104,
+      "stock_inst_5d_net": -144703,
+      "unit": "shares",
+      "foreign_consec_buy_days": 0,
+      "inst_consec_buy_days": 0,
+      "days_sampled": 5,
+      "as_of_date": "2026-12-30",
+      "source": "naver-mobile-trend",
+      "stale_fallback": false,
+      "updated_at": "2027-01-01 00:50 KST"
     },
     "039490": {
       "ticker": "039490",
@@ -504,7 +517,7 @@
       "days_sampled": 5,
       "as_of_date": "2026-12-30",
       "source": "naver-mobile-trend",
-      "stale_fallback": false,
+      "stale_fallback": true,
       "updated_at": "2026-12-31 00:38 KST"
     },
     "229640": {

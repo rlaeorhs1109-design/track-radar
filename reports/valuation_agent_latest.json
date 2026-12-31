@@ -1,35 +1,35 @@
 {
   "schema_version": "track-radar-valuation-agent/1.2",
-  "generated_at": "2026-12-31 00:39 KST",
+  "generated_at": "2027-01-01 00:52 KST",
   "market_close_date": "2026-12-30",
-  "price_as_of": "2026-12-30 장종료 (2026-12-31 00:38 KST)",
+  "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
   "macro_signal": "BLOCK",
-  "macro_liquidity_score": 15.0,
+  "macro_liquidity_score": 28.0,
   "rolling_estimate_years": [
-    "2026E",
     "2027E",
-    "2028E"
+    "2028E",
+    "2029E"
   ],
   "consensus_cache_status": {
     "status": "FRESH",
     "is_stale": false,
     "needs_refresh": false,
     "stale_reason": "",
-    "base_year": 2026,
-    "cache_base_year": 2026,
+    "base_year": 2027,
+    "cache_base_year": 2027,
     "rolling_estimate_years": [
-      "2026E",
       "2027E",
-      "2028E"
+      "2028E",
+      "2029E"
     ],
-    "preferred_forward_year": "2027E",
+    "preferred_forward_year": "2028E",
     "ttl_days": 7,
-    "age_days": 0.0,
-    "expires_at": "2027-01-07 00:35 KST"
+    "age_days": 0.01,
+    "expires_at": "2027-01-08 00:44 KST"
   },
   "classification_tree_summary": {
     "schema_version": "track-radar-tree/1.0",
-    "locked_month": "2026-12",
+    "locked_month": "2027-01",
     "hysteresis_pct": 12,
     "portfolio_size_distribution": {
       "대형주": 4,
@@ -61,59 +61,59 @@
       "screener_sector": "semi",
       "market_cap_eok": 38446,
       "current_price": 77800,
-      "price_as_of": "2026-12-30 장종료 (2026-12-31 00:38 KST)",
+      "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
       "market_close_date": "2026-12-30",
       "valuation_source": "CONSENSUS_CACHE",
       "data_completeness": "FULL",
       "is_interpolated_estimate": false,
       "fundamentals": {
-        "eps": 4088.0,
-        "bps": 21908.6,
-        "roe": 18.7,
+        "eps": 4588.3,
+        "bps": 23684.6,
+        "roe": 19.4,
         "target_per": 17.2,
-        "forward_estimate_year": "2027E",
+        "forward_estimate_year": "2028E",
         "forward_basis": "CONSENSUS",
         "revision_trend": "UP"
       },
       "tier1_current": {
-        "fair_value": 60270,
-        "upside_pct": -22.5,
-        "srim_price": 42650,
-        "per_price": 76840,
-        "pbr_price": 53820
+        "fair_value": 59050,
+        "upside_pct": -24.1,
+        "srim_price": 47580,
+        "per_price": 81280,
+        "pbr_price": 60540
       },
       "tier2_projection": {
         "upside_disabled": false,
         "macro_signal": "BLOCK",
         "model_path": "EQUITY_CALIBRATED",
         "1Y": {
-          "conservative": 55860,
-          "base": 64240,
-          "explosive": 90330,
-          "explosive_upside_pct": 16.1
+          "conservative": 53780,
+          "base": 60550,
+          "explosive": 90190,
+          "explosive_upside_pct": 15.9
         },
         "2Y": {
-          "conservative": 55610,
-          "base": 70540,
-          "explosive": 110290,
-          "explosive_upside_pct": 41.8
+          "conservative": 52610,
+          "base": 63940,
+          "explosive": 109950,
+          "explosive_upside_pct": 41.3
         },
         "3Y": {
-          "conservative": 55300,
-          "base": 77380,
-          "explosive": 131430,
-          "explosive_upside_pct": 68.9
+          "conservative": 51410,
+          "base": 67470,
+          "explosive": 130830,
+          "explosive_upside_pct": 68.2
         },
         "explosive_3y_detail": {
           "formula_version": "equity-3y-calibrated/2.0",
           "model_path": "EQUITY_CALIBRATED",
-          "raw_explosive": 139820,
-          "calibrated_explosive": 131430,
-          "calibrated_upside_pct": 68.9,
+          "raw_explosive": 139180,
+          "calibrated_explosive": 130830,
+          "calibrated_upside_pct": 68.2,
           "range": {
-            "low": 105140,
-            "base": 131430,
-            "high": 155090
+            "low": 104660,
+            "base": 130830,
+            "high": 154380
           },
           "confidence_score": 62,
           "confidence_grade": "MEDIUM",
@@ -125,13 +125,13 @@
             "flow_score": 47,
             "flow_adj": -0.02,
             "trend_flow_factor": 0.94,
-            "bps_floor_anchor": 25190,
+            "bps_floor_anchor": 27240,
             "sector_pbr_floor": 1.15,
             "extreme_gap_calibrated": false,
             "extreme_gap_dampener": 1.0,
             "band_pct": 20.0
           },
-          "summary_note": "매크로 BLOCK(0.78x) · 추세·수급(REVERSE_ALIGNED, 0.94x) · BPS 하한 앵커 25,190원(PBR 1.15x)"
+          "summary_note": "매크로 BLOCK(0.78x) · 추세·수급(REVERSE_ALIGNED, 0.94x) · BPS 하한 앵커 27,240원(PBR 1.15x)"
         }
       },
       "hard_filter": {
@@ -146,7 +146,7 @@
         "asset_class": "개별 주식",
         "size_tier": "대형주",
         "index_bonus": "코스피200 편입 우대",
-        "locked_month": "2026-12",
+        "locked_month": "2027-01",
         "hysteresis_pct": 12
       },
       "tree_tier2": {
@@ -165,7 +165,7 @@
         "size_adjustment": "대형주 기준 유지 (표준 밴드·컨센서스 신뢰도 기본 적용)",
         "action_guide": "AI·장기계약 실적 방어력을 확인하되 20/60일선 추세와 섹터 상한(REDUCE 35%) 내 선별 접근 (매크로 BLOCK)",
         "reference_anchors": {
-          "bps_floor_price": 25190,
+          "bps_floor_price": 27240,
           "retracement_50_price": 119775,
           "high_52w_price": 198000,
           "low_52w_price": 41550,
@@ -174,9 +174,9 @@
           "ma20_price": 83325,
           "ma60_price": 99157,
           "tier2_3y_range": {
-            "low": 105140,
-            "base": 131430,
-            "high": 155090
+            "low": 104660,
+            "base": 130830,
+            "high": 154380
           }
         }
       }
@@ -191,26 +191,26 @@
       "screener_sector": "battery",
       "market_cap_eok": 164639,
       "current_price": 185100,
-      "price_as_of": "2026-12-30 장종료 (2026-12-31 00:38 KST)",
+      "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
       "market_close_date": "2026-12-30",
       "valuation_source": "CONSENSUS_CACHE",
       "data_completeness": "FULL",
       "is_interpolated_estimate": false,
       "fundamentals": {
-        "eps": 503.6,
-        "bps": 45047.9,
+        "eps": 504.0,
+        "bps": 45294.2,
         "roe": 1.1,
         "target_per": 367.3,
-        "forward_estimate_year": "2027E",
+        "forward_estimate_year": "2028E",
         "forward_basis": "CONSENSUS",
         "revision_trend": "FLAT"
       },
       "tier1_current": {
-        "fair_value": 26560,
-        "upside_pct": -85.7,
-        "srim_price": 27430,
-        "per_price": 43890,
-        "pbr_price": 22640
+        "fair_value": 29930,
+        "upside_pct": -83.8,
+        "srim_price": 27580,
+        "per_price": 44130,
+        "pbr_price": 22760
       },
       "tier2_projection": {
         "upside_disabled": false,
@@ -255,13 +255,13 @@
             "flow_score": 62,
             "flow_adj": 0.01,
             "trend_flow_factor": 1.04,
-            "bps_floor_anchor": 47300,
+            "bps_floor_anchor": 47560,
             "sector_pbr_floor": 1.05,
             "extreme_gap_calibrated": true,
             "extreme_gap_dampener": 0.76,
             "band_pct": 25.0
           },
-          "summary_note": "매크로 BLOCK(0.78x) · 추세·수급(ALIGNED_UP_EARLY, 1.04x) · BPS 하한 앵커 47,300원(PBR 1.05x) · EXTREME_GAP 감쇄(0.76x)"
+          "summary_note": "매크로 BLOCK(0.78x) · 추세·수급(ALIGNED_UP_EARLY, 1.04x) · BPS 하한 앵커 47,560원(PBR 1.05x) · EXTREME_GAP 감쇄(0.76x)"
         }
       },
       "hard_filter": {
@@ -274,27 +274,27 @@
         "TURNAROUND_CHECK"
       ],
       "anomaly_reasons": [
-        "1층 괴리율 극단치(-85.7%) — 펀더멘털·컨센서스 재점검 필요",
-        "1층 적정가 대비 2층 3Y 폭발 배수 과대(6.6x) — 턴어라운드 전제 검증 필요"
+        "1층 괴리율 극단치(-83.8%) — 펀더멘털·컨센서스 재점검 필요",
+        "1층 적정가 대비 2층 3Y 폭발 배수 과대(5.9x) — 턴어라운드 전제 검증 필요"
       ],
       "manual_review_note": {
         "rule_id": "PROP-EXTREME-GAP-CAP",
         "mode": "PROPOSAL_ONLY",
         "auto_cap_applied": false,
-        "tier1_upside_pct": -85.7,
-        "tier2_3y_to_tier1_multiple": 6.61,
+        "tier1_upside_pct": -83.8,
+        "tier2_3y_to_tier1_multiple": 5.87,
         "valuation_source": "CONSENSUS_CACHE",
-        "consensus_updated_at": "2026-12-31 00:35 KST",
+        "consensus_updated_at": "2027-01-01 00:44 KST",
         "needs_source_check": false,
-        "source_check_note": "컨센서스 캐시 기준일(2026-12-31 00:35 KST) 정상 — 롤링 선행 추정치(2027E/2028E) 최신성 수동 대조 권장",
-        "bps_anchor_proposal": "현재가 185,100원 대비 BPS 45,048원(PBR 4.11x) · ROE 1.1% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 47,300원 반영)",
+        "source_check_note": "컨센서스 캐시 기준일(2027-01-01 00:44 KST) 정상 — 롤링 선행 추정치(2028E/2029E) 최신성 수동 대조 권장",
+        "bps_anchor_proposal": "현재가 185,100원 대비 BPS 45,294원(PBR 4.09x) · ROE 1.1% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 47,560원 반영)",
         "dart_check": {
           "mode": "PROPOSAL_ONLY",
-          "latest_rcept_dt": "2026-12-30",
-          "latest_report_nm": "단일판매ㆍ공급계약체결",
+          "latest_rcept_dt": "2026-12-31",
+          "latest_report_nm": "임원ㆍ주요주주특정증권등소유상황보고서",
           "correction_flag": true,
           "deficit_flag": false,
-          "checked_at": "2026-12-31 00:33 KST"
+          "checked_at": "2027-01-01 00:42 KST"
         },
         "dart_status": "OK"
       },
@@ -302,12 +302,12 @@
         "asset_class": "개별 주식",
         "size_tier": "대형주",
         "index_bonus": "코스피200 편입 우대",
-        "locked_month": "2026-12",
+        "locked_month": "2027-01",
         "hysteresis_pct": 12
       },
       "tree_tier2": {
         "style_tag": "회복 대기·경고형",
-        "style_reason": "1층 괴리율 극단치(-85.7% ≤ -60%) (즉시 경고 우선 적용)",
+        "style_reason": "1층 괴리율 극단치(-83.8% ≤ -60%) (즉시 경고 우선 적용)",
         "is_immediate_alert": true
       },
       "tree_tier3": {
@@ -321,7 +321,7 @@
         "size_adjustment": "대형주 기준 유지 (표준 밴드·컨센서스 신뢰도 기본 적용)",
         "action_guide": "신규 추격 금지 · 순자산(BPS) 하한과 보조 기술·컨센서스 지표 회복 확인 후 재검증 (매크로 BLOCK)",
         "reference_anchors": {
-          "bps_floor_price": 47300,
+          "bps_floor_price": 47560,
           "retracement_50_price": 207100,
           "high_52w_price": 299500,
           "low_52w_price": 114700,
@@ -347,7 +347,7 @@
       "screener_sector": "etf",
       "market_cap_eok": 0,
       "current_price": 28350,
-      "price_as_of": "2026-12-30 장종료 (2026-12-31 00:38 KST)",
+      "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
       "market_close_date": "2026-12-30",
       "valuation_source": "ETF_MARKET_NAV",
       "data_completeness": "FULL",
@@ -435,7 +435,7 @@
         "asset_class": "지수·테마 묶음형",
         "size_tier": null,
         "index_bonus": null,
-        "locked_month": "2026-12",
+        "locked_month": "2027-01",
         "hysteresis_pct": 12
       },
       "tree_tier2": {
@@ -479,26 +479,26 @@
       "screener_sector": "bio",
       "market_cap_eok": 771148,
       "current_price": 1588000,
-      "price_as_of": "2026-12-30 장종료 (2026-12-31 00:38 KST)",
+      "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
       "market_close_date": "2026-12-30",
       "valuation_source": "CONSENSUS_CACHE",
       "data_completeness": "FULL",
       "is_interpolated_estimate": false,
       "fundamentals": {
-        "eps": 38107.3,
-        "bps": 206541.0,
-        "roe": 18.5,
+        "eps": 39222.0,
+        "bps": 224896.5,
+        "roe": 17.4,
         "target_per": 40.5,
-        "forward_estimate_year": "2027E",
+        "forward_estimate_year": "2028E",
         "forward_basis": "CONSENSUS",
         "revision_trend": "FLAT"
       },
       "tier1_current": {
-        "fair_value": 483240,
-        "upside_pct": -69.6,
-        "srim_price": 386750,
-        "per_price": 779130,
-        "pbr_price": 486950
+        "fair_value": 516720,
+        "upside_pct": -67.5,
+        "srim_price": 399760,
+        "per_price": 794280,
+        "pbr_price": 496420
       },
       "tier2_projection": {
         "upside_disabled": false,
@@ -543,13 +543,13 @@
             "flow_score": 90,
             "flow_adj": 0.03,
             "trend_flow_factor": 1.05,
-            "bps_floor_anchor": 309810,
+            "bps_floor_anchor": 337340,
             "sector_pbr_floor": 1.5,
             "extreme_gap_calibrated": true,
             "extreme_gap_dampener": 0.84,
             "band_pct": 25.0
           },
-          "summary_note": "매크로 BLOCK(0.78x) · 추세·수급(ALIGNED_UP, 1.05x) · BPS 하한 앵커 309,810원(PBR 1.5x) · EXTREME_GAP 감쇄(0.84x)"
+          "summary_note": "매크로 BLOCK(0.78x) · 추세·수급(ALIGNED_UP, 1.05x) · BPS 하한 앵커 337,340원(PBR 1.5x) · EXTREME_GAP 감쇄(0.84x)"
         }
       },
       "hard_filter": {
@@ -561,26 +561,26 @@
         "EXTREME_GAP"
       ],
       "anomaly_reasons": [
-        "1층 괴리율 극단치(-69.6%) — 펀더멘털·컨센서스 재점검 필요"
+        "1층 괴리율 극단치(-67.5%) — 펀더멘털·컨센서스 재점검 필요"
       ],
       "manual_review_note": {
         "rule_id": "PROP-EXTREME-GAP-CAP",
         "mode": "PROPOSAL_ONLY",
         "auto_cap_applied": false,
-        "tier1_upside_pct": -69.6,
-        "tier2_3y_to_tier1_multiple": 3.48,
+        "tier1_upside_pct": -67.5,
+        "tier2_3y_to_tier1_multiple": 3.25,
         "valuation_source": "CONSENSUS_CACHE",
-        "consensus_updated_at": "2026-12-31 00:35 KST",
+        "consensus_updated_at": "2027-01-01 00:44 KST",
         "needs_source_check": false,
-        "source_check_note": "컨센서스 캐시 기준일(2026-12-31 00:35 KST) 정상 — 롤링 선행 추정치(2027E/2028E) 최신성 수동 대조 권장",
-        "bps_anchor_proposal": "현재가 1,588,000원 대비 BPS 206,541원(PBR 7.69x) · ROE 18.5% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 309,810원 반영)",
+        "source_check_note": "컨센서스 캐시 기준일(2027-01-01 00:44 KST) 정상 — 롤링 선행 추정치(2028E/2029E) 최신성 수동 대조 권장",
+        "bps_anchor_proposal": "현재가 1,588,000원 대비 BPS 224,896원(PBR 7.06x) · ROE 17.4% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 337,340원 반영)",
         "dart_check": {
           "mode": "PROPOSAL_ONLY",
-          "latest_rcept_dt": "2026-12-29",
-          "latest_report_nm": "단일판매ㆍ공급계약체결",
+          "latest_rcept_dt": "2026-12-31",
+          "latest_report_nm": "[기재정정]단일판매ㆍ공급계약체결",
           "correction_flag": true,
           "deficit_flag": false,
-          "checked_at": "2026-12-31 00:33 KST"
+          "checked_at": "2027-01-01 00:42 KST"
         },
         "dart_status": "OK"
       },
@@ -588,12 +588,12 @@
         "asset_class": "개별 주식",
         "size_tier": "대형주",
         "index_bonus": "코스피200 편입 우대",
-        "locked_month": "2026-12",
+        "locked_month": "2027-01",
         "hysteresis_pct": 12
       },
       "tree_tier2": {
         "style_tag": "회복 대기·경고형",
-        "style_reason": "1층 괴리율 극단치(-69.6% ≤ -60%) (즉시 경고 우선 적용)",
+        "style_reason": "1층 괴리율 극단치(-67.5% ≤ -60%) (즉시 경고 우선 적용)",
         "is_immediate_alert": true
       },
       "tree_tier3": {
@@ -607,7 +607,7 @@
         "size_adjustment": "대형주 기준 유지 (표준 밴드·컨센서스 신뢰도 기본 적용)",
         "action_guide": "신규 추격 금지 · 순자산(BPS) 하한과 보조 기술·컨센서스 지표 회복 확인 후 재검증 (매크로 BLOCK)",
         "reference_anchors": {
-          "bps_floor_price": 309810,
+          "bps_floor_price": 337340,
           "retracement_50_price": 1568500,
           "high_52w_price": 1987000,
           "low_52w_price": 1150000,
@@ -633,57 +633,57 @@
       "screener_sector": "semi",
       "market_cap_eok": 10318682,
       "current_price": 176500,
-      "price_as_of": "2026-12-30 장종료 (2026-12-31 00:38 KST)",
+      "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
       "market_close_date": "2026-12-30",
       "valuation_source": "CONSENSUS_CACHE",
       "data_completeness": "FULL",
       "is_interpolated_estimate": false,
       "fundamentals": {
-        "eps": 37932.2,
-        "bps": 110378.1,
-        "roe": 34.4,
+        "eps": 43906.6,
+        "bps": 126264.5,
+        "roe": 34.8,
         "target_per": 3.9,
-        "forward_estimate_year": "2027E",
+        "forward_estimate_year": "2028E",
         "forward_basis": "CONSENSUS",
         "revision_trend": "UP"
       },
       "tier1_current": {
-        "fair_value": 279270,
-        "upside_pct": 58.2,
-        "srim_price": 301990,
-        "per_price": 149920,
-        "pbr_price": 411850
+        "fair_value": 275480,
+        "upside_pct": 56.1,
+        "srim_price": 320750,
+        "per_price": 149330,
+        "pbr_price": 437430
       },
       "tier2_projection": {
         "upside_disabled": false,
         "macro_signal": "BLOCK",
         "model_path": "EQUITY_CALIBRATED",
         "1Y": {
-          "conservative": 261080,
-          "base": 303100,
-          "explosive": 327350,
-          "explosive_upside_pct": 85.5
+          "conservative": 250900,
+          "base": 282460,
+          "explosive": 319350,
+          "explosive_upside_pct": 80.9
         },
         "2Y": {
-          "conservative": 262160,
-          "base": 338830,
-          "explosive": 406740,
-          "explosive_upside_pct": 130.4
+          "conservative": 245440,
+          "base": 298310,
+          "explosive": 389320,
+          "explosive_upside_pct": 120.6
         },
         "3Y": {
-          "conservative": 262930,
-          "base": 378440,
+          "conservative": 239820,
+          "base": 314780,
           "explosive": 414780,
           "explosive_upside_pct": 135.0
         },
         "explosive_3y_detail": {
           "formula_version": "equity-3y-calibrated/2.0",
           "model_path": "EQUITY_CALIBRATED",
-          "raw_explosive": 522680,
+          "raw_explosive": 492830,
           "calibrated_explosive": 414780,
           "calibrated_upside_pct": 135.0,
           "range": {
-            "low": 378440,
+            "low": 331820,
             "base": 414780,
             "high": 464550
           },
@@ -697,13 +697,13 @@
             "flow_score": 47,
             "flow_adj": -0.02,
             "trend_flow_factor": 0.94,
-            "bps_floor_anchor": 126930,
+            "bps_floor_anchor": 145200,
             "sector_pbr_floor": 1.15,
             "extreme_gap_calibrated": false,
             "extreme_gap_dampener": 1.0,
             "band_pct": 20.0
           },
-          "summary_note": "매크로 BLOCK(0.78x) · 추세·수급(REVERSE_ALIGNED, 0.94x) · BPS 하한 앵커 126,930원(PBR 1.15x)"
+          "summary_note": "매크로 BLOCK(0.78x) · 추세·수급(REVERSE_ALIGNED, 0.94x) · BPS 하한 앵커 145,200원(PBR 1.15x)"
         }
       },
       "hard_filter": {
@@ -718,7 +718,7 @@
         "asset_class": "개별 주식",
         "size_tier": "대형주",
         "index_bonus": "코스피200 편입 우대",
-        "locked_month": "2026-12",
+        "locked_month": "2027-01",
         "hysteresis_pct": 12
       },
       "tree_tier2": {
@@ -737,7 +737,7 @@
         "size_adjustment": "대형주 기준 유지 (표준 밴드·컨센서스 신뢰도 기본 적용)",
         "action_guide": "AI·장기계약 실적 방어력을 확인하되 20/60일선 추세와 섹터 상한(REDUCE 35%) 내 선별 접근 (매크로 BLOCK)",
         "reference_anchors": {
-          "bps_floor_price": 126930,
+          "bps_floor_price": 145200,
           "retracement_50_price": 240100,
           "high_52w_price": 374500,
           "low_52w_price": 105700,
@@ -746,7 +746,7 @@
           "ma20_price": 182520,
           "ma60_price": 202017,
           "tier2_3y_range": {
-            "low": 378440,
+            "low": 331820,
             "base": 414780,
             "high": 464550
           }
@@ -757,12 +757,12 @@
   "sector_undervalued_top10": {
     "scanned_count": 2653,
     "counts_by_sector": {
-      "all": 156,
+      "all": 157,
       "semi": 2,
       "battery": 1,
       "ai_power": 4,
       "bio": 1,
-      "defense_space": 2,
+      "defense_space": 3,
       "other": 146
     },
     "by_sector": {
@@ -774,8 +774,8 @@
           "sector": "반도체",
           "screener_sector": "semi",
           "current_price": 176500,
-          "tier1_fair_value": 279270,
-          "tier1_upside_pct": 58.2,
+          "tier1_fair_value": 275480,
+          "tier1_upside_pct": 56.1,
           "tier2_3y_explosive": 414780,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
@@ -786,109 +786,19 @@
           "tree_style_tag": "장기계약·신사업 완충형"
         },
         {
-          "ticker": "000660",
-          "name": "SK하이닉스",
-          "market": "KOSPI",
-          "sector": "HBM 글로벌 1위 대장주",
-          "screener_sector": "semi",
-          "current_price": 1129000,
-          "tier1_fair_value": 1732480,
-          "tier1_upside_pct": 53.5,
-          "tier2_3y_explosive": 2653150,
-          "valuation_source": "CONSENSUS_CACHE",
-          "data_completeness": "FULL",
-          "is_interpolated_estimate": false,
-          "market_cap_eok": 7979762,
-          "anomaly_tags": [],
-          "tree_size_tier": "대형주",
-          "tree_style_tag": "장기계약·신사업 완충형"
-        },
-        {
-          "ticker": "005490",
-          "name": "POSCO홀딩스",
-          "market": "KOSPI",
-          "sector": "리튬·철강 소재 대장주",
-          "screener_sector": "battery",
-          "current_price": 291500,
-          "tier1_fair_value": 439370,
-          "tier1_upside_pct": 50.7,
-          "tier2_3y_explosive": 1151190,
-          "valuation_source": "CONSENSUS_CACHE",
-          "data_completeness": "FULL",
-          "is_interpolated_estimate": false,
-          "market_cap_eok": 230989,
-          "anomaly_tags": [],
-          "tree_size_tier": "대형주",
-          "tree_style_tag": "일반 업황 순환형"
-        },
-        {
-          "ticker": "055550",
-          "name": "신한지주",
-          "market": "KOSPI",
-          "sector": "대형 금융지주 밸류업",
-          "screener_sector": "other",
-          "current_price": 86200,
-          "tier1_fair_value": 129830,
-          "tier1_upside_pct": 50.6,
-          "tier2_3y_explosive": 202570,
-          "valuation_source": "CONSENSUS_CACHE",
-          "data_completeness": "FULL",
-          "is_interpolated_estimate": false,
-          "market_cap_eok": 399030,
-          "anomaly_tags": [],
-          "tree_size_tier": "대형주",
-          "tree_style_tag": "안정·가치형"
-        },
-        {
           "ticker": "000270",
           "name": "기아",
           "market": "KOSPI",
           "sector": "고수익 완성차 · 고배당",
           "screener_sector": "other",
           "current_price": 108600,
-          "tier1_fair_value": 163020,
-          "tier1_upside_pct": 50.1,
+          "tier1_fair_value": 146670,
+          "tier1_upside_pct": 35.1,
           "tier2_3y_explosive": 255210,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 423989,
-          "anomaly_tags": [],
-          "tree_size_tier": "대형주",
-          "tree_style_tag": "안정·가치형"
-        },
-        {
-          "ticker": "086790",
-          "name": "하나금융지주",
-          "market": "KOSPI",
-          "sector": "저PBR 금융 리레이팅",
-          "screener_sector": "other",
-          "current_price": 113600,
-          "tier1_fair_value": 170420,
-          "tier1_upside_pct": 50.0,
-          "tier2_3y_explosive": 266960,
-          "valuation_source": "CONSENSUS_CACHE",
-          "data_completeness": "FULL",
-          "is_interpolated_estimate": false,
-          "market_cap_eok": 305680,
-          "anomaly_tags": [],
-          "tree_size_tier": "대형주",
-          "tree_style_tag": "안정·가치형"
-        },
-        {
-          "ticker": "105560",
-          "name": "KB금융",
-          "market": "KOSPI",
-          "sector": "금융 밸류업 대표 대장주",
-          "screener_sector": "other",
-          "current_price": 142400,
-          "tier1_fair_value": 197730,
-          "tier1_upside_pct": 38.9,
-          "tier2_3y_explosive": 334640,
-          "valuation_source": "CONSENSUS_CACHE",
-          "data_completeness": "FULL",
-          "is_interpolated_estimate": false,
-          "market_cap_eok": 505075,
           "anomaly_tags": [],
           "tree_size_tier": "대형주",
           "tree_style_tag": "안정·가치형"
@@ -912,6 +822,60 @@
           "tree_style_tag": "안정·가치형"
         },
         {
+          "ticker": "086790",
+          "name": "하나금융지주",
+          "market": "KOSPI",
+          "sector": "저PBR 금융 리레이팅",
+          "screener_sector": "other",
+          "current_price": 113600,
+          "tier1_fair_value": 145580,
+          "tier1_upside_pct": 28.2,
+          "tier2_3y_explosive": 266960,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 305680,
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
+        },
+        {
+          "ticker": "005490",
+          "name": "POSCO홀딩스",
+          "market": "KOSPI",
+          "sector": "리튬·철강 소재 대장주",
+          "screener_sector": "battery",
+          "current_price": 291500,
+          "tier1_fair_value": 373510,
+          "tier1_upside_pct": 28.1,
+          "tier2_3y_explosive": 982510,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 230989,
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "일반 업황 순환형"
+        },
+        {
+          "ticker": "055550",
+          "name": "신한지주",
+          "market": "KOSPI",
+          "sector": "대형 금융지주 밸류업",
+          "screener_sector": "other",
+          "current_price": 86200,
+          "tier1_fair_value": 110180,
+          "tier1_upside_pct": 27.8,
+          "tier2_3y_explosive": 202570,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 399030,
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
+        },
+        {
           "ticker": "030200",
           "name": "케이티",
           "market": "KOSPI",
@@ -925,6 +889,24 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 118198,
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
+        },
+        {
+          "ticker": "105560",
+          "name": "KB금융",
+          "market": "KOSPI",
+          "sector": "금융 밸류업 대표 대장주",
+          "screener_sector": "other",
+          "current_price": 142400,
+          "tier1_fair_value": 172860,
+          "tier1_upside_pct": 21.4,
+          "tier2_3y_explosive": 323900,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 505075,
           "anomaly_tags": [],
           "tree_size_tier": "대형주",
           "tree_style_tag": "안정·가치형"
@@ -946,6 +928,24 @@
           "anomaly_tags": [],
           "tree_size_tier": "대형주",
           "tree_style_tag": "고성장형"
+        },
+        {
+          "ticker": "064350",
+          "name": "현대로템",
+          "market": "KOSPI",
+          "sector": "K2 전차 수출 주도주",
+          "screener_sector": "defense_space",
+          "current_price": 74200,
+          "tier1_fair_value": 87130,
+          "tier1_upside_pct": 17.4,
+          "tier2_3y_explosive": 152760,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 80984,
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "고성장형"
         }
       ],
       "semi": [
@@ -956,8 +956,8 @@
           "sector": "반도체",
           "screener_sector": "semi",
           "current_price": 176500,
-          "tier1_fair_value": 279270,
-          "tier1_upside_pct": 58.2,
+          "tier1_fair_value": 275480,
+          "tier1_upside_pct": 56.1,
           "tier2_3y_explosive": 414780,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
@@ -974,9 +974,9 @@
           "sector": "HBM 글로벌 1위 대장주",
           "screener_sector": "semi",
           "current_price": 1129000,
-          "tier1_fair_value": 1732480,
-          "tier1_upside_pct": 53.5,
-          "tier2_3y_explosive": 2653150,
+          "tier1_fair_value": 1295820,
+          "tier1_upside_pct": 14.8,
+          "tier2_3y_explosive": 2225500,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -994,9 +994,9 @@
           "sector": "리튬·철강 소재 대장주",
           "screener_sector": "battery",
           "current_price": 291500,
-          "tier1_fair_value": 439370,
-          "tier1_upside_pct": 50.7,
-          "tier2_3y_explosive": 1151190,
+          "tier1_fair_value": 373510,
+          "tier1_upside_pct": 28.1,
+          "tier2_3y_explosive": 982510,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
@@ -1114,15 +1114,33 @@
           "sector": "K2 전차 수출 주도주",
           "screener_sector": "defense_space",
           "current_price": 74200,
-          "tier1_fair_value": 77190,
-          "tier1_upside_pct": 4.0,
-          "tier2_3y_explosive": 135330,
+          "tier1_fair_value": 87130,
+          "tier1_upside_pct": 17.4,
+          "tier2_3y_explosive": 152760,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 80984,
           "anomaly_tags": [],
           "tree_size_tier": "대형주",
+          "tree_style_tag": "고성장형"
+        },
+        {
+          "ticker": "347700",
+          "name": "스피어",
+          "market": "KOSDAQ",
+          "sector": "우주항공·특수합금",
+          "screener_sector": "defense_space",
+          "current_price": 31600,
+          "tier1_fair_value": 31940,
+          "tier1_upside_pct": 1.1,
+          "tier2_3y_explosive": 56000,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 16290,
+          "anomaly_tags": [],
+          "tree_size_tier": "중형주",
           "tree_style_tag": "고성장형"
         },
         {
@@ -1148,73 +1166,19 @@
       ],
       "other": [
         {
-          "ticker": "055550",
-          "name": "신한지주",
-          "market": "KOSPI",
-          "sector": "대형 금융지주 밸류업",
-          "screener_sector": "other",
-          "current_price": 86200,
-          "tier1_fair_value": 129830,
-          "tier1_upside_pct": 50.6,
-          "tier2_3y_explosive": 202570,
-          "valuation_source": "CONSENSUS_CACHE",
-          "data_completeness": "FULL",
-          "is_interpolated_estimate": false,
-          "market_cap_eok": 399030,
-          "anomaly_tags": [],
-          "tree_size_tier": "대형주",
-          "tree_style_tag": "안정·가치형"
-        },
-        {
           "ticker": "000270",
           "name": "기아",
           "market": "KOSPI",
           "sector": "고수익 완성차 · 고배당",
           "screener_sector": "other",
           "current_price": 108600,
-          "tier1_fair_value": 163020,
-          "tier1_upside_pct": 50.1,
+          "tier1_fair_value": 146670,
+          "tier1_upside_pct": 35.1,
           "tier2_3y_explosive": 255210,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 423989,
-          "anomaly_tags": [],
-          "tree_size_tier": "대형주",
-          "tree_style_tag": "안정·가치형"
-        },
-        {
-          "ticker": "086790",
-          "name": "하나금융지주",
-          "market": "KOSPI",
-          "sector": "저PBR 금융 리레이팅",
-          "screener_sector": "other",
-          "current_price": 113600,
-          "tier1_fair_value": 170420,
-          "tier1_upside_pct": 50.0,
-          "tier2_3y_explosive": 266960,
-          "valuation_source": "CONSENSUS_CACHE",
-          "data_completeness": "FULL",
-          "is_interpolated_estimate": false,
-          "market_cap_eok": 305680,
-          "anomaly_tags": [],
-          "tree_size_tier": "대형주",
-          "tree_style_tag": "안정·가치형"
-        },
-        {
-          "ticker": "105560",
-          "name": "KB금융",
-          "market": "KOSPI",
-          "sector": "금융 밸류업 대표 대장주",
-          "screener_sector": "other",
-          "current_price": 142400,
-          "tier1_fair_value": 197730,
-          "tier1_upside_pct": 38.9,
-          "tier2_3y_explosive": 334640,
-          "valuation_source": "CONSENSUS_CACHE",
-          "data_completeness": "FULL",
-          "is_interpolated_estimate": false,
-          "market_cap_eok": 505075,
           "anomaly_tags": [],
           "tree_size_tier": "대형주",
           "tree_style_tag": "안정·가치형"
@@ -1233,6 +1197,60 @@
           "data_completeness": "FULL",
           "is_interpolated_estimate": false,
           "market_cap_eok": 231565,
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
+        },
+        {
+          "ticker": "086790",
+          "name": "하나금융지주",
+          "market": "KOSPI",
+          "sector": "저PBR 금융 리레이팅",
+          "screener_sector": "other",
+          "current_price": 113600,
+          "tier1_fair_value": 145580,
+          "tier1_upside_pct": 28.2,
+          "tier2_3y_explosive": 266960,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 305680,
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
+        },
+        {
+          "ticker": "055550",
+          "name": "신한지주",
+          "market": "KOSPI",
+          "sector": "대형 금융지주 밸류업",
+          "screener_sector": "other",
+          "current_price": 86200,
+          "tier1_fair_value": 110180,
+          "tier1_upside_pct": 27.8,
+          "tier2_3y_explosive": 202570,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 399030,
+          "anomaly_tags": [],
+          "tree_size_tier": "대형주",
+          "tree_style_tag": "안정·가치형"
+        },
+        {
+          "ticker": "105560",
+          "name": "KB금융",
+          "market": "KOSPI",
+          "sector": "금융 밸류업 대표 대장주",
+          "screener_sector": "other",
+          "current_price": 142400,
+          "tier1_fair_value": 172860,
+          "tier1_upside_pct": 21.4,
+          "tier2_3y_explosive": 323900,
+          "valuation_source": "CONSENSUS_CACHE",
+          "data_completeness": "FULL",
+          "is_interpolated_estimate": false,
+          "market_cap_eok": 505075,
           "anomaly_tags": [],
           "tree_size_tier": "대형주",
           "tree_style_tag": "안정·가치형"
@@ -1262,8 +1280,8 @@
           "sector": "완성차·주주환원 대장주",
           "screener_sector": "other",
           "current_price": 318500,
-          "tier1_fair_value": 375080,
-          "tier1_upside_pct": 17.8,
+          "tier1_fair_value": 355530,
+          "tier1_upside_pct": 11.6,
           "tier2_3y_explosive": 748480,
           "valuation_source": "CONSENSUS_CACHE",
           "data_completeness": "FULL",

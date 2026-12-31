@@ -1,13 +1,30 @@
 {
   "schema_version": "track-radar-briefings-index/1.0",
   "mode": "PROPOSAL_ONLY",
-  "updated_at_kst": "2026-12-31 12:07 KST",
+  "updated_at_kst": "2027-01-01 00:52 KST",
   "months": [
+    "2027-01",
     "2026-12"
   ],
-  "latest_month": "2026-12",
-  "total_posts": 6,
+  "latest_month": "2027-01",
+  "total_posts": 7,
   "latest_posts": [
+    {
+      "id": "2027-01-01_closing",
+      "date": "2027-01-01",
+      "month": "2027-01",
+      "slot": "closing",
+      "slot_label": "장마감",
+      "title": "장마감 시황 일지 · 기준일 12/30 데이터 지연 (당일 마감 확인 대기)",
+      "weather_line": "기준일 12/30 데이터 지연 상태입니다. 당일(01/01) 마감 지수가 아직 반영되지 않아 상승·하락 장세 코멘트를 생략하고 직전 확정 수치만 표기합니다.",
+      "macro_signal": "BLOCK",
+      "kospi_pct": -1.16,
+      "kosdaq_pct": 2.27,
+      "index_as_of_date": "2026-12-30",
+      "date_mismatch_stale": true,
+      "file": "2027-01.json",
+      "generated_at_kst": "2027-01-01 00:52 KST"
+    },
     {
       "id": "2026-12-31_closing",
       "date": "2026-12-31",
