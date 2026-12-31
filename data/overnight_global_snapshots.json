@@ -2,9 +2,9 @@
   "schema_version": "track-radar-overnight-global/1.0",
   "mode": "PROPOSAL_ONLY",
   "auto_execute": false,
-  "collected_at_kst": "2026-12-30 12:02 KST",
-  "collected_date_kst": "2026-12-30",
-  "latest_us_trade_date": "2026-12-29",
+  "collected_at_kst": "2026-12-31 12:07 KST",
+  "collected_date_kst": "2026-12-31",
+  "latest_us_trade_date": "2026-12-30",
   "stale": false,
   "all_failed_fallback": false,
   "futures_source": "UNAVAILABLE_USE_EWY_PROXY",
@@ -18,12 +18,12 @@
     "change_abs": null,
     "change_pct": null,
     "trade_date": null,
-    "collected_at_kst": "2026-12-30 12:02 KST",
+    "collected_at_kst": "2026-12-31 12:07 KST",
     "stale": true,
     "futures_source": "UNAVAILABLE_USE_EWY_PROXY",
     "proxy_symbol": "EWY",
-    "proxy_change_pct": -0.08,
-    "proxy_trade_date": "2026-12-29",
+    "proxy_change_pct": -0.905,
+    "proxy_trade_date": "2026-12-30",
     "note": "무료 안정 KOSPI200 야간선물 소스 미확보로 null 유지 — EWY(MSCI Korea ETF) 프록시 전환"
   },
   "stats": {
@@ -53,13 +53,13 @@
       "name": "S&P 500",
       "category": "us_index",
       "unit": "pt",
-      "close": 7393.3999,
-      "prev_close": 7418.9702,
-      "change_abs": -25.5703,
-      "change_pct": -0.345,
-      "trade_date": "2026-12-29",
+      "close": 7331.4399,
+      "prev_close": 7393.3999,
+      "change_abs": -61.96,
+      "change_pct": -0.838,
+      "trade_date": "2026-12-30",
       "currency": "USD",
-      "collected_at_kst": "2026-12-30 12:02 KST",
+      "collected_at_kst": "2026-12-31 12:07 KST",
       "stale": false,
       "source": "yahoo_chart_v8",
       "fallback_reason": null
@@ -70,13 +70,13 @@
       "name": "나스닥 종합",
       "category": "us_index",
       "unit": "pt",
-      "close": 24936.332,
-      "prev_close": 25090.6309,
-      "change_abs": -154.2989,
-      "change_pct": -0.615,
-      "trade_date": "2026-12-29",
+      "close": 24729.8184,
+      "prev_close": 24936.3301,
+      "change_abs": -206.5117,
+      "change_pct": -0.828,
+      "trade_date": "2026-12-30",
       "currency": "USD",
-      "collected_at_kst": "2026-12-30 12:02 KST",
+      "collected_at_kst": "2026-12-31 12:07 KST",
       "stale": false,
       "source": "yahoo_chart_v8",
       "fallback_reason": null
@@ -87,13 +87,13 @@
       "name": "필라델피아 반도체",
       "category": "us_index",
       "unit": "pt",
-      "close": 9634.7969,
-      "prev_close": 9825.0703,
-      "change_abs": -190.2734,
-      "change_pct": -1.937,
-      "trade_date": "2026-12-29",
+      "close": 9491.3506,
+      "prev_close": 9634.7998,
+      "change_abs": -143.4492,
+      "change_pct": -1.489,
+      "trade_date": "2026-12-30",
       "currency": "USD",
-      "collected_at_kst": "2026-12-30 12:02 KST",
+      "collected_at_kst": "2026-12-31 12:07 KST",
       "stale": false,
       "source": "yahoo_chart_v8",
       "fallback_reason": null
@@ -104,13 +104,13 @@
       "name": "CBOE 변동성지수(VIX)",
       "category": "us_index",
       "unit": "pt",
-      "close": 15.55,
-      "prev_close": 15.43,
-      "change_abs": 0.12,
-      "change_pct": 0.778,
-      "trade_date": "2026-12-29",
+      "close": 16.82,
+      "prev_close": 15.55,
+      "change_abs": 1.27,
+      "change_pct": 8.167,
+      "trade_date": "2026-12-30",
       "currency": "USD",
-      "collected_at_kst": "2026-12-30 12:02 KST",
+      "collected_at_kst": "2026-12-31 12:07 KST",
       "stale": false,
       "source": "yahoo_chart_v8",
       "fallback_reason": null
@@ -121,17 +121,17 @@
       "name": "미국 10년물 국채금리",
       "category": "us_index",
       "unit": "pct",
-      "close": 5.064,
-      "prev_close": 5.036,
-      "change_abs": 0.028,
-      "change_pct": 0.556,
-      "trade_date": "2026-12-29",
+      "close": 5.056,
+      "prev_close": 5.064,
+      "change_abs": -0.008,
+      "change_pct": -0.158,
+      "trade_date": "2026-12-30",
       "currency": "USD",
-      "collected_at_kst": "2026-12-30 12:02 KST",
+      "collected_at_kst": "2026-12-31 12:07 KST",
       "stale": false,
       "source": "yahoo_chart_v8",
       "fallback_reason": null,
-      "change_bp": 2.8
+      "change_bp": -0.8
     },
     "EWY": {
       "key": "EWY",
@@ -139,13 +139,13 @@
       "name": "MSCI Korea ETF (EWY)",
       "category": "kr_proxy",
       "unit": "usd",
-      "close": 124.86,
-      "prev_close": 124.96,
-      "change_abs": -0.1,
-      "change_pct": -0.08,
-      "trade_date": "2026-12-29",
+      "close": 123.73,
+      "prev_close": 124.86,
+      "change_abs": -1.13,
+      "change_pct": -0.905,
+      "trade_date": "2026-12-30",
       "currency": "USD",
-      "collected_at_kst": "2026-12-30 12:02 KST",
+      "collected_at_kst": "2026-12-31 12:07 KST",
       "stale": false,
       "source": "yahoo_chart_v8",
       "fallback_reason": null
@@ -156,13 +156,13 @@
       "name": "원/달러 환율 (USD/KRW)",
       "category": "kr_proxy",
       "unit": "krw",
-      "close": 1336.38,
-      "prev_close": 1337.14,
-      "change_abs": -0.76,
-      "change_pct": -0.057,
-      "trade_date": "2026-12-30",
+      "close": 1330.21,
+      "prev_close": 1330.55,
+      "change_abs": -0.34,
+      "change_pct": -0.026,
+      "trade_date": "2026-12-31",
       "currency": "KRW",
-      "collected_at_kst": "2026-12-30 12:02 KST",
+      "collected_at_kst": "2026-12-31 12:07 KST",
       "stale": false,
       "source": "yahoo_chart_v8",
       "fallback_reason": null
@@ -173,13 +173,13 @@
       "name": "테슬라 (2차전지 참고)",
       "category": "sector_ref",
       "unit": "usd",
-      "close": 384.24,
-      "prev_close": 385.83,
-      "change_abs": -1.59,
-      "change_pct": -0.412,
-      "trade_date": "2026-12-29",
+      "close": 387.54,
+      "prev_close": 384.24,
+      "change_abs": 3.3,
+      "change_pct": 0.859,
+      "trade_date": "2026-12-30",
       "currency": "USD",
-      "collected_at_kst": "2026-12-30 12:02 KST",
+      "collected_at_kst": "2026-12-31 12:07 KST",
       "stale": false,
       "source": "yahoo_chart_v8",
       "fallback_reason": null
@@ -190,13 +190,13 @@
       "name": "리튬·배터리 ETF (LIT)",
       "category": "sector_ref",
       "unit": "usd",
-      "close": 54.79,
-      "prev_close": 55.19,
-      "change_abs": -0.4,
-      "change_pct": -0.725,
-      "trade_date": "2026-12-29",
+      "close": 54.83,
+      "prev_close": 54.79,
+      "change_abs": 0.04,
+      "change_pct": 0.073,
+      "trade_date": "2026-12-30",
       "currency": "USD",
-      "collected_at_kst": "2026-12-30 12:02 KST",
+      "collected_at_kst": "2026-12-31 12:07 KST",
       "stale": false,
       "source": "yahoo_chart_v8",
       "fallback_reason": null
@@ -207,13 +207,13 @@
       "name": "미국 바이오텍 ETF (XBI)",
       "category": "sector_ref",
       "unit": "usd",
-      "close": 154.72,
-      "prev_close": 155.3,
-      "change_abs": -0.58,
-      "change_pct": -0.373,
-      "trade_date": "2026-12-29",
+      "close": 152.63,
+      "prev_close": 154.72,
+      "change_abs": -2.09,
+      "change_pct": -1.351,
+      "trade_date": "2026-12-30",
       "currency": "USD",
-      "collected_at_kst": "2026-12-30 12:02 KST",
+      "collected_at_kst": "2026-12-31 12:07 KST",
       "stale": false,
       "source": "yahoo_chart_v8",
       "fallback_reason": null
@@ -277,9 +277,9 @@
       },
       {
         "trade_date": "2026-12-30",
-        "close": 5159.21,
+        "close": 5177.7998,
         "prev_close": 5238.4399,
-        "change_pct": -1.512
+        "change_pct": -1.158
       }
     ],
     "KOSDAQ": [
@@ -339,9 +339,9 @@
       },
       {
         "trade_date": "2026-12-30",
-        "close": 770.98,
+        "close": 779.11,
         "prev_close": 761.8,
-        "change_pct": 1.205
+        "change_pct": 2.272
       }
     ]
   },
@@ -408,9 +408,9 @@
         },
         {
           "trade_date": "2026-12-30",
-          "close": 175800.0,
+          "close": 176100.0,
           "prev_close": 181100.0,
-          "change_pct": -2.927
+          "change_pct": -2.761
         }
       ],
       "stale": false
@@ -477,9 +477,9 @@
         },
         {
           "trade_date": "2026-12-30",
-          "close": 1115000.0,
+          "close": 1124000.0,
           "prev_close": 1157000.0,
-          "change_pct": -3.63
+          "change_pct": -2.852
         }
       ],
       "stale": false
@@ -546,9 +546,9 @@
         },
         {
           "trade_date": "2026-12-30",
-          "close": 365500.0,
+          "close": 367000.0,
           "prev_close": 354500.0,
-          "change_pct": 3.103
+          "change_pct": 3.526
         }
       ],
       "stale": false
@@ -615,9 +615,9 @@
         },
         {
           "trade_date": "2026-12-30",
-          "close": 183500.0,
+          "close": 185800.0,
           "prev_close": 179600.0,
-          "change_pct": 2.171
+          "change_pct": 3.452
         }
       ],
       "stale": false
@@ -684,9 +684,9 @@
         },
         {
           "trade_date": "2026-12-30",
-          "close": 1541000.0,
+          "close": 1591000.0,
           "prev_close": 1467000.0,
-          "change_pct": 5.044
+          "change_pct": 8.453
         }
       ],
       "stale": false
@@ -753,9 +753,9 @@
         },
         {
           "trade_date": "2026-12-30",
-          "close": 227500.0,
+          "close": 232500.0,
           "prev_close": 224500.0,
-          "change_pct": 1.336
+          "change_pct": 3.563
         }
       ],
       "stale": false
@@ -822,9 +822,9 @@
         },
         {
           "trade_date": "2026-12-30",
-          "close": 143400.0,
+          "close": 142400.0,
           "prev_close": 144800.0,
-          "change_pct": -0.967
+          "change_pct": -1.657
         }
       ],
       "stale": false
@@ -891,9 +891,9 @@
         },
         {
           "trade_date": "2026-12-30",
-          "close": 86700.0,
+          "close": 86500.0,
           "prev_close": 87700.0,
-          "change_pct": -1.14
+          "change_pct": -1.368
         }
       ],
       "stale": false

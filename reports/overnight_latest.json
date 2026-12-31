@@ -1,8 +1,8 @@
 {
   "schema_version": "track-radar-overnight-agent/1.0",
-  "generated_at_kst": "2026-12-30 12:02 KST",
-  "target_kr_trade_date": "2026-12-30",
-  "us_trade_date": "2026-12-29",
+  "generated_at_kst": "2026-12-31 12:07 KST",
+  "target_kr_trade_date": "2026-12-31",
+  "us_trade_date": "2026-12-30",
   "guardrails": {
     "mode": "PROPOSAL_ONLY",
     "auto_execute": false,
@@ -13,7 +13,7 @@
   "auto_execute": false,
   "source_snapshot": {
     "path": "data/overnight_global_snapshots.json",
-    "collected_at_kst": "2026-12-30 12:02 KST",
+    "collected_at_kst": "2026-12-31 12:07 KST",
     "stale": false,
     "all_failed_fallback": false,
     "futures_source": "UNAVAILABLE_USE_EWY_PROXY",
@@ -39,89 +39,89 @@
     }
   },
   "global_sentiment": {
-    "sentiment_score": 32.96,
+    "sentiment_score": 19.33,
     "regime": "RISK_OFF",
     "regime_label": "위험회피 (RISK_OFF)",
     "data_quality": "LIVE_OK",
     "valid_signal_count": 7,
     "futures_source": "UNAVAILABLE_USE_EWY_PROXY",
     "kr_proxy_used": "EWY_PROXY",
-    "kr_proxy_change_pct": -0.08,
+    "kr_proxy_change_pct": -0.905,
     "trace": [
       {
         "factor": "SP500",
         "symbol": "^GSPC",
-        "value": -0.345,
+        "value": -0.838,
         "unit": "%",
-        "score_delta": -2.76,
-        "note": "S&P500 -0.34% -> -2.76pt"
+        "score_delta": -6.7,
+        "note": "S&P500 -0.84% -> -6.70pt"
       },
       {
         "factor": "NASDAQ",
         "symbol": "^IXIC",
-        "value": -0.615,
+        "value": -0.828,
         "unit": "%",
-        "score_delta": -3.69,
-        "note": "나스닥 -0.61% -> -3.69pt"
+        "score_delta": -4.97,
+        "note": "나스닥 -0.83% -> -4.97pt"
       },
       {
         "factor": "SOX",
         "symbol": "^SOX",
-        "value": -1.937,
+        "value": -1.489,
         "unit": "%",
-        "score_delta": -8.72,
-        "note": "필라델피아 반도체 -1.94% -> -8.72pt"
+        "score_delta": -6.7,
+        "note": "필라델피아 반도체 -1.49% -> -6.70pt"
       },
       {
         "factor": "KR_NIGHT_PROXY",
         "symbol": "EWY",
-        "value": -0.08,
+        "value": -0.905,
         "unit": "%",
-        "score_delta": -0.6,
-        "note": "야간선물 미확보(UNAVAILABLE_USE_EWY_PROXY) -> EWY 프록시 -0.08% -> -0.60pt"
+        "score_delta": -6.79,
+        "note": "야간선물 미확보(UNAVAILABLE_USE_EWY_PROXY) -> EWY 프록시 -0.91% -> -6.79pt"
       },
       {
         "factor": "USDKRW",
         "symbol": "KRW=X",
-        "value": -0.057,
+        "value": -0.026,
         "unit": "%",
-        "score_delta": 0.57,
-        "note": "원/달러 환율 -0.06% (1,336.38원) -> +0.57pt"
+        "score_delta": 0.26,
+        "note": "원/달러 환율 -0.03% (1,330.21원) -> +0.26pt"
       },
       {
         "factor": "VIX",
         "symbol": "^VIX",
-        "value": 0.778,
-        "level": 15.55,
+        "value": 8.167,
+        "level": 16.82,
         "unit": "%",
-        "score_delta": -0.58,
-        "note": "VIX 15.55 (+0.78%) -> -0.58pt"
+        "score_delta": -6.13,
+        "note": "VIX 16.82 (+8.17%) -> -6.13pt"
       },
       {
         "factor": "US10Y",
         "symbol": "^TNX",
-        "value": 2.8,
-        "level": 5.064,
+        "value": -0.8,
+        "level": 5.056,
         "unit": "bp",
-        "score_delta": -1.26,
-        "note": "미10년물 5.064% (+2.8bp) -> -1.26pt"
+        "score_delta": 0.36,
+        "note": "미10년물 5.056% (-0.8bp) -> +0.36pt"
       }
     ]
   },
   "overnight_inputs": {
-    "SP500": -0.345,
-    "NASDAQ": -0.615,
-    "SOX": -1.937,
-    "VIX_close": 15.55,
-    "VIX_pct": 0.778,
-    "US10Y_close": 5.064,
-    "US10Y_bp": 2.8,
-    "EWY": -0.08,
-    "USDKRW_close": 1336.38,
-    "USDKRW_pct": -0.057,
-    "TSLA": -0.412,
-    "LIT": -0.725,
-    "XBI": -0.373,
+    "SP500": -0.838,
+    "NASDAQ": -0.828,
+    "SOX": -1.489,
+    "VIX_close": 16.82,
+    "VIX_pct": 8.167,
+    "US10Y_close": 5.056,
+    "US10Y_bp": -0.8,
+    "EWY": -0.905,
+    "USDKRW_close": 1330.21,
+    "USDKRW_pct": -0.026,
+    "TSLA": 0.859,
+    "LIT": 0.073,
+    "XBI": -1.351,
     "KOSPI200_NIGHT_FUTURES": null
   },
   "sector_hints": {
@@ -137,27 +137,27 @@
         "005930",
         "000660"
       ],
-      "score": -1.237,
+      "score": -1.062,
       "direction": "HEADWIND",
       "direction_label": "역풍 (경계)",
       "trace": [
         {
           "input": "SOX",
-          "signed_signal": -1.937,
+          "signed_signal": -1.489,
           "weight": 0.55,
-          "detail": "^SOX -1.94%"
+          "detail": "^SOX -1.49%"
         },
         {
           "input": "NASDAQ",
-          "signed_signal": -0.615,
+          "signed_signal": -0.828,
           "weight": 0.3,
-          "detail": "^IXIC -0.61%"
+          "detail": "^IXIC -0.83%"
         },
         {
           "input": "USDKRW_INV",
-          "signed_signal": 0.086,
+          "signed_signal": 0.039,
           "weight": 0.15,
-          "detail": "USD/KRW -0.06% (역방향 반영)"
+          "detail": "USD/KRW -0.03% (역방향 반영)"
         }
       ],
       "mode": "PROPOSAL_ONLY"
@@ -174,27 +174,27 @@
         "373220",
         "003670"
       ],
-      "score": -0.45,
+      "score": 0.057,
       "direction": "NEUTRAL",
       "direction_label": "중립 (혼조)",
       "trace": [
         {
           "input": "TSLA_LIT",
-          "signed_signal": -0.569,
+          "signed_signal": 0.466,
           "weight": 0.55,
-          "detail": "TSLA -0.41% · LIT -0.72% 평균 -0.57%"
+          "detail": "TSLA +0.86% · LIT +0.07% 평균 +0.47%"
         },
         {
           "input": "NASDAQ",
-          "signed_signal": -0.615,
+          "signed_signal": -0.828,
           "weight": 0.25,
-          "detail": "^IXIC -0.61%"
+          "detail": "^IXIC -0.83%"
         },
         {
           "input": "USDKRW_INV",
-          "signed_signal": 0.086,
+          "signed_signal": 0.039,
           "weight": 0.2,
-          "detail": "USD/KRW -0.06% (역방향 반영)"
+          "detail": "USD/KRW -0.03% (역방향 반영)"
         }
       ],
       "mode": "PROPOSAL_ONLY"
@@ -211,27 +211,27 @@
         "207940",
         "068270"
       ],
-      "score": -0.386,
-      "direction": "NEUTRAL",
-      "direction_label": "중립 (혼조)",
+      "score": -0.954,
+      "direction": "HEADWIND",
+      "direction_label": "역풍 (경계)",
       "trace": [
         {
           "input": "XBI",
-          "signed_signal": -0.373,
+          "signed_signal": -1.351,
           "weight": 0.5,
-          "detail": "XBI -0.37%"
+          "detail": "XBI -1.35%"
         },
         {
           "input": "US10Y_INV",
-          "signed_signal": -0.56,
+          "signed_signal": 0.16,
           "weight": 0.3,
-          "detail": "미10년물 +2.8bp (금리 하락 우호)"
+          "detail": "미10년물 -0.8bp (금리 하락 우호)"
         },
         {
           "input": "VIX_INV",
-          "signed_signal": -0.156,
+          "signed_signal": -1.633,
           "weight": 0.2,
-          "detail": "VIX +0.78% (변동성 하락 우호)"
+          "detail": "VIX +8.17% (변동성 하락 우호)"
         }
       ],
       "mode": "PROPOSAL_ONLY"
@@ -248,27 +248,27 @@
         "105560",
         "055550"
       ],
-      "score": 0.194,
+      "score": -0.361,
       "direction": "NEUTRAL",
       "direction_label": "중립 (혼조)",
       "trace": [
         {
           "input": "US10Y_POS",
-          "signed_signal": 0.56,
+          "signed_signal": -0.16,
           "weight": 0.35,
-          "detail": "미10년물 +2.8bp (금리 상승 NIM 우호)"
+          "detail": "미10년물 -0.8bp (금리 상승 NIM 우호)"
         },
         {
           "input": "USDKRW_INV",
-          "signed_signal": 0.086,
+          "signed_signal": 0.039,
           "weight": 0.3,
-          "detail": "USD/KRW -0.06% (원화 안정 우호)"
+          "detail": "USD/KRW -0.03% (원화 안정 우호)"
         },
         {
           "input": "EWY",
-          "signed_signal": -0.08,
+          "signed_signal": -0.905,
           "weight": 0.35,
-          "detail": "EWY -0.08%"
+          "detail": "EWY -0.91%"
         }
       ],
       "mode": "PROPOSAL_ONLY"
@@ -279,24 +279,25 @@
     "auto_execute": false,
     "overrides_base_macro": false,
     "base_macro_signal": "BLOCK",
-    "base_macro_score": 40.0,
-    "base_macro_trade_date": "2026-12-29",
+    "base_macro_score": 15.0,
+    "base_macro_trade_date": "2026-12-30",
     "base_macro_source": "flow_agent_latest",
     "overnight_regime": "RISK_OFF",
-    "overnight_sentiment_score": 32.96,
+    "overnight_sentiment_score": 19.33,
     "overlay_action": "REINFORCE_DEFENSIVE",
     "overlay_label": "BLOCK 방어 강화",
     "tailwind_sectors": [],
     "headwind_sectors": [
-      "반도체"
+      "반도체",
+      "바이오/성장"
     ],
-    "rationale": "국내 매크로 BLOCK + 야간 심리 RISK_OFF(33.0pt) 동반 부담 — 장초반 신규 진입 보류 권고."
+    "rationale": "국내 매크로 BLOCK + 야간 심리 RISK_OFF(19.3pt) 동반 부담 — 장초반 신규 진입 보류 권고."
   },
   "ledger_summary": {
-    "total_records": 2,
+    "total_records": 3,
     "action": "appended",
     "newly_matched_count": 1,
-    "unique_record_keys": 2,
+    "unique_record_keys": 3,
     "duplicate_count": 0
   },
   "learning_summary": {
@@ -304,9 +305,9 @@
     "auto_apply_weights": false,
     "learning_status": "INSUFFICIENT_HISTORY",
     "min_samples_required": 20,
-    "total_ledger_records": 2,
-    "verifiable_samples": 1,
-    "sample_progress": "1/20",
+    "total_ledger_records": 3,
+    "verifiable_samples": 2,
+    "sample_progress": "2/20",
     "hit_rate_pct": null,
     "regime_directional_hit_rate_pct": null,
     "sentiment_kospi_correlation": null,
@@ -314,7 +315,7 @@
     "sector_metrics": {
       "semiconductor": {
         "sector_label": "반도체",
-        "sample_count": 1,
+        "sample_count": 2,
         "status": "INSUFFICIENT_HISTORY",
         "hit_rate_pct": null,
         "correlation": null,
@@ -322,7 +323,7 @@
       },
       "battery": {
         "sector_label": "2차전지",
-        "sample_count": 1,
+        "sample_count": 2,
         "status": "INSUFFICIENT_HISTORY",
         "hit_rate_pct": null,
         "correlation": null,
@@ -330,7 +331,7 @@
       },
       "bio_growth": {
         "sector_label": "바이오/성장",
-        "sample_count": 1,
+        "sample_count": 2,
         "status": "INSUFFICIENT_HISTORY",
         "hit_rate_pct": null,
         "correlation": null,
@@ -338,13 +339,13 @@
       },
       "fin_value": {
         "sector_label": "금융/가치",
-        "sample_count": 1,
+        "sample_count": 2,
         "status": "INSUFFICIENT_HISTORY",
         "hit_rate_pct": null,
         "correlation": null,
         "beta": null
       }
     },
-    "note": "검증 가능 표본 1/20거래일 (20거래일 미만 — 허위 적중률·민감도 산출 금지, 표본 축적 중)"
+    "note": "검증 가능 표본 2/20거래일 (20거래일 미만 — 허위 적중률·민감도 산출 금지, 표본 축적 중)"
   }
 }
