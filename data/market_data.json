@@ -1,6 +1,6 @@
 {
   "app_version": "PRO v2.9",
-  "updated_at": "2027-01-01 00:32 KST",
+  "updated_at": "2027-01-02 00:56 KST",
   "latest_trade_date": "2026-12-30",
   "kpi": {
     "kospi": 5177.8,
@@ -72,7 +72,7 @@
     "status": "FALLBACK_NO_KEY",
     "engine_label": "규칙·ML 폴백 엔진",
     "model": "rule-ml-fallback",
-    "generated_at": "2027-01-01 00:32 KST",
+    "generated_at": "2027-01-02 00:56 KST",
     "fallback_reason": "GEMINI_API_KEY 미설정",
     "used_inputs": {
       "watchlist_count": 0,
@@ -169,7 +169,7 @@
   },
   "ai_ml": {
     "model_name": "LightGBM + RF v2.4 (고신뢰 보정)",
-    "last_retrained": "2027-01-01",
+    "last_retrained": "2027-01-02",
     "bull_prob_20d": 50.6,
     "signal_label": "탐색/관망 (타격 보류)",
     "signal_code": "NEUTRAL",
@@ -620,6 +620,6 @@
     "kosdaq_foreign_eok": 695.0,
     "kosdaq_inst_eok": 2137.0,
     "stock_money_trade_date": "2026-12-30",
-    "updated_at_kst": "2027-01-01 00:50 KST"
+    "updated_at_kst": "2027-01-02 01:01 KST"
   }
 }

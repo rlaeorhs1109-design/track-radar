@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-driver-signals/2.0",
-  "updated_at": "2027-01-01 00:44 KST",
+  "updated_at": "2027-01-02 01:04 KST",
   "source": "track-radar/update_daily_radar.py",
   "confidence_threshold": 65,
   "stale_fallback": false,
