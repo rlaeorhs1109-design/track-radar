@@ -1,13 +1,13 @@
 {
   "schema_version": "track-radar-briefings-index/1.0",
   "mode": "PROPOSAL_ONLY",
-  "updated_at_kst": "2027-01-01 00:52 KST",
+  "updated_at_kst": "2027-01-01 12:17 KST",
   "months": [
     "2027-01",
     "2026-12"
   ],
   "latest_month": "2027-01",
-  "total_posts": 7,
+  "total_posts": 8,
   "latest_posts": [
     {
       "id": "2027-01-01_closing",
@@ -24,6 +24,22 @@
       "date_mismatch_stale": true,
       "file": "2027-01.json",
       "generated_at_kst": "2027-01-01 00:52 KST"
+    },
+    {
+      "id": "2027-01-01_morning",
+      "date": "2027-01-01",
+      "month": "2027-01",
+      "slot": "morning",
+      "slot_label": "장전",
+      "title": "장전 시황 일지 · 해외 소나기 경계, 현금 우산 챙기는 아침",
+      "weather_line": "밤사이 해외 증시에 차가운 소나기가 지나간 아침입니다. 우산(현금 비중)을 챙기고 발밑이 단단한지 먼저 확인하세요.",
+      "macro_signal": "BLOCK",
+      "kospi_pct": -1.16,
+      "kosdaq_pct": 2.27,
+      "index_as_of_date": "2026-12-30",
+      "date_mismatch_stale": false,
+      "file": "2027-01.json",
+      "generated_at_kst": "2027-01-01 12:17 KST"
     },
     {
       "id": "2026-12-31_closing",

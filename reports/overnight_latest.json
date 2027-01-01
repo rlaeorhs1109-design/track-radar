@@ -1,8 +1,8 @@
 {
   "schema_version": "track-radar-overnight-agent/1.0",
-  "generated_at_kst": "2026-12-31 12:07 KST",
-  "target_kr_trade_date": "2026-12-31",
-  "us_trade_date": "2026-12-30",
+  "generated_at_kst": "2027-01-01 12:17 KST",
+  "target_kr_trade_date": "2027-01-01",
+  "us_trade_date": "2026-12-31",
   "guardrails": {
     "mode": "PROPOSAL_ONLY",
     "auto_execute": false,
@@ -13,7 +13,7 @@
   "auto_execute": false,
   "source_snapshot": {
     "path": "data/overnight_global_snapshots.json",
-    "collected_at_kst": "2026-12-31 12:07 KST",
+    "collected_at_kst": "2027-01-01 12:17 KST",
     "stale": false,
     "all_failed_fallback": false,
     "futures_source": "UNAVAILABLE_USE_EWY_PROXY",
@@ -39,89 +39,89 @@
     }
   },
   "global_sentiment": {
-    "sentiment_score": 19.33,
+    "sentiment_score": 14.82,
     "regime": "RISK_OFF",
     "regime_label": "위험회피 (RISK_OFF)",
     "data_quality": "LIVE_OK",
     "valid_signal_count": 7,
     "futures_source": "UNAVAILABLE_USE_EWY_PROXY",
     "kr_proxy_used": "EWY_PROXY",
-    "kr_proxy_change_pct": -0.905,
+    "kr_proxy_change_pct": -0.323,
     "trace": [
       {
         "factor": "SP500",
         "symbol": "^GSPC",
-        "value": -0.838,
+        "value": -0.898,
         "unit": "%",
-        "score_delta": -6.7,
-        "note": "S&P500 -0.84% -> -6.70pt"
+        "score_delta": -7.18,
+        "note": "S&P500 -0.90% -> -7.18pt"
       },
       {
         "factor": "NASDAQ",
         "symbol": "^IXIC",
-        "value": -0.828,
+        "value": -0.957,
         "unit": "%",
-        "score_delta": -4.97,
-        "note": "나스닥 -0.83% -> -4.97pt"
+        "score_delta": -5.74,
+        "note": "나스닥 -0.96% -> -5.74pt"
       },
       {
         "factor": "SOX",
         "symbol": "^SOX",
-        "value": -1.489,
+        "value": -1.595,
         "unit": "%",
-        "score_delta": -6.7,
-        "note": "필라델피아 반도체 -1.49% -> -6.70pt"
+        "score_delta": -7.18,
+        "note": "필라델피아 반도체 -1.59% -> -7.18pt"
       },
       {
         "factor": "KR_NIGHT_PROXY",
         "symbol": "EWY",
-        "value": -0.905,
+        "value": -0.323,
         "unit": "%",
-        "score_delta": -6.79,
-        "note": "야간선물 미확보(UNAVAILABLE_USE_EWY_PROXY) -> EWY 프록시 -0.91% -> -6.79pt"
+        "score_delta": -2.42,
+        "note": "야간선물 미확보(UNAVAILABLE_USE_EWY_PROXY) -> EWY 프록시 -0.32% -> -2.42pt"
       },
       {
         "factor": "USDKRW",
         "symbol": "KRW=X",
-        "value": -0.026,
+        "value": 0.23,
         "unit": "%",
-        "score_delta": 0.26,
-        "note": "원/달러 환율 -0.03% (1,330.21원) -> +0.26pt"
+        "score_delta": -2.3,
+        "note": "원/달러 환율 +0.23% (1,333.61원) -> -2.30pt"
       },
       {
         "factor": "VIX",
         "symbol": "^VIX",
-        "value": 8.167,
-        "level": 16.82,
+        "value": 5.172,
+        "level": 17.69,
         "unit": "%",
-        "score_delta": -6.13,
-        "note": "VIX 16.82 (+8.17%) -> -6.13pt"
+        "score_delta": -3.88,
+        "note": "VIX 17.69 (+5.17%) -> -3.88pt"
       },
       {
         "factor": "US10Y",
         "symbol": "^TNX",
-        "value": -0.8,
-        "level": 5.056,
+        "value": 14.4,
+        "level": 5.2,
         "unit": "bp",
-        "score_delta": 0.36,
-        "note": "미10년물 5.056% (-0.8bp) -> +0.36pt"
+        "score_delta": -6.48,
+        "note": "미10년물 5.200% (+14.4bp) -> -6.48pt"
       }
     ]
   },
   "overnight_inputs": {
-    "SP500": -0.838,
-    "NASDAQ": -0.828,
-    "SOX": -1.489,
-    "VIX_close": 16.82,
-    "VIX_pct": 8.167,
-    "US10Y_close": 5.056,
-    "US10Y_bp": -0.8,
-    "EWY": -0.905,
-    "USDKRW_close": 1330.21,
-    "USDKRW_pct": -0.026,
-    "TSLA": 0.859,
-    "LIT": 0.073,
-    "XBI": -1.351,
+    "SP500": -0.898,
+    "NASDAQ": -0.957,
+    "SOX": -1.595,
+    "VIX_close": 17.69,
+    "VIX_pct": 5.172,
+    "US10Y_close": 5.2,
+    "US10Y_bp": 14.4,
+    "EWY": -0.323,
+    "USDKRW_close": 1333.61,
+    "USDKRW_pct": 0.23,
+    "TSLA": 0.632,
+    "LIT": 1.295,
+    "XBI": -0.406,
     "KOSPI200_NIGHT_FUTURES": null
   },
   "sector_hints": {
@@ -137,27 +137,27 @@
         "005930",
         "000660"
       ],
-      "score": -1.062,
+      "score": -1.216,
       "direction": "HEADWIND",
       "direction_label": "역풍 (경계)",
       "trace": [
         {
           "input": "SOX",
-          "signed_signal": -1.489,
+          "signed_signal": -1.595,
           "weight": 0.55,
-          "detail": "^SOX -1.49%"
+          "detail": "^SOX -1.59%"
         },
         {
           "input": "NASDAQ",
-          "signed_signal": -0.828,
+          "signed_signal": -0.957,
           "weight": 0.3,
-          "detail": "^IXIC -0.83%"
+          "detail": "^IXIC -0.96%"
         },
         {
           "input": "USDKRW_INV",
-          "signed_signal": 0.039,
+          "signed_signal": -0.345,
           "weight": 0.15,
-          "detail": "USD/KRW -0.03% (역방향 반영)"
+          "detail": "USD/KRW +0.23% (역방향 반영)"
         }
       ],
       "mode": "PROPOSAL_ONLY"
@@ -174,27 +174,27 @@
         "373220",
         "003670"
       ],
-      "score": 0.057,
+      "score": 0.222,
       "direction": "NEUTRAL",
       "direction_label": "중립 (혼조)",
       "trace": [
         {
           "input": "TSLA_LIT",
-          "signed_signal": 0.466,
+          "signed_signal": 0.964,
           "weight": 0.55,
-          "detail": "TSLA +0.86% · LIT +0.07% 평균 +0.47%"
+          "detail": "TSLA +0.63% · LIT +1.29% 평균 +0.96%"
         },
         {
           "input": "NASDAQ",
-          "signed_signal": -0.828,
+          "signed_signal": -0.957,
           "weight": 0.25,
-          "detail": "^IXIC -0.83%"
+          "detail": "^IXIC -0.96%"
         },
         {
           "input": "USDKRW_INV",
-          "signed_signal": 0.039,
+          "signed_signal": -0.345,
           "weight": 0.2,
-          "detail": "USD/KRW -0.03% (역방향 반영)"
+          "detail": "USD/KRW +0.23% (역방향 반영)"
         }
       ],
       "mode": "PROPOSAL_ONLY"
@@ -211,27 +211,27 @@
         "207940",
         "068270"
       ],
-      "score": -0.954,
+      "score": -1.274,
       "direction": "HEADWIND",
       "direction_label": "역풍 (경계)",
       "trace": [
         {
           "input": "XBI",
-          "signed_signal": -1.351,
+          "signed_signal": -0.406,
           "weight": 0.5,
-          "detail": "XBI -1.35%"
+          "detail": "XBI -0.41%"
         },
         {
           "input": "US10Y_INV",
-          "signed_signal": 0.16,
+          "signed_signal": -2.88,
           "weight": 0.3,
-          "detail": "미10년물 -0.8bp (금리 하락 우호)"
+          "detail": "미10년물 +14.4bp (금리 하락 우호)"
         },
         {
           "input": "VIX_INV",
-          "signed_signal": -1.633,
+          "signed_signal": -1.034,
           "weight": 0.2,
-          "detail": "VIX +8.17% (변동성 하락 우호)"
+          "detail": "VIX +5.17% (변동성 하락 우호)"
         }
       ],
       "mode": "PROPOSAL_ONLY"
@@ -248,27 +248,27 @@
         "105560",
         "055550"
       ],
-      "score": -0.361,
-      "direction": "NEUTRAL",
-      "direction_label": "중립 (혼조)",
+      "score": 0.791,
+      "direction": "TAILWIND",
+      "direction_label": "순풍 (우호)",
       "trace": [
         {
           "input": "US10Y_POS",
-          "signed_signal": -0.16,
+          "signed_signal": 2.88,
           "weight": 0.35,
-          "detail": "미10년물 -0.8bp (금리 상승 NIM 우호)"
+          "detail": "미10년물 +14.4bp (금리 상승 NIM 우호)"
         },
         {
           "input": "USDKRW_INV",
-          "signed_signal": 0.039,
+          "signed_signal": -0.345,
           "weight": 0.3,
-          "detail": "USD/KRW -0.03% (원화 안정 우호)"
+          "detail": "USD/KRW +0.23% (원화 안정 우호)"
         },
         {
           "input": "EWY",
-          "signed_signal": -0.905,
+          "signed_signal": -0.323,
           "weight": 0.35,
-          "detail": "EWY -0.91%"
+          "detail": "EWY -0.32%"
         }
       ],
       "mode": "PROPOSAL_ONLY"
@@ -279,25 +279,27 @@
     "auto_execute": false,
     "overrides_base_macro": false,
     "base_macro_signal": "BLOCK",
-    "base_macro_score": 15.0,
+    "base_macro_score": 28.0,
     "base_macro_trade_date": "2026-12-30",
     "base_macro_source": "flow_agent_latest",
     "overnight_regime": "RISK_OFF",
-    "overnight_sentiment_score": 19.33,
+    "overnight_sentiment_score": 14.82,
     "overlay_action": "REINFORCE_DEFENSIVE",
     "overlay_label": "BLOCK 방어 강화",
-    "tailwind_sectors": [],
+    "tailwind_sectors": [
+      "금융/가치"
+    ],
     "headwind_sectors": [
       "반도체",
       "바이오/성장"
     ],
-    "rationale": "국내 매크로 BLOCK + 야간 심리 RISK_OFF(19.3pt) 동반 부담 — 장초반 신규 진입 보류 권고."
+    "rationale": "국내 매크로 BLOCK + 야간 심리 RISK_OFF(14.8pt) 동반 부담 — 장초반 신규 진입 보류 권고."
   },
   "ledger_summary": {
-    "total_records": 3,
+    "total_records": 4,
     "action": "appended",
-    "newly_matched_count": 1,
-    "unique_record_keys": 3,
+    "newly_matched_count": 0,
+    "unique_record_keys": 4,
     "duplicate_count": 0
   },
   "learning_summary": {
@@ -305,7 +307,7 @@
     "auto_apply_weights": false,
     "learning_status": "INSUFFICIENT_HISTORY",
     "min_samples_required": 20,
-    "total_ledger_records": 3,
+    "total_ledger_records": 4,
     "verifiable_samples": 2,
     "sample_progress": "2/20",
     "hit_rate_pct": null,
