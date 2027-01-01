@@ -2,7 +2,7 @@
   "schema_version": "track-radar-learned-weights/1.0",
   "mode": "PROPOSAL_ONLY",
   "auto_apply_weights": false,
-  "generated_at": "2027-01-02 01:12 KST",
+  "generated_at": "2027-01-02 01:34 KST",
   "as_of_date": "2026-12-30",
   "macro_signal": "BLOCK",
   "sample_status": "INSUFFICIENT_HISTORY",
