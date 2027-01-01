@@ -1,8 +1,8 @@
 {
   "schema_version": "track-radar-daily-briefing/1.0",
-  "generated_at": "2027-01-01 00:52 KST",
+  "generated_at": "2027-01-02 01:12 KST",
   "market_close_date": "2026-12-30",
-  "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
+  "price_as_of": "2026-12-30 장종료 (2027-01-02 01:11 KST)",
   "universe_count": 2711,
   "rolling_estimate_years": [
     "2027E",
@@ -24,7 +24,7 @@
     "preferred_forward_year": "2028E",
     "ttl_days": 7,
     "age_days": 0.01,
-    "expires_at": "2027-01-08 00:44 KST"
+    "expires_at": "2027-01-09 01:04 KST"
   },
   "classification_tree_summary": {
     "schema_version": "track-radar-tree/1.0",

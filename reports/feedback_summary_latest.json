@@ -1,7 +1,7 @@
 {
   "schema_version": "track-radar-feedback-summary/1.0",
   "mode": "PROPOSAL_ONLY",
-  "generated_at": "2027-01-01 00:52 KST",
+  "generated_at": "2027-01-02 01:12 KST",
   "as_of_date": "2026-12-30",
   "ledger_path": "/home/runner/work/track-radar/track-radar/reports/prediction_ledger.jsonl",
   "total_ledger_records": 20,

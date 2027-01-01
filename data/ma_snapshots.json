@@ -1,6 +1,6 @@
 {
   "schema_version": "track-radar-ma-snapshots/1.0",
-  "updated_at": "2027-01-01 00:51 KST",
+  "updated_at": "2027-01-02 01:12 KST",
   "ma_as_of": "2026-12-30",
   "source": "naver-mobile-daily-price",
   "stats": {
@@ -88,7 +88,7 @@
       "ma_status": "OK",
       "stale_fallback": false,
       "fallback_reason": "",
-      "updated_at": "2027-01-01 00:51 KST"
+      "updated_at": "2027-01-02 01:12 KST"
     },
     "003670": {
       "ticker": "003670",
@@ -168,7 +168,7 @@
       "ma_status": "OK",
       "stale_fallback": false,
       "fallback_reason": "",
-      "updated_at": "2027-01-01 00:51 KST"
+      "updated_at": "2027-01-02 01:12 KST"
     },
     "487240": {
       "ticker": "487240",
@@ -248,7 +248,7 @@
       "ma_status": "OK",
       "stale_fallback": false,
       "fallback_reason": "",
-      "updated_at": "2027-01-01 00:51 KST"
+      "updated_at": "2027-01-02 01:12 KST"
     },
     "207940": {
       "ticker": "207940",
@@ -328,7 +328,7 @@
       "ma_status": "OK",
       "stale_fallback": false,
       "fallback_reason": "",
-      "updated_at": "2027-01-01 00:51 KST"
+      "updated_at": "2027-01-02 01:12 KST"
     },
     "005930": {
       "ticker": "005930",
@@ -408,7 +408,7 @@
       "ma_status": "OK",
       "stale_fallback": false,
       "fallback_reason": "",
-      "updated_at": "2027-01-01 00:51 KST"
+      "updated_at": "2027-01-02 01:12 KST"
     }
   }
 }

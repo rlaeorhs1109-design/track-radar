@@ -1,8 +1,8 @@
 {
   "schema_version": "track-radar-valuation-agent/1.2",
-  "generated_at": "2027-01-01 00:52 KST",
+  "generated_at": "2027-01-02 01:12 KST",
   "market_close_date": "2026-12-30",
-  "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
+  "price_as_of": "2026-12-30 장종료 (2027-01-02 01:11 KST)",
   "macro_signal": "BLOCK",
   "macro_liquidity_score": 28.0,
   "rolling_estimate_years": [
@@ -25,7 +25,7 @@
     "preferred_forward_year": "2028E",
     "ttl_days": 7,
     "age_days": 0.01,
-    "expires_at": "2027-01-08 00:44 KST"
+    "expires_at": "2027-01-09 01:04 KST"
   },
   "classification_tree_summary": {
     "schema_version": "track-radar-tree/1.0",
@@ -61,7 +61,7 @@
       "screener_sector": "semi",
       "market_cap_eok": 38446,
       "current_price": 77800,
-      "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
+      "price_as_of": "2026-12-30 장종료 (2027-01-02 01:11 KST)",
       "market_close_date": "2026-12-30",
       "valuation_source": "CONSENSUS_CACHE",
       "data_completeness": "FULL",
@@ -191,7 +191,7 @@
       "screener_sector": "battery",
       "market_cap_eok": 164639,
       "current_price": 185100,
-      "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
+      "price_as_of": "2026-12-30 장종료 (2027-01-02 01:11 KST)",
       "market_close_date": "2026-12-30",
       "valuation_source": "CONSENSUS_CACHE",
       "data_completeness": "FULL",
@@ -284,9 +284,9 @@
         "tier1_upside_pct": -83.8,
         "tier2_3y_to_tier1_multiple": 5.87,
         "valuation_source": "CONSENSUS_CACHE",
-        "consensus_updated_at": "2027-01-01 00:44 KST",
+        "consensus_updated_at": "2027-01-02 01:04 KST",
         "needs_source_check": false,
-        "source_check_note": "컨센서스 캐시 기준일(2027-01-01 00:44 KST) 정상 — 롤링 선행 추정치(2028E/2029E) 최신성 수동 대조 권장",
+        "source_check_note": "컨센서스 캐시 기준일(2027-01-02 01:04 KST) 정상 — 롤링 선행 추정치(2028E/2029E) 최신성 수동 대조 권장",
         "bps_anchor_proposal": "현재가 185,100원 대비 BPS 45,294원(PBR 4.09x) · ROE 1.1% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 47,560원 반영)",
         "dart_check": {
           "mode": "PROPOSAL_ONLY",
@@ -294,7 +294,7 @@
           "latest_report_nm": "임원ㆍ주요주주특정증권등소유상황보고서",
           "correction_flag": true,
           "deficit_flag": false,
-          "checked_at": "2027-01-01 00:42 KST"
+          "checked_at": "2027-01-02 01:02 KST"
         },
         "dart_status": "OK"
       },
@@ -347,7 +347,7 @@
       "screener_sector": "etf",
       "market_cap_eok": 0,
       "current_price": 28350,
-      "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
+      "price_as_of": "2026-12-30 장종료 (2027-01-02 01:11 KST)",
       "market_close_date": "2026-12-30",
       "valuation_source": "ETF_MARKET_NAV",
       "data_completeness": "FULL",
@@ -479,7 +479,7 @@
       "screener_sector": "bio",
       "market_cap_eok": 771148,
       "current_price": 1588000,
-      "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
+      "price_as_of": "2026-12-30 장종료 (2027-01-02 01:11 KST)",
       "market_close_date": "2026-12-30",
       "valuation_source": "CONSENSUS_CACHE",
       "data_completeness": "FULL",
@@ -570,9 +570,9 @@
         "tier1_upside_pct": -67.5,
         "tier2_3y_to_tier1_multiple": 3.25,
         "valuation_source": "CONSENSUS_CACHE",
-        "consensus_updated_at": "2027-01-01 00:44 KST",
+        "consensus_updated_at": "2027-01-02 01:04 KST",
         "needs_source_check": false,
-        "source_check_note": "컨센서스 캐시 기준일(2027-01-01 00:44 KST) 정상 — 롤링 선행 추정치(2028E/2029E) 최신성 수동 대조 권장",
+        "source_check_note": "컨센서스 캐시 기준일(2027-01-02 01:04 KST) 정상 — 롤링 선행 추정치(2028E/2029E) 최신성 수동 대조 권장",
         "bps_anchor_proposal": "현재가 1,588,000원 대비 BPS 224,896원(PBR 7.06x) · ROE 17.4% 구간에서 순자산(BPS·PBR) 하한 앵커 점검 제안 (1층 계산식 미변경 · 3Y 보정 앵커 337,340원 반영)",
         "dart_check": {
           "mode": "PROPOSAL_ONLY",
@@ -580,7 +580,7 @@
           "latest_report_nm": "[기재정정]단일판매ㆍ공급계약체결",
           "correction_flag": true,
           "deficit_flag": false,
-          "checked_at": "2027-01-01 00:42 KST"
+          "checked_at": "2027-01-02 01:02 KST"
         },
         "dart_status": "OK"
       },
@@ -633,7 +633,7 @@
       "screener_sector": "semi",
       "market_cap_eok": 10318682,
       "current_price": 176500,
-      "price_as_of": "2026-12-30 장종료 (2027-01-01 00:50 KST)",
+      "price_as_of": "2026-12-30 장종료 (2027-01-02 01:11 KST)",
       "market_close_date": "2026-12-30",
       "valuation_source": "CONSENSUS_CACHE",
       "data_completeness": "FULL",
